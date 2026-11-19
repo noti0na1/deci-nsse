@@ -1,0 +1,37 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=7.2mm,y=8.2mm,>=Stealth,
+  tn/.style={circle,draw,inner sep=0pt,minimum size=5.2mm,font=\small},
+  lf/.style={rectangle,draw,rounded corners=1pt,inner sep=0pt,minimum size=4.8mm,font=\small},
+  hit/.style={lf,line width=0.9pt,fill=black!14},
+  onpath/.style={line width=1.3pt},
+  el/.style={font=\scriptsize,inner sep=1pt}]
+  % sigma(x) = f(f(bot, top), bot)
+  \node[font=\small] at (-1.5,0) {$\sigma(x)$};
+  \node[tn] (x) at (0,0) {$f$};
+  \node[tn] (x0) at (-1,-1) {$f$};
+  \node[lf] (x1) at (1,-1) {$\Bot$};
+  \node[lf] (x00) at (-1.8,-2) {$\Bot$};
+  \node[hit] (x01) at (-0.2,-2) {$\Top$};
+  \draw (x)--(x1) (x0)--(x00);
+  \draw[onpath] (x)--node[el,above left]{$0$}(x0);
+  \draw[onpath] (x0)--node[el,above right]{$1$}(x01);
+  % sigma(y) = f(bot, top)
+  \node[font=\small] at (7.3,0) {$\sigma(y)$};
+  \node[tn] (y) at (6,0) {$f$};
+  \node[hit] (y0) at (5.2,-1.15) {$\Bot$};
+  \node[lf] (y1) at (6.8,-1.15) {$\Top$};
+  \draw (y)--(y1);
+  \draw[onpath] (y)--node[el,above left]{$0$}(y0);
+  \draw[->,dashed] (x0) to[out=20,in=165] node[el,above,pos=0.45]{$\le$} (y);
+  \draw[->,dashed] (x1) to[out=-10,in=215] node[el,below,pos=0.45]{$\le$} (y);
+  \node[font=\footnotesize,align=left,anchor=west] at (8.6,-1.0)
+    {along $01$:\\[1pt]
+     label of $\sigma(x)$ is $\Top$,\\[1pt]
+     label of $\sigma(y)$ is $\Bot$};
+\end{tikzpicture}
+\caption{A solution of $x\le f(y,y)$ that violates $x\le y$ (\cref{ex:running}): both
+children of $\sigma(x)$ lie below $\sigma(y)$ (dashed), and along $01$ (thick edges)
+$\sigma(x)$ ends in a $\Top$-leaf, whereas $\sigma(y)$ stops at a $\Bot$-leaf.}
+\label{fig:running-trees}
+\end{figure}

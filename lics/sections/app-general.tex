@@ -1,0 +1,579 @@
+\section{Arbitrary Arity and Variance}
+\label{app:general}
+
+The results extend to one constructor of any arity whose arguments are covariant or
+contravariant. This appendix states the general theorem, explains what changes in the
+proofs, and proves the statements that change. \Cref{thm:kinds,thm:search} are stated for
+arbitrary finite alphabets and are used unchanged; the depth bound, the count of actions,
+and the reduction of the lower bound are adapted in
+\cref{sec:general-upper,sec:general-lower}.
+
+\subsection{The General Theorem}
+
+Fix an arity $n\ge0$, the alphabet $\Dir=\{0,\dots,n-1\}$ of argument positions, and a
+\emph{variance} map $c:\Dir\to\{0,1\}$, where $c(i)=1$ means that position $i$ is
+contravariant. The function type constructor is the case $n=2$, $c=(1,0)$. A tree is now a
+partial map $t:\Dir^*\rightharpoonup\BFT$ with a prefix-closed domain containing $\eps$ such
+that $wi\in\dom(t)$ iff $t(w)=f$, for all $i\in\Dir$. The \emph{polarity} of a word is the
+parity of its number of contravariant letters,
+$p(w)=c(w[0])\oplus\dots\oplus c(w[\len w-1])$, so $p(uv)=p(u)\oplus p(v)$. Subtyping
+reverses the comparison of labels at words of odd polarity:
+\begin{equation}\label{eq:order-c}
+ t\le_c u\quad\Longleftrightarrow\quad\text{for all }w\in\dom(t)\cap\dom(u):\
+ \begin{cases}t(w)\le u(w)&\text{if }p(w)=0,\\ u(w)\le t(w)&\text{if }p(w)=1.\end{cases}
+\end{equation}
+It is the greatest relation $R$ such that $t\mathrel Ru$ implies $t=\Bot$, or $u=\Top$, or
+$t=f(t_i)_i$ and $u=f(u_i)_i$ with $t_i\mathrel Ru_i$ for covariant $i$ and
+$u_i\mathrel Rt_i$ for contravariant $i$. For $c=0$ we write $\le$; it is the order of the main text with $n$
+children. Flat literals are $z\le f(a_i)_{i\in\Dir}$, $f(a_i)_{i\in\Dir}\le z$, $z=\Bot$, and
+$z=\Top$; solutions and entailment $\phi\entails_{\Cls,c}x\le y$ are defined as in
+\cref{sec:prelim}, with $\le_c$.
+
+\begin{theorem}[General theorem]\label{thm:general}
+For every arity $n$ and variance $c$, entailment $\phi\entails_{\Cls,c}x\le y$ of flat
+systems is decidable over arbitrary, regular, and finite trees. Non-entailment is decided
+in nondeterministic time $2^{O(k^4)}\cdot\operatorname{poly}(\insize\phi)$, uniformly in
+$n$ and $c$, where $k$ is the number of variables and the input size $\insize\phi$
+includes the description of $n$ and $c$. For every fixed $n\ge2$ and every fixed $c$,
+non-entailment is NEXPTIME-complete and entailment is coNEXPTIME-complete in each of the
+three tree classes, for flat systems and for systems and queries with arbitrary terms; for
+the latter, the time bound holds with the number of variables of the flattened system in
+place of $k$.
+\end{theorem}
+
+The changes are the following. \emph{Arity} is harmless: words range over $\Dir$, a spine
+literal carries the filler at the $n-1$ positions off the word, and the word bounds do not
+depend on the alphabet. \emph{Contravariance} is removed in two steps. Normalization
+(\cref{sec:normalization}) exchanges $\Bot$ and $\Top$ at words of odd polarity, which turns
+$\le_c$ into the covariant order. A system with variance then becomes a covariant system on
+two \emph{signed copies} of each variable (\cref{sec:signed}), whose solutions of interest
+assign dual trees to the two copies. Such solutions are obtained from the least-shape
+solution by a \emph{selection} (\cref{sec:selection}). The spine extension is doubled to
+four spines so that it remains symmetric under the exchange of the copies
+(\cref{sec:four-spines}), and its clash analysis has one new kind of two-cut clash, between
+the two copies of $x$. The resulting reader has $2\cdot4^{2k}$ states and the rejected-path
+property (\cref{sec:general-reader}). For the lower bound, the translation of stopping
+readers into constraints works at every arity, and a contravariant argument is handled by
+reading every letter twice (\cref{sec:general-lower}).
+
+\subsection{Normalization and Unsafe Words}
+\label{sec:normalization}
+
+For $q\in\{0,1\}$ let $H_qt$ be the tree with the domain of $t$ in which the labels $\Bot$
+and $\Top$ are exchanged exactly at the words $w$ with $q\oplus p(w)=1$. Recall that
+$\dual t$ exchanges $\Bot$ and $\Top$ everywhere.
+
+\begin{lemma}[Normalization]\label{lem:normalization}
+$H_qf(t_i)_i=f(H_{q\oplus c(i)}t_i)_i$, \ $H_1t=\dual{(H_0t)}$, \ $H_0H_0t=t$, and
+\begin{equation}\label{eq:normalization}
+ t\le_cu\quad\Longleftrightarrow\quad H_0t\le H_0u .
+\end{equation}
+The maps $H_q$ preserve finite and regular trees.
+\end{lemma}
+\begin{proof}
+The first identity holds because $p(iw)=c(i)\oplus p(w)$; the next two are immediate. At a
+word of even polarity $H_0$ changes nothing, and at a word of odd polarity it exchanges the
+extreme labels in both trees, which reverses their order; so \eqref{eq:order-c} for $t,u$
+is \eqref{eq:order} for $H_0t,H_0u$. The domains are unchanged. If $t$ has finitely many
+subtrees, the subtree of $H_qt$ at $w$ is $H_{q\oplus p(w)}(t.w)$, so $H_qt$ has at most
+twice as many.
+\end{proof}
+
+Unsafe words are defined on normalized trees: $w$ is \emph{left unsafe} for $(\phi,x,y)$ in
+$\Cls$ if some solution $\sigma$ in $\Cls$ has
+$\lab{H_0\sigma(x)}(w)=\Top\ne\lab{H_0\sigma(y)}(w)$, and \emph{right unsafe} if some solution
+has $\lab{H_0\sigma(y)}(w)=\Bot\ne\lab{H_0\sigma(x)}(w)$. \Cref{lem:labels}, whose proof
+does not depend on the arity, and \eqref{eq:normalization} give, as in
+\cref{prop:unsafe}:
+\begin{equation}\label{eq:unsafe-c}
+ \phi\not\entails_{\Cls,c}x\le y\quad\Longleftrightarrow\quad
+ \text{some word is left unsafe or right unsafe for }(\phi,x,y)\text{ in }\Cls .
+\end{equation}
+
+\subsection{Signed Copies and Fixed Solutions}
+\label{sec:signed}
+
+Let $V^\pm=V\times\{0,1\}$, write $v^+=v^0$ and $v^-=v^1$, let $\operatorname{sg}(v^q)=q$ be
+the \emph{sign}, and let the \emph{flip} be $\flip(v^q)=v^{1-q}$. The \emph{signed system}
+$\psi=\phi^\pm$ is the covariant flat system over $V^\pm$ that contains two literals for
+each literal of $\phi$:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+literal of $\phi$ & \multicolumn{2}{l}{literals of $\psi$}\\
+\midrule
+$z\le f(a_i)_i$ & $z^+\le f(a_i^{c(i)})_i$ & $f(a_i^{1\oplus c(i)})_i\le z^-$\\
+$f(a_i)_i\le z$ & $f(a_i^{c(i)})_i\le z^+$ & $z^-\le f(a_i^{1\oplus c(i)})_i$\\
+$z=\Bot$ & $z^+=\Bot$ & $z^-=\Top$\\
+$z=\Top$ & $z^+=\Top$ & $z^-=\Bot$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For an assignment $\sigma$ on $V^\pm$ let $(S\sigma)(v)=\dual{\sigma(\flip v)}$; an
+assignment is \emph{fixed} if $S\sigma=\sigma$, that is, if the two copies of every variable
+denote dual trees.
+
+\begin{lemma}[Signed correspondence]\label{lem:signed}
+$S$ is an involution that maps solutions of $\psi$ to solutions of $\psi$, and
+$\sigma\mapsto\sigma^\pm$ with $\sigma^\pm(v^q)=H_q(\sigma(v))$ is a bijection from the
+solutions of $\phi$ under $\le_c$ onto the fixed solutions of $\psi$. It preserves each tree
+class.
+\end{lemma}
+\begin{proof}
+Tree duality reverses the covariant order and commutes with $f$, and applying it together
+with the flip exchanges the two literals in each row of the table; so $S$ preserves
+solutions, and $S^2$ is the identity. By \cref{lem:normalization}, a literal
+$z\le_cf(a_i)_i$ holds under $\sigma$ iff $H_0\sigma(z)\le f(H_{c(i)}\sigma(a_i))_i$, which
+is the first literal of its row under $\sigma^\pm$; applying duality gives the second, and
+$\sigma^\pm$ is fixed because $H_1=\dual{(H_0\,\cdot)}$. The other rows are similar.
+Conversely, for a fixed solution $\tau$ of $\psi$ put $\sigma(v)=H_0\tau(v^+)$. Then
+$\tau(v^+)=H_0\sigma(v)$ and $\tau(v^-)=\dual{\tau(v^+)}=H_1\sigma(v)$, so
+$\tau=\sigma^\pm$, and the first literal of each row shows that $\sigma$ solves $\phi$.
+\end{proof}
+
+Both sides of a query are read from the same system $\psi$, from different roots:
+$(X_{\lside},Y_{\lside})=(x^+,y^+)$ and $(X_{\rside},Y_{\rside})=(y^-,x^-)$.
+
+\begin{lemma}[Unsafe words and fixed solutions]\label{lem:fixed-witness}
+For $\theta\in\{\lside,\rside\}$, a word $w$ is $\theta$-unsafe for $(\phi,x,y)$ in $\Cls$ iff
+some fixed solution $\tau$ of $\psi$ in $\Cls$ satisfies
+$\lab{\tau(X_\theta)}(w)=\Top\ne\lab{\tau(Y_\theta)}(w)$.
+\end{lemma}
+\begin{proof}
+By \cref{lem:signed} the fixed solutions are the assignments $\sigma^\pm$. For
+$\theta=\lside$ the condition on $\tau=\sigma^\pm$ is the definition of a left unsafe
+word. For $\theta=\rside$, $\tau(y^-)=\dual{(H_0\sigma(y))}$ and
+$\lab{\dual t}(w)=\Top$ iff $\lab t(w)=\Bot$, so the condition is the definition of a right
+unsafe word.
+\end{proof}
+
+The closure, the path bounds, the clashes, and the least-shape assignment of a covariant
+system are defined as in \cref{sec:closure,app:closure} with $n$ children in place of two,
+and the statements and proofs of \cref{sec:path-rules,sec:least-shape} carry over, while
+the flattening of \cref{prop:flattening} needs an argument position and is discussed in
+\cref{sec:general-reader}; for a system with $k'$
+variables, the least shape has at most $4^{k'}$ subtrees and, without a cycle clash, depth
+at most $k'^2$. Two properties of $\psi$ are used below. It is \emph{flip-closed}:
+reversing an inequality, flipping its variables, and exchanging the constants maps literals
+of $\psi$ to literals of $\psi$. It is \emph{sign coherent}: in every constructor literal
+with root $z$, the child at position $i$ has sign $\operatorname{sg}(z)\oplus c(i)$. By
+induction on derivations, every flip-closed system, and in particular $\psi$, satisfies
+\begin{equation}\label{eq:flip-symmetry}
+ \psi\der u\le v\iff\psi\der\flip v\le\flip u,\qquad
+ \psi\der u\le\eta(v)\iff\psi\der\eta(\flip v)\le\flip u .
+\end{equation}
+
+\begin{lemma}[Sign purity]\label{lem:sign-purity}
+In a sign-coherent system, $\psi\der u\le v$ implies
+$\operatorname{sg}(u)=\operatorname{sg}(v)$, and $\psi\der u\le\eta(v)$ or
+$\psi\der\eta(v)\le u$ implies $\operatorname{sg}(v)=\operatorname{sg}(u)\oplus p(\eta)$.
+\end{lemma}
+\begin{proof}
+Reflexivity and transitivity preserve equality of signs, and decomposition compares
+children at the same position, whose signs differ from those of their roots by the same
+$c(i)$. The second claim follows by induction on \eqref{eq:path-bounds}.
+\end{proof}
+
+Both properties depend on signs only through differences of signs, so they also hold for the
+\emph{complementary sign map} $1\oplus\operatorname{sg}$, under which the negative copies
+are the positive variables. This is how the right side is treated below.
+
+\subsection{Selection}
+\label{sec:selection}
+
+A solution of $\psi$ need not be fixed. The following lemma produces a fixed solution from
+the least shape; it applies to every flip-closed, sign-coherent system $\chi$ on a set of
+variables with a sign and a fixed-point-free flip that complements signs, in particular to
+the spine extensions below.
+
+\begin{lemma}[Common shape and selection]\label{lem:selection}
+For a flip-closed system $\chi$, the assignments $\shape$ and $S\shape$ have the same
+domains and the same constructor positions. If $\chi$ is also sign coherent and has no
+label clash, then
+\begin{equation}\label{eq:selection}
+ \sigma_{\mathrm{sel}}(z)(\eta)=
+ \begin{cases}
+ \shape(z)(\eta)&\text{if }\operatorname{sg}(z)\oplus p(\eta)=0,\\
+ (S\shape)(z)(\eta)&\text{if }\operatorname{sg}(z)\oplus p(\eta)=1,
+ \end{cases}
+\end{equation}
+on this common domain, is a fixed solution of $\chi$.
+\end{lemma}
+\begin{proof}
+By \eqref{eq:flip-symmetry}, the flip exchanges the lower and the upper bounds of $z$ and
+of $\flip z$ at $\eta$, and flip closure exchanges $\Fup$ with $\Fdn$. So the rule
+\eqref{eq:shape-label} gives the label $f$ at $(z,\eta)$ iff it does at $(\flip z,\eta)$;
+duality keeps domains and constructor positions, which proves the first claim. Both
+$\shape$ and $S\shape$ solve $\chi$, by \cref{lem:least-shape} and flip closure, and
+$\sigma_{\mathrm{sel}}$ is a well-formed assignment on their common domain.
+
+Consider a constructor literal with root $z$ and children $a_i$, in either direction. At
+the root, both $\shape$ and $S\shape$ satisfy the required comparison with $f$. At a word
+$i\eta$, the selection at $(z,i\eta)$ uses the bit
+$\operatorname{sg}(z)\oplus c(i)\oplus p(\eta)$, which by sign coherence is the bit used at
+$(a_i,\eta)$. So both labels are taken from the same solution, and the comparison holds.
+At a constant literal both solutions have the prescribed leaf. Finally, at $\flip z$ the
+selection bit is complemented, so
+$\sigma_{\mathrm{sel}}(\flip z)(\eta)$ is $(S\shape)(\flip z)(\eta)$, the dual of
+$\shape(z)(\eta)$, when $\sigma_{\mathrm{sel}}(z)(\eta)=\shape(z)(\eta)$, and it is
+$\shape(\flip z)(\eta)$, the dual of $(S\shape)(z)(\eta)$, otherwise. Hence
+$S\sigma_{\mathrm{sel}}=\sigma_{\mathrm{sel}}$.
+\end{proof}
+
+With \cref{lem:signed,thm:sat} this gives the satisfiability tests: $\phi$ is satisfiable
+under $\le_c$ in arbitrary trees iff in regular trees iff $\psi$ has no label clash, and in
+finite trees iff $\psi$ has neither a label clash nor a cycle clash. Indeed, the selected
+assignment has the domains of $\shape$, the subtree of $\sigma_{\mathrm{sel}}(z)$ at $\eta$
+is determined by the subtrees of $\shape(z)$ and $\shape(\flip z)$ at $\eta$ and the bit
+$\operatorname{sg}(z)\oplus p(\eta)$, so $\sigma_{\mathrm{sel}}$ is regular, and it is finite
+when $\shape$ is.
+
+\subsection{Four Spines}
+\label{sec:four-spines}
+
+Fix a side. We describe the left side, with the roots $x^+,y^+$; the right side, for the
+roots $y^-,x^-$ under the complementary sign map, is spelled out after
+\eqref{eq:four-spines}. Let $m=\len w$ and
+$p_j=p(\wpre wj)$. By \cref{lem:fixed-witness}, and because a fixed solution assigns dual
+trees to the two copies of a variable, we look for a solution $\tau$ of $\psi$ with
+\begin{equation}\label{eq:four-conditions}
+ \lab{\tau(x^+)}(w)=\Top,\qquad\lab{\tau(x^-)}(w)=\Bot,\qquad
+ \lab{\tau(y^+)}(w)\ne\Top,\qquad\lab{\tau(y^-)}(w)\ne\Bot .
+\end{equation}
+Four chains of fresh variables impose these conditions: $P$ and $Y$ as in
+\cref{sec:spines}, and their duals $Q$ for $x^-$ and $W$ for $y^-$. Put $P_0=x^+$,
+$Q_0=x^-$, $Y_0=y^+$, $W_0=y^-$. For $1\le j\le m$ take fresh variables $x_j,y_j$ and name
+their copies $P_j=x_j^{p_j}$, $Q_j=x_j^{1\oplus p_j}$, $Y_j=y_j^{p_j}$,
+$W_j=y_j^{1\oplus p_j}$. Take two further fresh variables for the fillers and name their
+four copies $B^0,B^1,T^0,T^1$ so that $B^q,T^q$ have sign $q$ and $\flip B^q=T^{1-q}$. The
+\emph{four-spine extension} $\Psi^4_w$ consists of $\psi$ and the literals
+\begin{equation}\label{eq:four-spines}
+\begin{array}{lll}
+ f(a^{P,j}_i)_i\le P_j, & f(a^{W,j}_i)_i\le W_j, & \\
+ Q_j\le f(b^{Q,j}_i)_i, & Y_j\le f(b^{Y,j}_i)_i & (0\le j<m),\\
+ P_m=\Top,\quad Q_m=\Bot, & Y_m\le f(T^{p_m\oplus c(i)})_i, &
+ f(B^{1\oplus p_m\oplus c(i)})_i\le W_m,\\
+ B^q=\Bot,\quad T^q=\Top & (q=0,1), &
+\end{array}
+\end{equation}
+where, for $R\in\{P,W\}$ and $Z\in\{Q,Y\}$, the children are $a^{R,j}_i=R_{j+1}$ and
+$b^{Z,j}_i=Z_{j+1}$ at $i=w[j]$, and the fillers
+$a^{R,j}_i=B^{\operatorname{sg}(R_j)\oplus c(i)}$ and
+$b^{Z,j}_i=T^{\operatorname{sg}(Z_j)\oplus c(i)}$ at $i\ne w[j]$. The extension is sign
+coherent, since $p_{j+1}=p_j\oplus c(w[j])$, and flip-closed: the flip pairs the $P$- and
+$Q$-literals, the $W$- and $Y$-literals, and the constant literals.
+
+For the right side, put $P_0=y^-$, $Q_0=y^+$, $Y_0=x^-$, $W_0=x^+$, and for $1\le j\le m$
+name the copies of the fresh variables so that
+$\operatorname{sg}(P_j)=\operatorname{sg}(Y_j)=1\oplus p_j$ and
+$\operatorname{sg}(Q_j)=\operatorname{sg}(W_j)=p_j$, that is, $P_j=y_j^{1\oplus p_j}$,
+$Q_j=y_j^{p_j}$, $Y_j=x_j^{1\oplus p_j}$, $W_j=x_j^{p_j}$. The literals are those of
+\eqref{eq:four-spines} with the fillers determined by these signs as before; in the last
+two literals of its third line the filler exponents become $1\oplus p_m\oplus c(i)$ for
+$Y_m$ and $p_m\oplus c(i)$ for $W_m$, the signs of the children of $Y_m$ and $W_m$.
+
+\begin{lemma}[Four-spine extension]\label{lem:four-spine}
+For either side, a solution $\tau$ of $\psi$ extends to a solution of $\Psi^4_w$ iff
+\[
+ \lab{\tau(P_0)}(w)=\Top,\qquad\lab{\tau(Q_0)}(w)=\Bot,\qquad
+ \lab{\tau(Y_0)}(w)\ne\Top,\qquad\lab{\tau(W_0)}(w)\ne\Bot ,
+\]
+where $P_0,Q_0,Y_0,W_0$ are the roots of the four spines for that side; for the left side
+these conditions are \eqref{eq:four-conditions}. The extension assigns finite trees to the
+fresh variables.
+\end{lemma}
+\begin{proof}
+The $P$- and $Y$-literals are those of \cref{lem:spine} with $n$ children, and the same
+proof applies. The $Q$- and $W$-literals are their order duals and impose the two remaining
+conditions.
+\end{proof}
+
+\begin{theorem}[Four-spine criterion]\label{thm:four-spine}
+Let $\phi$ be satisfiable in $\Cls$ under $\le_c$. For either side $\theta$, a word $w$ is
+$\theta$-unsafe for $(\phi,x,y)$ in $\Cls$ iff the four-spine extension of $\psi$ for the
+roots $(X_\theta,Y_\theta)$ has no label clash.
+\end{theorem}
+\begin{proof}
+Let $\theta=\lside$. If $w$ is left unsafe, \cref{lem:fixed-witness} gives a fixed solution
+$\tau$ of $\psi$ with the first and third condition of \eqref{eq:four-conditions}; as $\tau$
+is fixed, the other two follow by duality, and \cref{lem:four-spine} gives a solution of
+$\Psi^4_w$. Conversely, let $\Psi^4_w$ have no label clash. By \cref{lem:selection} it has a
+fixed solution, which is regular. Its restriction to $V^\pm$ is a fixed solution of $\psi$
+that satisfies \eqref{eq:four-conditions} by \cref{lem:four-spine}, and
+\cref{lem:fixed-witness} shows that $w$ is left unsafe in regular trees. For
+$\Cls=\TreesFin$, the system $\psi$ has a finite solution by \cref{lem:signed} and hence no
+cycle clash; the proof of \cref{lem:spine-cycle} applies to $\Psi^4_w$ with the sources
+$P_j,W_j,B^q$ and the sinks $Q_j,Y_j,T^q$, so $\Psi^4_w$ has no cycle clash, its least shape
+is finite, and so is the selected solution. The right side is the same argument for the
+roots $(y^-,x^-)$ and the complementary sign map.
+\end{proof}
+
+\subsection{Clash Analysis with Self Admission}
+
+For $R\in\{P,W\}$ and $Z\in\{Q,Y\}$ let
+$U^R_j=\{v\in V^\pm:\psi\der R_0\le\wpre wj(v)\}$ and
+$L^Z_j=\{v\in V^\pm:\psi\der\wpre wj(v)\le Z_0\}$, and put $U_j=U^P_j$ and $L_j=L^Y_j$. By
+\eqref{eq:flip-symmetry}, $L^Q_j=\flip U_j$ and $U^W_j=\flip L_j$, where
+$\flip X=\{\flip v:v\in X\}$. \Cref{lem:separation,lem:bridge} hold for $\Psi^4_w$ with the
+sources $P_j,W_j,B^q$ and the sinks $Q_j,Y_j,T^q$ ($j\ge1$): for every pair of a lower
+spine $R$ and an upper spine $Z$,
+\[
+ \Psi^4_w\der R_j\le v\iff v\in U^R_j,\qquad
+ \Psi^4_w\der v\le Z_{j'}\iff v\in L^Z_{j'},
+\]
+and $\Psi^4_w\der R_j\le Z_{j'}$ iff $U^R_\alpha\cap L^Z_\gamma\ne\emptyset$ for some
+$\alpha\le j$, $\gamma\le j'$ with $j-\alpha=j'-\gamma$ and
+$\wsub w\alpha j=\wsub w\gamma{j'}$. The proofs in \cref{app:spines} apply verbatim: they use
+only that children of new lower literals are sources, that children of new upper literals
+are sinks, and that the literal of a spine at cut $j$ has the next spine variable exactly
+at the position $w[j]$.
+
+\begin{theorem}[Clash analysis]\label{thm:clashes-general}
+$\Psi^4_w$ has a label clash iff $\psi$ has a label clash or one of the following holds:
+(a) $\ready(U_j,L_j)$ for some $j\le m$; (b) $U_m\cap\Fup\ne\emptyset$; (c) for some
+comparison $(s,e)$ of $w$, $L_s\cap U_e\ne\emptyset$ or $U_s\cap\flip U_e\ne\emptyset$.
+\end{theorem}
+\begin{proof}
+The sets $\VBot,\VTop,\Fup,\Fdn$ and $\ready$ are those of $\psi$. Clashes among old
+literals, clashes of a $P$-literal with an old upper literal, of an old lower literal with
+a $Y$-literal, and of $P_m=\Top$ with a $Y$-literal are treated as in the proof of
+\cref{thm:clashes}; the fillers are not involved, and a $W$-literal and a $Y$-literal both
+have label $f$. The remaining cases are the following.
+
+\emph{An old lower literal and a $Q$-literal.} The root $u$ of the lower literal lies in
+$L^Q_{j'}=\flip U_{j'}$. If the lower literal is $u=\Top$, then $\flip u=\Bot$ is a literal
+of $\psi$ by flip closure, so $\flip u\in U_{j'}\cap\VBot$, which is (a). If it is a
+constructor literal, it clashes only with $Q_m=\Bot$; then $\flip u\in U_m\cap\Fup$, which
+is (b).
+
+\emph{A $W$-literal and an old upper literal.} The $W$-literals have label $f$, so the upper
+literal is $v=\Bot$ with $v\in U^W_j=\flip L_j$; then $\flip v\in L_j\cap\VTop$, which is
+(a).
+
+\emph{A $W$-literal and a $Q$-literal.} They clash only for $Q_m=\Bot$. The bridge formula
+for $\Psi^4_w\der W_j\le Q_m$ gives $\alpha\le j$ and $\gamma\le m$ with
+$\flip L_\alpha\cap\flip U_\gamma\ne\emptyset$, $j-\alpha=m-\gamma$, and
+$\wsub w\alpha j=\wsub w\gamma m$. Hence $L_\alpha\cap U_\gamma\ne\emptyset$ and
+$\alpha\le\gamma$. For $\alpha=\gamma$ this is (a); for $\alpha<\gamma$, the pair
+$(\alpha,\gamma)$ is a comparison, and we have (c).
+
+\emph{A $P$-literal and a $Q$-literal.} They clash only if $j=m$ or $j'=m$, where $P_j$ and
+$Q_{j'}$ are the roots. The bridge formula gives $\alpha\le j$, $\gamma\le j'$ with
+$U_\alpha\cap\flip U_\gamma\ne\emptyset$, $j-\alpha=j'-\gamma$, and
+$\wsub w\alpha j=\wsub w\gamma{j'}$. By \cref{lem:sign-purity} the variables in $U_\alpha$
+have sign $p_\alpha$ and those in $\flip U_\alpha$ the opposite sign, so
+$\alpha\ne\gamma$. If $\alpha<\gamma$, then $j<j'$, so $j'=m$, and $(s,e)=(\alpha,\gamma)$ is
+a comparison with $U_s\cap\flip U_e\ne\emptyset$. If $\alpha>\gamma$, then $j=m$ and
+$(s,e)=(\gamma,\alpha)$ is a comparison; flipping a common element of $U_\alpha$ and
+$\flip U_\gamma$ shows $U_s\cap\flip U_e\ne\emptyset$. Both are (c).
+
+Conversely, the events of \cref{thm:clashes} give clashes as before. If $(s,e)$ is a
+comparison and $v\in U_s\cap\flip U_e=U_s\cap L^Q_e$, the bridge formula gives
+$\Psi^4_w\der P_{s+m-e}\le Q_m$; as $s+m-e<m$, the $P$-literal with this root has label $f$
+and clashes with $Q_m=\Bot$.
+\end{proof}
+
+A comparison with $U_s\cap\flip U_e\ne\emptyset$ is \emph{self-admitted}: the requirement of a
+$\Top$-leaf of $x^+$ on $w$ contradicts the requirement of a $\Bot$-leaf of $x^-$. By
+\cref{lem:sign-purity}, it needs $p(\wsub wse)=1$. For example, for one contravariant
+argument and $\phi=\{x\le f(x)\}$, the signed literals are $x^+\le f(x^-)$ and
+$f(x^+)\le x^-$; along $w=0$ we get $U_0=\{x^+\}$ and $U_1=\{x^-\}$, so $(0,1)$ is
+self-admitted. Indeed the constraint excludes $x=\Top$, and $x=f(\Bot)$ would require
+$x\le_c\Bot$.
+
+\subsection{The Reader and the Decision Procedure}
+\label{sec:general-reader}
+
+The reader of a side $\theta$ has the states $(U,L,b)$ with $U,L\subseteq V^\pm$ and
+$b\in\{0,1\}$, hence $N=2\cdot4^{2k}$ states, the initial state
+$(\upc X_\theta,\dnc Y_\theta,0)$, the transitions \eqref{eq:reader} for $\psi$ and the
+letters of $\Dir$, and
+\begin{align*}
+ (U,L,b)\in\Rej&\iff b=0\land\lnot\ready(U,L)\land U\cap\Fup=\emptyset,\\
+ \Adm\bigl((U,L,b),(U',L',b')\bigr)&\iff L\cap U'\ne\emptyset\ \lor\
+ U\cap\flip U'\ne\emptyset .
+\end{align*}
+The two readers differ only in their initial states. Both disjuncts of $\Adm$ need
+$U'\ne\emptyset$, so the proof of \cref{lem:rpp} shows that the readers have the
+rejected-path property. By \cref{thm:four-spine,thm:clashes-general}, for $\phi$ satisfiable
+in $\Cls$ the $\theta$-unsafe words in $\Cls$ are exactly the holes of the reader of side
+$\theta$. With \eqref{eq:unsafe-c} and the satisfiability tests of \cref{sec:selection},
+entailment is reduced to the hole problem for these two readers, and the equivalences
+\eqref{eq:transfer} hold for $\le_c$. At every arity the procedure first tests
+satisfiability in the chosen tree class; an unsatisfiable system entails every query, also
+when an initial state is rejected. For $n=0$ the only word is $\eps$, so the remaining
+search tests the two initial states. For $n\ge1$, systems with arbitrary terms are flattened as in
+\cref{prop:flattening}; an inequality $u\le v$ between variables is expressed by
+$f(\vec a)\le z$ and $z\le f(\vec b)$, where $\vec a,\vec b$ agree on a fresh variable
+outside one position $i$ and have $u,v$ there, exchanged if $c(i)=1$.
+
+\begin{remark}[The covariant instance]\label{rem:covariant-instance}
+Let $c=0$. Then all polarities are $0$, and by \cref{lem:sign-purity} the reader of the left
+side reaches only states with $U,L\subseteq V\times\{0\}$. The literals of $\psi$ on
+positive copies are those of $\phi$, and no comparison is self-admitted. So the run of the
+general left reader on a word is the run of $\mathcal R_{\lside}$ from \cref{sec:readers},
+with the same rejected cuts and admitted pairs. The reader of the right side reaches only
+states over $V\times\{1\}$, where the literals of $\psi$ are those of $\dual\phi$; it is the
+left reader of $(\dual\phi,y,x)$, whose holes are those of $\mathcal R_{\rside}$ by
+\cref{lem:right-reader}. The general procedure for $n=2$ and $c=0$ therefore decides the
+same question as the procedure of \cref{fig:algorithm}, with the bound of
+\cref{thm:general-holes} for $2k$ signed variables in place of the bound $\Lenb$ of
+\cref{thm:hole-decision}.
+\end{remark}
+
+\subsection{Short Holes and the Upper Bound}
+\label{sec:general-upper}
+
+Let $\mathcal R$ be the reader of a side, with $N=2\cdot4^{2k}=2^{4k+1}$ states over the
+alphabet $\Dir$, and let $n\ge1$. The three steps of the main text apply as follows.
+
+\emph{Two kinds of holes.} The reader has the rejected-path property, so by
+\cref{thm:kinds} a reader with a hole has a hole of length at most $N^2+3N\le2^{8k+3}$ or a
+hole that ends at a dead end.
+
+\emph{Depth.} A rejected state $(U,L,0)$ has $U\cap\Fup=\emptyset$, so its successor under
+a letter $a\in\Dir$ is $(\emptyset,G_a(L),0)$, which is rejected unless $G_a(L)$ meets
+$\VTop$; the admission relation is not involved. Hence a rejected state is a dead end iff
+$G_a(L)\cap\VTop\ne\emptyset$ for every $a\in\Dir$, as in \eqref{eq:dead-end}. The proof of
+\cref{thm:depth} uses only this equivalence, the path rules for $\psi$, and the fact that a
+ready cut makes all later cuts accepted. It yields pairwise distinct variables
+$v_0,\dots,v_{r-2}$ of $\psi$, so $r\le2k+1$, and every nonempty word that ends at a dead
+end of $\mathcal R$ has depth at most $2r-1\le4k+1$.
+
+\emph{Actions and length.} The automaton of $\mathcal R$ is the one of \eqref{eq:reader}
+for the covariant system $\psi$ with its $2k$ variables and the letters of $\Dir$; the
+additional disjunct of $\Adm$ does not enter the transitions. So \cref{lem:actions}(1)
+gives at most $2^{3b^2+2b}$ actions with $b=2k$, and \cref{lem:actions}(2) and
+\cref{thm:search} hold for all transition readers.
+
+\begin{theorem}[Short holes, general case]\label{thm:general-holes}
+For $n\ge1$, the reader of a side has a hole iff it has a hole of length at most $2^e$ with
+$e=4k+2+(2k+1)(4k+1)(28k^2+16k+4)\le224(k+1)^4$.
+\end{theorem}
+\begin{proof}
+As in the proof of \cref{thm:hole-decision}: a hole $w\ne\eps$ that ends at a dead end has
+depth $d\le4k+1$, the derived readers $\mathcal M_j$ with $j<d$ of the reader with the dead
+ends as rejected states have at most $K=2^{12k^2+4k}(N+d)^d$ actions, and $N+d\le2^{4k+2}$.
+So $K\le2^{28k^2+16k+2}$, $1+2K\le2^{28k^2+16k+4}$, and $d(d+1)/2\le(2k+1)(4k+1)$, and
+\cref{thm:search} gives a hole of length at most $2^e$. Moreover
+$e=224k^4+296k^3+156k^2+44k+6$, and $2^{8k+3}\le2^e$.
+\end{proof}
+
+\begin{proof}[Proof of the upper bound of \cref{thm:general}]
+For every arity, the procedure first tests satisfiability in the chosen tree class. At
+arity zero the remaining word search consists only of $\eps$. For $n\ge1$ the procedure
+guesses a side and a word over $\Dir$ of length at most $2^e$, and checks that the word is
+a hole, as in \cref{thm:complexity}. A letter takes
+$O(\log n)$ bits, and the tests of \cref{lem:poly-tests} for $\psi$ take time polynomial in
+$\insize\phi$, which includes $n$. This gives nondeterministic time
+$2^{O(k^4)}\cdot\operatorname{poly}(\insize\phi)$ for flat systems. For systems and queries
+with arbitrary terms and $n\ge1$, flattening introduces a variable for every subterm, so
+the bound holds with the number $k'=O(\insize\phi)$ of variables of the flattened system.
+This gives membership in NEXPTIME, and no bound in terms of the original number of
+variables.
+\end{proof}
+
+\subsection{The Lower Bound for Every Arity and Variance}
+\label{sec:general-lower}
+
+\subparagraph*{Stopping readers of arity $n$.}
+Let $n\ge1$ and let $\mathcal S$ be a stopping reader over $\Dir$ with $M$ states
+(\cref{sec:emitter}). The system $\phi_{\mathcal S}$ over the covariant constructor of
+arity $n$ has the variables, the sets $A(r)$ and $B(r)$, and the elements $\alpha_r$,
+$\beta_r$ of \cref{sec:emitter}. Its literals are $t=\Top$; $f(t,\dots,t)\le l_q$ for
+$q\in\Rej$; and, for every $q\notin\Rej$, every $i\in\Dir$, and every $a\in A(\delta(q,i))$,
+the literal $u_q\le f(\vec a)$ with $a$ at position $i$ and $\alpha_{\delta(q,j)}$ at every
+other position $j$, and likewise, for every $b\in B(\delta(q,i))$, the literal
+$f(\vec b)\le l_q$ with $b$ at position $i$ and $\beta_{\delta(q,j)}$ at every other
+position $j$. The system has $3M+1$ variables and $O(nM^2)$ literals with $n$ children
+each. The proof of \cref{thm:emitter} does not use that the arity is two: the closure is the
+identity, \eqref{eq:emitter-steps} holds for every $i\in\Dir$, and the readers of the
+covariant system $\phi_{\mathcal S}$ are those of \cref{sec:readers} with the maps $E_i$ and
+$G_i$ for $i\in\Dir$ (\cref{rem:covariant-instance}). So $\phi_{\mathcal S}$ is satisfiable
+in finite trees, the holes of its left reader are the holes of $\mathcal S$, and its right
+reader has none.
+
+\subparagraph*{Reading every letter twice.}
+Let $n\ge2$ and let $\mathcal S$ be a stopping reader over $\{0,1\}$. The reader
+$\mathcal S^{(n)}$ over $\Dir$ has the states of $\mathcal S$ and an intermediate state
+$(q,a)$ for every state $q$ outside $\Rej\cup\{q_\bot\}$ and every $a\in\{0,1\}$. From such
+a state $q$ the letter $a\in\{0,1\}$ leads to $(q,a)$, and from $(q,a)$ the same letter $a$
+leads to $\delta(q,a)$; all other transitions lead to the sink. The rejected states and the
+admitted pairs are those of $\mathcal S$. For a word $w$ over $\{0,1\}$ let $w^{(2)}$ be the
+word in which every letter is written twice. The rejected words of $\mathcal S^{(n)}$ are
+the words $w^{(2)}$ for the rejected words $w$ of $\mathcal S$; the cut $2i$ of $w^{(2)}$
+carries the state of the cut $i$ of $w$, the odd cuts carry intermediate states, which are
+in no admitted pair, and $(2s,2e)$ is a comparison of $w^{(2)}$ iff $(s,e)$ is one of $w$.
+So $\mathcal S^{(n)}$ is a stopping reader with at most $3M$ states whose holes are the
+words $w^{(2)}$ for the holes $w$ of $\mathcal S$. The polarity $p(\wsub{w^{(2)}}{2s}{2e})$
+is $0$ for all $s\le e$ and every variance, because every letter occurs twice.
+
+\subparagraph*{The variance lift.}
+Let $Z$ be a flat system over the covariant constructor of arity $n$, with variables $V$,
+and let $c$ be a variance. Let $Z^c$ be the system over the variables $V^\pm$ and the
+constructor with variance $c$ whose literals are those of the signed system of $Z$ for $c$,
+given by the table of \cref{sec:signed}. Let $\mathrm{PC}(Z)$ be the \emph{covariant} system
+over $V^\pm$ that contains, for each $i\in\{0,1\}$, the literals $z^i\le f(a_j^{i\oplus
+c(j)})_j$ for the literals $z\le f(a_j)_j$ of $Z$, the literals
+$f(a_j^{i\oplus c(j)})_j\le z^i$ for the literals $f(a_j)_j\le z$ of $Z$, and $z^i=\Top$,
+respectively $z^i=\Bot$, for the literals $z=\Top$, respectively $z=\Bot$, of $Z$.
+
+\begin{lemma}[Variance lift]\label{lem:variance-lift}
+For an assignment $\sigma$ on $V^\pm$ let $\rho(v^i)=H_i\,\sigma(v^i)$. Then $\sigma$ solves
+$Z^c$ under $\le_c$ iff $\rho$ solves $\mathrm{PC}(Z)$ under the covariant order, and
+$\sigma(x^+)\le_c\sigma(y^+)$ iff $\rho(x^+)\le\rho(y^+)$. The map $\sigma\mapsto\rho$ is a
+bijection on assignments that preserves each tree class. Hence
+$Z^c\entails_{\Cls,c}x^+\le y^+$ iff $\mathrm{PC}(Z)\entails_{\Cls}x^+\le y^+$.
+\end{lemma}
+\begin{proof}
+By \cref{lem:normalization}, a literal $z^+\le_cf(a_j^{c(j)})_j$ of $Z^c$ holds under
+$\sigma$ iff $H_0\sigma(z^+)\le f(H_{c(j)}\sigma(a_j^{c(j)}))_j$, which is the literal of
+$\mathrm{PC}(Z)$ for $i=0$ under $\rho$. The literal $f(a_j^{1\oplus c(j)})_j\le_cz^-$ holds
+iff $f(H_{c(j)}\sigma(a_j^{1\oplus c(j)}))_j\le H_0\sigma(z^-)$; applying tree duality,
+which reverses the covariant order and commutes with $f$, and $H_1=\dual{(H_0\,\cdot)}$,
+this is $H_1\sigma(z^-)\le f(H_{1\oplus c(j)}\sigma(a_j^{1\oplus c(j)}))_j$, the literal for
+$i=1$. Lower constructor literals are symmetric. A literal $z^+=\Top$ of $Z^c$ becomes
+$\rho(z^+)=H_0\Top=\Top$, and $z^-=\Bot$ becomes $\rho(z^-)=H_1\Bot=\Top$; the literals for
+$z=\Bot$ are dual. The query is \eqref{eq:normalization}. The maps $H_0$ and $H_1$ are
+involutions that preserve finite and regular trees.
+\end{proof}
+
+\begin{theorem}[Lower bound, general case]\label{thm:general-hardness}
+For every $n\ge2$ and every variance $c$, non-entailment of flat systems over $\BFT$ with a
+constructor of arity $n$ and variance $c$ is NEXPTIME-hard under polynomial-time many-one
+reductions in each tree class, already for systems that are satisfiable in finite trees.
+\end{theorem}
+\begin{proof}
+Let $\mathcal S$ be a stopping reader over $\{0,1\}$ with an irreflexive admission
+relation, $\mathcal T=\mathcal S^{(n)}$, and $Z=\phi_{\mathcal T}$ the system of arity $n$
+defined above, with the query $x=u_{q_0}$, $y=l_{q_0}$. We show that $Z^c$ is satisfiable in
+finite trees and that $Z^c\not\entails_{\Cls,c}x^+\le y^+$ iff $\mathcal S$ has a hole; with
+\cref{thm:tiling-reader,lem:torus-square,prop:torus} this proves the theorem, as in
+\cref{sec:hardness-proof}. By \cref{lem:variance-lift} it suffices to consider the
+covariant system $\mathrm{PC}(Z)$. It has the finite solution that assigns $\Bot$ to the
+copies of the variables $u_q$ and $u_*$ and $\Top$ to all others. As in the proof of
+\cref{thm:emitter}, its closure is the identity, and for a state $q\notin\Rej$ of
+$\mathcal T$, a copy $i$, and a letter $j$,
+\[
+ E_j(\{u_q^i\})=A(\delta(q,j))^{i\oplus c(j)},\qquad
+ G_j(\{l_q^i\})=B(\delta(q,j))^{i\oplus c(j)},
+\]
+where $X^i$ denotes the set of the copies $v^i$ of the variables $v\in X$; for $q\in\Rej$,
+$G_j(\{l_q^i\})=\{t^{i\oplus c(j)}\}$. Hence, along a word $w$ without a rejected proper
+prefix in $\mathcal T$, the left reader of $(\mathrm{PC}(Z),x^+,y^+)$ has
+$U_j=A(q_j)^{\pi_j}$ for $j\ge1$ and $L_j=B(q_j)^{\pi_j}$, where $\pi_j=p(\wpre wj)$. The
+proof of \cref{thm:emitter} then shows that this reader rejects the words that
+$\mathcal T$ rejects, that the right reader has no hole, and that a pair of cuts $s<e$ of a
+rejected word is admitted iff $\pi_s=\pi_e$ and $\Adm(q_s,q_e)$. In $\mathcal T$ the
+admitted pairs of states occur at even cuts only, where $\pi_s=\pi_e=0$. So the holes of
+the left reader are the holes of $\mathcal T$, that is, the words $w^{(2)}$ for the holes
+$w$ of $\mathcal S$, and \cref{prop:unsafe,thm:holes} for covariant systems of arity $n$
+(\cref{rem:covariant-instance}) give the claim.
+\end{proof}
+
+The completeness assertion of \cref{thm:general} follows from
+\cref{thm:general-hardness} and the upper bound. Without the second reading of every
+letter the lift is incorrect: for $c=(1,0)$, a comparison whose gap has odd polarity
+relates cuts whose label sets lie in different copies, so an admitted comparison of the
+stopping reader would be lost. The systems $Z^c$ contain one literal $z=\Top$ and one
+literal $z=\Bot$, the two copies of $t=\Top$.

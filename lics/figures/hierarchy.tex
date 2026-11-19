@@ -1,0 +1,52 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=7.4mm,y=9.6mm,>=Stealth,
+  cell/.style={draw,minimum size=5.4mm,inner sep=0pt,font=\small},
+  mkr/.style={cell,fill=black!18},
+  cr/.style={font=\scriptsize,inner sep=1pt},
+  lv/.style={font=\scriptsize,anchor=east}]
+  % level 0
+  \foreach \i/\l/\s in {0/0/cell,1/1/mkr,2/0/cell,3/0/cell,4/1/mkr,5/1/mkr,6/0/cell,7/1/mkr}
+    \node[\s] (a\i) at (\i,0) {$\l$};
+  \foreach \i in {0,...,8} \node[cr] at (\i-0.5,0.52) {\i};
+  % level 1
+  \node[mkr] (b0) at (0.5,-1.15) {$\alpha$};
+  \node[cell] (b1) at (3,-1.15) {$\beta$};
+  \node[cell] (b2) at (5,-1.15) {$\gamma$};
+  \node[mkr] (b3) at (6.5,-1.15) {$\alpha$};
+  % level 2
+  \node[cell] (c0) at (0.5,-2.3) {$\alpha'$};
+  \node[mkr] (c1) at (4.75,-2.3) {$\beta'$};
+  % level 3
+  \node[cell] (d0) at (2.625,-3.45) {$\alpha''$};
+  \begin{scope}[on background layer]
+    \foreach \u/\v/\n in {a0/a1/g0,a2/a4/g1,a5/a5/g2,a6/a7/g3,b0/b0/h0,b1/b3/h1,c0/c1/k0}
+      \node[fit=(\u)(\v),inner sep=1.5pt,rounded corners=2pt,draw=black!45,dashed] (\n) {};
+  \end{scope}
+  \foreach \g/\t in {g0/b0,g1/b1,g2/b2,g3/b3,h0/c0,h1/c1,k0/d0}
+    \draw[->,black!60] (\g.south)--(\t.north);
+  % cores
+  \node[cr,anchor=west] at (b0.east) {$\star_1$};
+  \node[cr,anchor=west] at (b1.east) {$1$};
+  \node[cr,anchor=west] at (b2.east) {$4$};
+  \node[cr,anchor=west] at (b3.east) {$5$};
+  \node[cr,anchor=west] at (c0.east) {$\star_2$};
+  \node[cr,anchor=west] at (c1.east) {$\star_1$};
+  \node[cr,anchor=west] at (d0.east) {$\star_3$};
+  \node[lv] at (-1.0,0) {$u_0=w$};
+  \node[lv] at (-1.0,-1.15) {$u_1$};
+  \node[lv] at (-1.0,-2.3) {$u_2$};
+  \node[lv] at (-1.0,-3.45) {$u_3$};
+  \node[font=\footnotesize,align=left,anchor=west] at (8.6,-1.5)
+    {$\alpha=[0]$,\ \ $\beta=[00]$,\ \ $\gamma=[\eps]$\\[2pt]
+     $\alpha'=[\eps]$,\ \ $\beta'=[\beta\gamma]$,\ \ $\alpha''=[\alpha']$\\[2pt]
+     ordinary cores: $\Cores_0=\{0,\dots,7\}$,\\
+     $\Cores_1=\{1,4,5\}$,\ \ $\Cores_2=\Cores_3=\emptyset$};
+\end{tikzpicture}
+\caption{The hierarchy of $w=01001101$ (\cref{ex:hierarchy}). Markers are shaded; a dashed
+frame encloses a block with the marker that ends it, and the arrow leads to the letter that
+the block becomes one level up. Above $w$ are its cuts; to the right of a letter of
+$u_1,u_2,u_3$ is its core, the cut of $w$ of the marker in front of its block or a start
+core $\star_j$.}
+\label{fig:hierarchy}
+\end{figure}

@@ -1,0 +1,391 @@
+\section{NEXPTIME-Hardness}
+\label{app:hardness}
+
+This appendix proves \cref{thm:hardness}. \Cref{sec:emitter} translates stopping readers
+into constraint systems, \cref{sec:tilings} fixes the tiling problems,
+\cref{sec:packets} proves the two lemmas on comparisons, \cref{sec:tiling-reader}
+constructs the reader of a tiling instance, and \cref{sec:hardness-proof} assembles the
+reduction.
+
+\subsection{From Stopping Readers to Constraints}
+\label{sec:emitter}
+
+A reader $\mathcal S=(Q,q_0,\delta,\Rej,\Adm)$ is \emph{stopping} if $q_0\notin\Rej$, the
+relation $\Adm$ is irreflexive, and there is a state $q_\bot\notin\Rej$, the \emph{sink},
+with $\delta(q,a)=q_\bot$ for every letter $a$ and every $q\in\Rej\cup\{q_\bot\}$. A
+rejected word of a stopping reader has no rejected proper prefix. So betweenness holds
+trivially, the admission cone holds because $J(w)=\len w$ for every rejected word $w$, and
+every rejected state is a dead end.
+
+Let $\mathcal S$ be a stopping reader over $\{0,1\}$ with $M$ states. The system
+$\phi_{\mathcal S}$ has the variables $u_q$ and $l_q$ for $q\in Q$, a \emph{tag} $m_q$
+for $q\in Q\setminus\{q_0\}$, and two further variables $t$ and $u_*$; we write $m_{q_0}$
+for $l_{q_0}$. These are $3M+1$ variables. For a state $r$ let
+\[
+ A(r)=\{u_r:r\notin\Rej\}\cup\{m_a:\Adm(a,r)\},\qquad B(r)=\{l_r,m_r\},
+\]
+where $A(r)$ is replaced by $\{u_*\}$ if it is empty, and fix elements $\alpha_r\in A(r)$ and
+$\beta_r\in B(r)$. The literals of $\phi_{\mathcal S}$ are $t=\Top$; the literal
+$f(t,t)\le l_q$ for every $q\in\Rej$; and, for every $q\notin\Rej$ with successors
+$r_0=\delta(q,0)$ and $r_1=\delta(q,1)$,
+\[
+\begin{array}{ll}
+ u_q\le f(a,\alpha_{r_1})\ \text{ for }a\in A(r_0),&
+ u_q\le f(\alpha_{r_0},a)\ \text{ for }a\in A(r_1),\\
+ f(b,\beta_{r_1})\le l_q\ \text{ for }b\in B(r_0),&
+ f(\beta_{r_0},b)\le l_q\ \text{ for }b\in B(r_1).
+\end{array}
+\]
+There are $O(M^2)$ literals. The lists of upper literals with root $u_q$ realize the set
+$A(r_i)$ as the set of $i$-th children; a single literal cannot, since it has one child at
+each position. The variable $u_*$ is needed because every upper literal has a child at
+each position, also where no tag and no variable $u_r$ is wanted. The construction adapts
+the back translation of restricted cap automata into constraints
+\cite[Section~12, Definition~5 and Table~7]{NiehrenPriesnitz03}: the variables $u_q$ and
+$l_q$ correspond to the two variables $l(q)$ and $r(q)$ of a state there, the tags among
+the children of $u_q$ to the rule \emph{P-edges}, and the literals $f(t,t)\le l_q$ to the
+rule \emph{top}. Here the tags carry an irreflexive admission relation of a deterministic reader,
+and the correctness proof is direct (compare \cref{app:np03}).
+
+\begin{theorem}[Emitter]\label{thm:emitter}
+Let $\mathcal S$ be a stopping reader over $\{0,1\}$. Then $\phi_{\mathcal S}$ is satisfiable
+in finite trees, the holes of the left reader of
+$(\phi_{\mathcal S},u_{q_0},l_{q_0})$ are exactly the holes of $\mathcal S$, and its right
+reader has no hole. Hence, in each tree class,
+$\phi_{\mathcal S}\not\entails_{\Cls}u_{q_0}\le l_{q_0}$ iff $\mathcal S$ has a hole.
+\end{theorem}
+\begin{proof}
+\emph{A finite solution.} Assign $\Bot$ to the variables $u_q$ and $u_*$, and $\Top$ to the
+variables $l_q$, $m_q$, and $t$. Every upper constructor literal has a root $u_q$ and every
+lower constructor literal a root $l_q$, so all literals hold.
+
+\emph{Closure.} The roots of lower constructor literals are variables $l_q$, the roots of
+upper constructor literals are variables $u_q$, and $l_q\ne u_{q'}$. So the identity
+relation is closed under decomposition \eqref{eq:decomposition}, and the closure of
+$\phi_{\mathcal S}$ is the identity. By \eqref{eq:reader}, for $i\in\{0,1\}$,
+\begin{equation}\label{eq:emitter-steps}
+ E_i(\{u_q\})=A(\delta(q,i)),\quad G_i(\{l_q\})=B(\delta(q,i))\quad(q\notin\Rej),\qquad
+ G_i(\{l_q\})=\{t\}\quad(q\in\Rej),
+\end{equation}
+and $E_i(\{z\})=\emptyset$, $G_i(\{z\})=\emptyset$ for all other variables $z$.
+Moreover $\VBot=\emptyset$, $\VTop=\{t\}$, $\Fup=\{u_q:q\notin\Rej\}$, and
+$\Fdn=\{l_q:q\in Q\}$.
+
+\emph{The run of the left reader.} Let $w$ be a word with states $q_0,q_1,\dots$ in
+$\mathcal S$, and suppose that $q_j\notin\Rej$ for all $j<\len w$. With $U_j,L_j$ as in
+\eqref{eq:UL} for $x=u_{q_0}$ and $y=l_{q_0}$, induction on $j$ and
+\eqref{eq:emitter-steps} give, for all $j\le\len w$,
+\[
+ U_0=\{u_{q_0}\},\qquad U_j=A(q_j)\ \ (j\ge1),\qquad L_j=B(q_j)=\{l_{q_j},m_{q_j}\} .
+\]
+Here $L_0=\{l_{q_0}\}=B(q_0)$ because $m_{q_0}=l_{q_0}$, and in the step from $j$ to $j+1$
+only $u_{q_j}\in U_j$ and $l_{q_j}\in L_j$ have successors. No cut $j\le\len w$ is ready:
+$\VBot$ is empty; $t\notin B(q_j)$; and $U_j\cap L_j\ne\emptyset$ would require
+$m_{q_j}\in A(q_j)$, that is, $\Adm(q_j,q_j)$, or $l_{q_j}\in A(q_j)$, which requires
+$l_{q_j}=m_{q_0}$ and again $\Adm(q_0,q_0)$; both are excluded by irreflexivity. So the bit
+is $0$ at all these cuts, and the cut $\len w$ is rejected in the left reader iff
+$U_{\len w}\cap\Fup=\emptyset$, that is, iff $q_{\len w}\in\Rej$. If, on the other hand,
+$q_j\in\Rej$ for some $j<\len w$, take the first such $j$. Then $L_{j+1}=\{t\}$ by
+\eqref{eq:emitter-steps}, the cut $j+1\le\len w$ is ready, and $w$ is not rejected in the
+left reader; it is not rejected in $\mathcal S$ either, which is in its sink from cut $j+1$
+on. So the two readers reject the same words.
+
+\emph{Admissions.} Let $w$ be rejected and $s<e\le\len w$. Then
+$L_s\cap U_e=\{l_{q_s},m_{q_s}\}\cap A(q_e)$ is nonempty iff $m_{q_s}\in A(q_e)$, because
+$l_{q_s}$ lies in a set $A(r)$ only as the tag $m_{q_0}$. The tags of distinct states
+are distinct variables, and $u_*$ is not a tag. So $\Adm_{\lside}$ holds at the cuts $s,e$
+iff $\Adm(q_s,q_e)$, and the left reader and $\mathcal S$ have the same holes.
+
+\emph{The right reader.} Along a word without a rejected proper prefix in $\mathcal S$,
+every $L_j$ contains $l_{q_j}\in\Fdn$, so no cut is rejected in the right reader. After a
+first cut $j$ with $q_j\in\Rej$, the cut $j+1$ is ready, and no later cut is rejected.
+
+\emph{Conclusion.} As $\phi_{\mathcal S}$ is satisfiable in each tree class,
+\cref{prop:unsafe,thm:holes} give the last claim.
+\end{proof}
+
+\subsection{Tiling a Torus and Tiling a Square}
+\label{sec:tilings}
+
+Domino systems, tilings of the torus $\mathbb Z_S\times\mathbb Z_S$, and initial conditions
+are defined in \cref{sec:complexity}, following
+\cite[Definition~6.1.1]{BGG97}; the first coordinate of a cell $(c,r)$ is its column.
+\Torus{} is the problem to decide, given a domino system $(D,H,V)$, a word
+$w\in D^*$, and a number $p$ in unary with $\len w\le2^p$, whether the system tiles the torus of
+side $2^p$ with initial condition $w$.
+
+\begin{proposition}[{\cite[Corollary~5.14]{Tobies01}}, from {\cite[Theorem~6.1.2]{BGG97}}]
+\label{prop:torus}
+\Torus{} is NEXPTIME-hard under polynomial-time many-one reductions, already for one
+fixed domino system and $p=\len w+1$.
+\end{proposition}
+
+For the reader's convenience we recall how hardness of \Torus{} with $p$ in unary
+follows from \cite[Theorem~6.1.2]{BGG97}. That theorem assigns to every simple
+nondeterministic one-tape Turing machine $\mathcal N$ a domino system $\mathcal D_{\mathcal N}$
+and a linear-time map $x\mapsto w_x$ with $\len{w_x}=\len x$ such that
+$\mathcal D_{\mathcal N}$ tiles the torus $\mathbb Z_s\times\mathbb Z_t$ with initial
+condition $w_x$ for all $s\ge s_0+2$ and $t\ge t_0+2$ if $\mathcal N$ accepts $x$ in time
+$t_0$ and space $s_0$, and for no $s,t\ge2$ if $\mathcal N$ does not accept $x$; machines
+whose time and space bounds are at least twice the input length can be assumed simple
+within the same bounds. Let $L$ be a language in NEXPTIME and $\diamond$ a fresh symbol.
+There are a polynomial $q$ with $2^{q(m)}\ge2m$ and a simple machine $\mathcal N$ that
+accepts exactly the words $y=\diamond\diamond\diamond x$ with $x\in L$, in time and space
+at most $2^{q(\len y)}$. The map that sends $x$ to $\mathcal D_{\mathcal N}$, $w_y$, and $p=q(\len y)+2$
+in unary is computable in polynomial time, $\len{w_y}\le2^p$, and $2^p\ge2^{q(\len y)}+2$;
+so $x\in L$ iff $\mathcal D_{\mathcal N}$ tiles the torus of side $2^p$ with initial
+condition $w_y$. The theorem is applied to nonempty inputs only. This derivation gives an
+exponent $p$ that is polynomial in $\len w$, which suffices for \cref{thm:hardness}, whose
+reduction takes $p$ in unary as part of its input; Corollary~5.14 of \cite{Tobies01}
+sharpens it to $p=\len w+1$.
+
+A torus has no boundary, whereas the word that encodes a tiling has a first and a last row
+and column. We therefore pass to a square whose boundary carries conditions.
+\Square{} is the following problem. The input consists of a finite set $D$ of tiles,
+relations $H,V\subseteq D\times D$, a number $p$ in unary, and subsets
+$S_0,\dots,S_{n_0-1}$, $S_{\mathrm{top}}$, $S_{\mathrm{left}}$, $S_{\mathrm{right}}$,
+$S_{\mathrm{bot}}$ of $D$, where $n_0\le S=2^p$. A \emph{grid} is a map
+$g:\{0,\dots,S-1\}^2\to D$. It is \emph{valid} if
+$(g(c,r),g(c+1,r))\in H$ for $c+1<S$ and $(g(c,r),g(c,r+1))\in V$ for $r+1<S$;
+$g(c,0)\in S_c$ for $c<n_0$ and $g(c,0)\in S_{\mathrm{top}}$ for $n_0\le c<S$; and
+$g(0,r)\in S_{\mathrm{left}}$, $g(S-1,r)\in S_{\mathrm{right}}$, and
+$g(c,S-1)\in S_{\mathrm{bot}}$ for all $c,r<S$. The question is whether a valid grid
+exists. A cell on several edges is subject to all of their conditions.
+
+\begin{lemma}[From the torus to the square]\label{lem:torus-square}
+Let $(D,H,V)$ be a domino system, $S\ge1$, and $w\in D^*$ with $n_0=\len w\le S$. Let $D'=D^3$, with
+elements written $(d,a,b)$, and
+\begin{align*}
+ H'&=\{((d,a,b),(d',a',b')):(d,d')\in H,\ a=a'\},\\
+ V'&=\{((d,a,b),(d',a',b')):(d,d')\in V,\ b=b'\},\\
+ S_{\mathrm{left}}&=\{a=d\},\quad S_{\mathrm{top}}=\{b=d\},\quad
+ S_{\mathrm{right}}=\{(d,a)\in H\},\quad S_{\mathrm{bot}}=\{(d,b)\in V\},
+\end{align*}
+and $S_i=\{d=b=w_i\}$ for $i<n_0$; a condition such as $a=d$ stands for the set of the
+triples $(d,a,b)$ that satisfy it. Then $\tau\mapsto g_\tau$ with
+$g_\tau(c,r)=(\tau(c,r),\tau(0,r),\tau(c,0))$ is a bijection from the tilings of the torus
+of side $S$ with initial condition $w$ onto the valid grids of this instance.
+\end{lemma}
+\begin{proof}
+Let $\tau$ be such a tiling. The second component of $g_\tau$ is constant along each row
+and the third along each column, so $H'$ and $V'$ hold between neighbors. The conditions
+$S_{\mathrm{left}}$ and $S_{\mathrm{top}}$ hold by the definition of $g_\tau$, and $S_i$ by
+the initial condition. At a cell $(S-1,r)$, the condition $S_{\mathrm{right}}$ says
+$(\tau(S-1,r),\tau(0,r))\in H$, the horizontal adjacency across the seam of the torus;
+likewise $S_{\mathrm{bot}}$ is the vertical one. Conversely, let $g=(d,a,b)$ be a valid
+grid. By $H'$, the component $a$ is constant along each row, and $S_{\mathrm{left}}$ gives
+$a(0,r)=d(0,r)$; so $a(c,r)=d(0,r)$. Every cell of row $0$ satisfies $b=d$, by $S_i$ or by
+$S_{\mathrm{top}}$, and $V'$ makes $b$ constant along each column; so $b(c,r)=d(c,0)$. Then
+$H'$ and $V'$ give the adjacencies of $d$ inside the square, $S_{\mathrm{right}}$ and
+$S_{\mathrm{bot}}$ those across the two seams, and $S_i$ the initial condition. So $d$ is a
+tiling of the torus with $g=g_d$, and $\tau$ is recovered from $g_\tau$ as its first
+component.
+\end{proof}
+
+\subsection{Packets and Comparisons}
+\label{sec:packets}
+
+Let $\Delta$ be a finite alphabet of \emph{data symbols} and $\#$, $!$ two further symbols.
+A \emph{packet} is a word $\Pi=P\,!\,B\,\#$ whose \emph{master} $B$ is a word over $\Delta$
+and whose part $P=A_1\#A_2\#\cdots A_u\#$ consists of $u\ge0$ \emph{probes}
+$A_i\in\Delta^*$, each followed by $\#$. Consider a word $W=\Pi_1\Pi_2\cdots\Pi_\nu$ of $\nu\ge1$
+packets $\Pi_j=P_j\,!\,B_j\,\#$; the packets are determined by $W$. A cut of $W$ is a
+\emph{$P$-cut of packet $j$} if it lies in the factor $P_j$, from its first cut to the cut
+in front of the symbol $!$, and a \emph{$B$-cut of packet $j$} if it lies in the factor
+$B_j$, from the cut after $!$ to the cut in front of the closing $\#$. Every cut except
+the last cut of $W$ is of exactly one of these kinds. The \emph{color} of a cut is the
+symbol in front of it, except that the first $P$-cut and the first $B$-cut of each packet
+have the \emph{start color} $\stc$, which is not a symbol. A pair of cuts $s<e$ of $W$ is \emph{admitted} if their
+colors differ and one of the following holds:
+\begin{description}[nosep,font=\normalfont]
+\item[(BB)] $s$ is a $B$-cut of a packet $j<\nu$ and $e$ is a $B$-cut of packet $\nu$;
+\item[(PP)] $s$ is a $P$-cut of a packet $j<\nu$ and $e$ is a $P$-cut of packet $\nu$;
+\item[(PB)] $s$ is a $P$-cut of packet $\nu$ whose color is a data symbol and $e$ is a
+  $B$-cut of packet $\nu$.
+\end{description}
+In (PB) the cut $s$ lies in a probe, after its first symbol or at its end. The following
+two lemmas concern the comparisons of $W$ that are admitted in this sense.
+
+\begin{lemma}[Suffix lemma]\label{lem:suffix}
+No comparison of $W$ is admitted by \textup{(PB)} iff every probe of $P_\nu$ is a suffix of
+$B_\nu$.
+\end{lemma}
+\begin{proof}
+Let $e$ be the $B$-cut of packet $\nu$ at offset $e'$ of $B_\nu$, and $s$ a cut at offset
+$s'\ge1$ of a probe $A$ of $P_\nu$. The suffix of $W$ at $e$ is $\wsuf{B_\nu}{e'}\,\#$, and the
+suffix at $s$ begins with $\wsuf A{s'}\,\#$. Neither $\wsuf{B_\nu}{e'}$ nor $\wsuf A{s'}$
+contains $\#$, so $(s,e)$ is a comparison iff $\wsuf A{s'}=\wsuf{B_\nu}{e'}$. If $A$ is a
+suffix of $B_\nu$, then at every such pair the symbols in front of the two cuts are equal
+data symbols, and no pair is admitted. Otherwise, let $Z$ be the longest common suffix of
+$A$ and $B_\nu$, so $\len Z<\len A$. The cuts in front of $Z$ in $A$ and in $B_\nu$ form a
+comparison. The first has the color of a data symbol, and the second has either the color
+$\stc$ or, by the maximality of $Z$, a different data symbol. So this comparison
+is admitted.
+\end{proof}
+
+\begin{lemma}[Copy lemma]\label{lem:copy}
+No comparison of $W$ is admitted by \textup{(BB)} or \textup{(PP)} iff
+$\Pi_1=\dots=\Pi_\nu$.
+\end{lemma}
+\begin{proof}
+Let $j<\nu$. As in the previous proof, a $B$-cut of packet $j$ at offset $s'$ and a $B$-cut
+of packet $\nu$ at offset $e'$ form a comparison iff $\wsuf{B_j}{s'}=\wsuf{B_\nu}{e'}$. If
+$B_j=B_\nu$, this forces $s'=e'$, and the colors are equal. If $B_j\ne B_\nu$, consider the
+cuts in front of their longest common suffix. At most one of them is the first cut of its
+master, so either both colors are data symbols, which differ by maximality, or exactly one
+is $\stc$; the comparison is admitted by (BB). So (BB) admits no comparison iff
+all masters are equal.
+
+Assume now that all masters are equal. The suffix of $W$ at a $P$-cut of packet $\nu$ at
+offset $e'$ is $\wsuf{P_\nu}{e'}\,!\,B_\nu\,\#$, and the suffix at a $P$-cut of packet $j$ at
+offset $s'$ begins with $\wsuf{P_j}{s'}\,!\,B_j\,\#$. The words $P_j$ and $P_\nu$ do not
+contain the symbol $!$, so the two cuts form a comparison iff
+$\wsuf{P_j}{s'}=\wsuf{P_\nu}{e'}$; the rest matches because $B_j=B_\nu$. The argument for the
+masters, applied to $P_j$ and $P_\nu$ as words over $\Delta\cup\{\#\}$, shows that (PP)
+admits no comparison between the packets $j$ and $\nu$ iff $P_j=P_\nu$. Here it matters that
+the first $P$-cut of a packet has the color $\stc$ and not the color $\#$ of the
+cut after a probe.
+\end{proof}
+
+\subsection{The Reader of a Tiling Instance}
+\label{sec:tiling-reader}
+
+Fix an instance of \Square{} with tile set $D$ of size $t$, side $S=2^p$, and $n_0$
+prescribed cells in row $0$. The data symbols are $\Delta=\{0,1,@\}\sqcup D$, a disjoint
+union. An
+\emph{address} consists of $2p$ bits $b_0\cdots b_{2p-1}$; it denotes the cell with column
+$c=\sum_{i<p}b_i2^i$ and row $r=\sum_{i<p}b_{p+i}2^i$. The \emph{record} of a cell with
+tile $a$ is the word $@\,b_0\cdots b_{2p-1}\,a$ of length $2p+2$. For a grid $g$, the master
+$B(g)$ is the concatenation of the records of all cells with their tiles $g(c,r)$ in
+\emph{row-major} order, that is, by increasing $c+2^pr$. The probe of a cell is the suffix
+of $B(g)$ that begins with its record, and $P(g)$ lists the probes of all cells in
+\emph{column-major} order, by increasing $r+2^pc$, each followed by $\#$. The
+\emph{canonical word} of $g$ is
+\[
+ W(g)=\Pi(g)^{2p+1},\qquad\Pi(g)=P(g)\,!\,B(g)\,\# .
+\]
+It has length exponential in $p$; the reduction never writes it.
+
+\subparagraph*{Checks.}
+We define properties $C_0,\dots,C_{2p}$ of a packet $\Pi=P\,!\,B\,\#$. Each of them
+includes the \emph{syntax}: $B$ is a nonempty sequence of records, there is at least one
+probe, and every probe begins with a record, its \emph{exposed} record, followed by
+arbitrary data symbols. The \emph{master list} of $\Pi$ is the sequence of the records of
+$B$, and the \emph{probe list} the sequence of the exposed records of its probes. In the
+master list, bit $b_i$ is \emph{lower} than bit $b_{i'}$ if $i<i'$, so that columns count
+faster than rows; in the probe list the row bits $b_p,\dots,b_{2p-1}$ are lower than the
+column bits, and otherwise the order is by index.
+\begin{itemize}[nosep]
+\item $C_j$, for $j<2p$: in each of the two lists, bit $b_j$ of the first record is $0$,
+  and bit $b_j$ of every further record equals bit $b_j$ of its predecessor, flipped iff
+  all lower bits of the predecessor are $1$.
+\item $C_{2p}$: in each list, the last record and only the last has all bits $1$. For
+  consecutive records with tiles $a,a'$ of the master list, $(a,a')\in H$ unless the
+  column of the second is $0$; for consecutive records of the probe list, $(a,a')\in V$
+  unless the row of the second is $0$. For every record of the master list, its tile lies
+  in $S_{\mathrm{left}}$ if its column is $0$, in $S_{\mathrm{right}}$ if all its column
+  bits are $1$, in $S_{\mathrm{bot}}$ if all its row bits are $1$, and, if it is the $i$-th
+  record with row $0$, counted from $0$, in $S_i$ if $i<n_0$ and in $S_{\mathrm{top}}$
+  otherwise.
+\end{itemize}
+Each $C_j$ with $j<2p$ is recognized by a deterministic automaton with $O(p)$ states: it
+stores the position inside the current record, the expected and the current value of
+$b_j$, whether all lower bits read so far in the record are $1$, and whether it is in the
+payload of a probe; the lower bits may come after $b_j$ in the record, so the expected
+value for the next record is fixed at the end of the record. The property $C_{2p}$ is
+recognized with $O(p\cdot(t+1)\cdot(n_0+1))$ states: the position in the record, the previous
+tile, five flags for all bits, column bits, and row bits being $0$ or $1$ so far, and a
+counter up to $n_0$.
+
+\begin{lemma}[Checks]\label{lem:checks}
+A packet $\Pi=P\,!\,B\,\#$ satisfies $C_0,\dots,C_{2p}$ and has only probes that are
+suffixes of $B$ iff $\Pi=\Pi(g)$ for a valid grid $g$.
+\end{lemma}
+\begin{proof}
+The packet of a valid grid has these properties by construction. Conversely, by
+$C_0,\dots,C_{2p-1}$ the first address of each list is $0$ and every further address is
+the successor of its predecessor modulo $4^p$, in the order of the list: a bit of a binary
+counter flips iff all lower bits are $1$. By $C_{2p}$ the address with all bits $1$ occurs
+at the end of the list and only there. So each list has exactly $4^p$ records, and its
+$i$-th record has the address of value $i$ in the order of the list. Hence $B=B(g)$ for
+the grid $g$ of the tiles of its records, and by $C_{2p}$ this grid satisfies $H$ inside
+the rows and all boundary conditions; the $i$-th record with row $0$ is the one with
+column $i$. A probe is a suffix of $B$ and begins with the symbol $@$, which occurs in $B$
+only at the beginning of records. So the probe is the suffix of $B$ at a record, and its
+exposed record is this record: it carries the tile $g(c,r)$ of the cell $(c,r)$ that it
+addresses. The exposed records count the cells in column-major order, so the $i$-th probe
+is the probe of the $i$-th cell in this order, $P=P(g)$, and the test of $C_{2p}$ on the
+probe list is $(g(c,r-1),g(c,r))\in V$ for all $r\ge1$. So $g$ is valid.
+\end{proof}
+
+\subparagraph*{The token reader.}
+The reader $\mathcal T$ over $\Delta\cup\{\#,!\}$ parses a word as a sequence of $2p+1$
+packets, numbered from $0$. In packet $j$ it runs the automaton for $C_j$, and it records
+whether the current cut is a $P$-cut or a $B$-cut, and its color. Its states are the tuples
+of a packet number, a kind, a color, and a state of the automaton for $C_j$, a state $F$,
+and a sink. After the closing $\#$ of packet $2p$, if all checks have succeeded, it enters
+$F$, which is its only rejected state; on any violation, and from $F$, it enters the sink.
+A pair of states is admitted iff the two states determine packet numbers, kinds, and colors
+of an admitted pair of cuts in the sense of \cref{sec:packets}, where packet $2p$ is the
+last packet.
+The relation is irreflexive because admitted cuts have different colors. So $\mathcal T$ is
+a stopping reader, and it has $O((p+1)^2(t+6)^2(n_0+1))$ states.
+
+A word is rejected by $\mathcal T$ iff it is a sequence of packets $\Pi_0\cdots\Pi_{2p}$
+with $\Pi_j$ satisfying $C_j$. Its last cut carries the state $F$, which is in no admitted
+pair, and at every other cut the state carries the kind and color of the cut. By
+\cref{lem:suffix,lem:copy}, the word is a hole iff, in addition, all packets are equal and
+all probes of the last packet are suffixes of its master; then the common packet satisfies
+all of $C_0,\dots,C_{2p}$. With \cref{lem:checks}:
+\begin{equation}\label{eq:token-holes}
+ \text{the holes of }\mathcal T\text{ are exactly the canonical words }W(g)
+ \text{ of the valid grids }g .
+\end{equation}
+The probes of the earlier packets, their payloads, and the copies are not trusted: the
+comparisons force them to be the canonical ones.
+
+\subparagraph*{Binary code.}
+Let $\beta$ be an injective map from $\Delta\cup\{\#,!\}$ into $\{0,1\}^b$ with
+$b=\lceil\log_2(t+5)\rceil$, extended to words. The reader $\mathcal T_2$ over $\{0,1\}$
+has the states $(q,v)$, where $q$ is a state of $\mathcal T$ other than $F$ and the sink
+and $v$ is a proper prefix of a code word, together with $F$ and the sink. It collects
+bits in $v$; when $v$ becomes the code of a symbol $a$, it moves to
+$(\delta_{\mathcal T}(q,a),\eps)$, or to $F$ or the sink if that is the next state of
+$\mathcal T$, and when $v$ can no longer become a code word, it moves to the sink. Its
+rejected state is $F$, and it admits the pairs of states $(q,\eps),(q',\eps)$ with $(q,q')$
+admitted by $\mathcal T$.
+
+\begin{theorem}[The tiling reader]\label{thm:tiling-reader}
+The reader $\mathcal T_2$ is stopping, has $O((p+1)^2(t+6)^3(n_0+1))$ states and an
+irreflexive admission relation, is computable from the instance of \Square{} in
+polynomial time, and its holes are exactly the words $\beta(W(g))$ for the valid grids $g$.
+\end{theorem}
+\begin{proof}
+The rejected words of $\mathcal T_2$ are the codes $\beta(W)$ of the rejected words $W$ of
+$\mathcal T$. The cut $bi$ of $\beta(W)$ carries the state $(q,\eps)$ for the state $q$ of
+$\mathcal T$ at the cut $i$ of $W$, and the other cuts carry states that are in no admitted
+pair. As $\beta$ is injective and of fixed length, $(bs,be)$ is a comparison of $\beta(W)$
+iff $(s,e)$ is one of $W$. So $\beta(W)$ is a hole of $\mathcal T_2$ iff $W$ is a hole of
+$\mathcal T$, and \eqref{eq:token-holes} applies. The tables of $\mathcal T$ and
+$\mathcal T_2$ are written in time polynomial in their size.
+\end{proof}
+
+\subsection{Proof of the Lower Bound}
+\label{sec:hardness-proof}
+
+\begin{proof}[Proof of \cref{thm:hardness}]
+Given an instance $(D,H,V)$, $w$, $p$ of \Torus{}, form the instance of
+\Square{} of \cref{lem:torus-square}, with $\len D^3$ tiles, then the reader
+$\mathcal T_2$ of \cref{thm:tiling-reader}, and then the system
+$\phi=\phi_{\mathcal T_2}$ of \cref{thm:emitter} with the query $u_{q_0}\le l_{q_0}$. All
+three steps take polynomial time. By these three statements, $\phi$ is satisfiable in
+finite trees, and in each tree class $\phi\not\entails u_{q_0}\le l_{q_0}$ iff
+$\mathcal T_2$ has a hole, iff the instance of \Square{} has a valid grid, iff the
+domino system tiles the torus of side $2^p$ with initial condition $w$. So non-entailment
+is NEXPTIME-hard by \cref{prop:torus}, in each tree class. Entailment is then
+coNEXPTIME-hard, and coNEXPTIME-complete by \cref{thm:complexity}.
+\end{proof}
+
+The reduction passes through the hole problem for stopping readers given by their tables,
+which is therefore NEXPTIME-hard as well. The systems $\phi_{\mathcal S}$ contain the
+literal $t=\Top$ and no literal $z=\Bot$.

@@ -1,0 +1,127 @@
+\section{Complexity}
+\label{sec:complexity}
+
+Let $\insize\phi$ be the size of the input, so $k\le\insize\phi$.
+
+\begin{theorem}[Upper bound]\label{thm:complexity}
+Over each of the three tree classes, non-entailment $\phi\not\entails_{\Cls}x\le y$ for a
+flat system with $k$ variables is decidable in nondeterministic time
+$2^{O(k^4)}\cdot\operatorname{poly}(\insize\phi)$. Hence non-entailment for $\BFT$ with a
+binary covariant $f$ is in NEXPTIME, and entailment is in coNEXPTIME, also for systems and
+queries with arbitrary terms.
+\end{theorem}
+\begin{proof}
+By \cref{thm:sat,prop:unsafe,thm:holes,thm:hole-decision}, the entailment fails in $\Cls$
+iff $\phi$ is satisfiable in $\Cls$ and $\mathcal R_{\lside}$ or $\mathcal R_{\rside}$ has a
+hole of length at most $\Lenb=2^{14(k+1)^4}$. Satisfiability in $\Cls$ is tested in polynomial
+time. The procedure then guesses a side and a word $w$ of length at most $\Lenb$, computes its
+run, and checks \cref{def:reader}: the last state is rejected, and no pair of cuts $s<e$
+with $\wsuf we\pre\wsuf ws$ is admitted. A state is a bit vector of length $2k+1$, and each
+successor, rejection test, and admission test takes time polynomial in $\insize\phi$
+(\cref{lem:poly-tests}), so the check takes time
+$(\len w+1)^3\cdot\operatorname{poly}(\insize\phi)$. For arbitrary terms, flattening
+produces a flat system with $O(\insize\phi)$ variables (\cref{prop:flattening}).
+\end{proof}
+
+\begin{theorem}[Lower bound]\label{thm:hardness}
+Over each of the three tree classes, non-entailment for flat systems over $\BFT$ with a
+binary covariant $f$ is NEXPTIME-hard under polynomial-time many-one reductions, already
+for systems that are satisfiable in finite trees. Hence entailment is coNEXPTIME-complete.
+\end{theorem}
+
+The proof (\cref{app:hardness}) reduces tilability of a torus to the existence of a hole of
+a reader given by its tables, and this to non-entailment. We sketch the steps.
+
+\subparagraph*{Tilings.}
+A \emph{domino system} $(D,H,V)$ consists of a finite set $D$ of tiles and relations
+$H,V\subseteq D\times D$. It \emph{tiles the torus} of side $S$ with \emph{initial
+condition} $w\in D^*$, where $\len w\le S$, if some map
+$\tau:\mathbb Z_S\times\mathbb Z_S\to D$ satisfies $(\tau(c,r),\tau(c+1,r))\in H$ and
+$(\tau(c,r),\tau(c,r+1))\in V$ at every cell and $\tau(i,0)=w_i$ for $i<\len w$
+\cite[Definition~6.1.1]{BGG97}. There is a domino system
+for which it is NEXPTIME-hard to decide whether it tiles the torus of side $2^{\len w+1}$
+with a given initial condition $w$ \cite[Corollary~5.14]{Tobies01}, which follows from
+\cite[Theorem~6.1.2]{BGG97}. We first unroll the torus (\cref{lem:torus-square}): with
+triples of tiles that carry along the first tile of their row and of their column, the
+torus problem becomes the problem of tiling an \emph{open} square of side $S=2^p$, where
+$H$ and $V$ are required between neighbors inside the square only, and the cells of the
+four edges and the first $\len w$ cells of row~$0$ must carry tiles from given sets.
+
+\subparagraph*{A word for a tiling.}
+Let $g$ assign tiles to the cells $(c,r)$ of the square. The \emph{record} of a cell is the
+word $E_{c,r}=@\,\mathrm{bin}(c)\,\mathrm{bin}(r)\,g(c,r)$ of length $2p+2$, where
+$\mathrm{bin}$ writes $p$ bits. The \emph{master} $B$ lists the records of all cells row by
+row. Horizontal neighbors are adjacent in $B$, so a finite automaton can check $H$ and the
+conditions at the edges. Vertical neighbors are $2^p$ records apart. The word therefore
+also visits the cells column by column: the \emph{probe} of a cell is the suffix of $B$
+that starts at its record, and $P$ lists the probes of all cells column by column, each
+followed by the separator $\#$. For $S=2$,
+\[
+ B=E_{00}E_{10}E_{01}E_{11},\qquad
+ P=E_{00}E_{10}E_{01}E_{11}\,\#\,E_{01}E_{11}\,\#\,E_{10}E_{01}E_{11}\,\#\,E_{11}\,\# .
+\]
+An automaton checks $V$ between the first tiles of consecutive probes. It also checks that
+the addresses of the records of $B$, and those of the first records of the probes, count
+from $0$ to $4^p-1$ in the respective order. With polynomially many states it can do this
+for one address bit at a time, since a bit of the next address is the bit of the current
+one, flipped iff all lower bits are $1$. The \emph{packet} $P\,!\,B\,\#$ is therefore
+repeated $2p+1$ times, and the automaton runs a different check on each copy.
+
+\subparagraph*{Authentication by comparisons.}
+A finite automaton cannot check that the probes are suffixes of the master, so that a probe
+shows the tile that the master has at this cell, nor that the copies are equal. Both are
+statements about equal suffixes, which is what comparisons test. Let the \emph{color} of a
+cut be the symbol before it, or a special color at the beginning of $P$ and of $B$. The
+reader admits a pair of cuts $(s,e)$ if $s$ lies in a
+probe of the last packet, after its first symbol, $e$ lies in the master of the last
+packet, and the two colors differ. Such a pair is a comparison iff the rest of the probe
+after $s$ equals the rest of the master after $e$, because the separator that ends the
+probe must match the one that ends the word. Reading a probe and the master backwards
+from their ends, the first position at which they differ thus gives an admitted comparison,
+and there is none iff every probe is a suffix of the master (\cref{lem:suffix}). In the
+same way, pairs of cuts with different colors in the same part, probes or master, of an
+earlier packet and of the last packet are admitted, and no such comparison exists iff all
+packets are equal (\cref{lem:copy}). A word that passes all checks of the automaton and has no admitted
+comparison thus consists of $2p+1$ copies of the packet of a tiling. The reader has
+polynomially many states, also after its symbols are coded in binary. It is
+\emph{stopping}: its only rejected state is reached at the end of the last packet, and
+every letter leads from it to a sink that is not rejected. Its holes are exactly the codes of the
+tilings (\cref{thm:tiling-reader}).
+
+\subparagraph*{From stopping readers to constraints.}
+The last step adapts the back translation of restricted cap automata
+\cite[Section~12]{NiehrenPriesnitz03}, with tag variables for the admission relation and a
+direct proof (\cref{thm:emitter}; compare \cref{app:np03}). A stopping reader $\mathcal S$
+over $\{0,1\}$ with $M$ states and an irreflexive admission relation is translated into a
+flat system $\phi_{\mathcal S}$ with $3M+1$ variables: for each state $q$ variables $u_q$,
+$l_q$, and a \emph{tag} $m_q$, where the tag of $q_0$ is $l_{q_0}$, a variable $t$ with
+$t=\Top$, and a spare variable $u_*$. Upper constructor literals with root $u_q$, for the
+states $q$ that are not rejected, are chosen such that $E_i(\{u_q\})$ consists of the tags
+$m_a$ of the states $a$ with $\Adm(a,\delta(q,i))$ and, unless $\delta(q,i)$ is rejected,
+of $u_{\delta(q,i)}$; if this set would be empty, it is $\{u_*\}$. Lower literals with root
+$l_q$ make $G_i(\{l_q\})=\{l_{\delta(q,i)},m_{\delta(q,i)}\}$, and for a rejected state $q$
+the only literal is $f(t,t)\le l_q$. The closure of $\phi_{\mathcal S}$ is the identity.
+Along a word, up to and including its first rejected cut, the left reader of
+$(\phi_{\mathcal S},u_{q_0},l_{q_0})$ follows the state $q$ of $\mathcal S$: its set $U$
+contains the root of an upper literal iff $q$ is not rejected, so its cut is rejected iff
+$q$ is, and $L_s\cap U_e\ne\emptyset$ holds iff the tag of the state at $s$ lies in $U_e$,
+that is, iff $\mathcal S$ admits the pair. After a rejected cut, the literal
+$f(t,t)\le l_q$ puts $t$ into $L$ at the next cut, which is therefore ready; so no later
+cut is rejected, as in $\mathcal S$, which is then in its sink. The right reader rejects nowhere, and assigning
+$\Bot$ to the $u_q$ and $u_*$ and $\Top$ to the other variables solves $\phi_{\mathcal S}$
+in finite trees. So $\phi_{\mathcal S}\not\entails u_{q_0}\le l_{q_0}$ in each tree class iff
+$\mathcal S$ has a hole (\cref{thm:emitter}), which completes the reduction.
+
+\subparagraph*{Discussion.}
+The previously known lower bound was PSPACE-hardness \cite{HengleinRehof98}. Henglein and
+Rehof conjectured that non-structural subtype entailment is in PSPACE, and hence
+PSPACE-complete, over finite and over infinite trees
+\cite[Conjecture~1]{HengleinRehof98}, \cite[Conjecture~9.4.5]{Rehof98thesis}; see also
+\cite{NiehrenPriesnitz99}. The conjecture is stated for types built from $\Bot$, $\Top$,
+the product, and the function type constructor, where $\Bot$ and $\Top$ may occur in
+constraints. By \cref{thm:main}, entailment for $\Bot$, $\Top$, and the product alone is in
+PSPACE only if PSPACE${}={}$NEXPTIME, and the same holds for the function type constructor
+alone (\cref{thm:general}). The signature with both constructors, for which the conjecture
+is stated, is not treated here. For systems without the literals $z=\Bot$ and $z=\Top$,
+entailment is PSPACE-complete over finite and infinite trees \cite{NiehrenPriesnitz99};
+the systems of our reduction contain the literal $t=\Top$.

@@ -1,0 +1,203 @@
+\section{Closure, Path Bounds, and Satisfiability}
+\label{app:closure}
+
+This appendix proves \cref{lem:labels}, the translation into flat systems, and
+\cref{thm:sat}. The results of \cref{sec:path-rules,sec:least-shape} are those of
+\cite[Sections~6.1 and~7]{NiehrenPriesnitz03}, which build on
+\cite{PalsbergOKeefe95,PalsbergWandOKeefe97}; we include proofs in our notation to keep the
+paper self-contained.
+
+\begin{proof}[Proof of \cref{lem:labels}]
+If the right-hand side holds, then for $w\in\dom(t)\cap\dom(u)$ we get
+$t(w)=\lab t(w)\le\lab u(w)=u(w)$. Conversely, let $t\le u$ and let $v$ be the longest prefix
+of $w$ in $\dom(t)\cap\dom(u)$, so $t(v)\le u(v)$. If $v=w$, or if $t(v)$ and $u(v)$ are both
+leaf labels, then $\lab t(w)=t(v)$ and $\lab u(w)=u(v)$. Otherwise exactly one of the two
+trees has a leaf at $v$ and the other has label $f$ there. If the leaf is in $t$, then
+$t(v)\le f$ gives $t(v)=\Bot$ and $\lab t(w)=\Bot$. If the leaf is in $u$, then $f\le u(v)$
+gives $u(v)=\Top$ and $\lab u(w)=\Top$.
+\end{proof}
+
+\subsection{Flat Systems}
+
+\begin{proposition}[Flattening]\label{prop:flattening}
+Let $\Phi$ be a finite set of inequalities $s\le t$ between terms over variables and
+$\BFT$, and let $s_0\le t_0$ be a further such inequality. One can compute in polynomial time
+a flat system $\phi$, whose number of variables is linear in the size of the input, and
+variables $x,y$ such that, in each tree class $\Cls$, every solution of $\Phi$ in $\Cls$
+satisfies $s_0\le t_0$ iff $\phi\entails_{\Cls}x\le y$.
+\end{proposition}
+\begin{proof}
+This is the translation of \cite[Sections~2.3 and~2.4]{NiehrenPriesnitz03}. Give every
+subterm $t$ that is not a variable a fresh variable $n_t$, and let $n_t=t$ for a variable
+$t$. For $t=f(t_0,t_1)$ add the literals $n_t\le f(n_{t_0},n_{t_1})$ and
+$f(n_{t_0},n_{t_1})\le n_t$; for $t=\Bot$ or $t=\Top$ add $n_t=\Bot$ or $n_t=\Top$. By
+antisymmetry of the order, an assignment satisfies these literals iff every $n_t$ denotes
+the value of $t$. For every inequality $s\le t$ of $\Phi$ add two literals
+$f(n_s,c)\le z$ and $z\le f(n_t,c)$ with fresh variables $c,z$. A solution of these two
+literals satisfies $f(\sigma(n_s),\sigma(c))\le f(\sigma(n_t),\sigma(c))$ and hence
+$\sigma(n_s)\le\sigma(n_t)$; conversely, if $\sigma(n_s)\le\sigma(n_t)$, then
+$\sigma(c)=\Bot$ and $\sigma(z)=f(\sigma(n_s),\Bot)$ satisfy them. Let $x=n_{s_0}$ and
+$y=n_{t_0}$. Then the solutions of $\Phi$ in $\Cls$ are exactly the restrictions of the
+solutions of $\phi$ in $\Cls$, because the values assigned to the fresh variables are built
+from values of the given ones by constants and finitely many applications of $f$, which
+preserves finite and regular trees.
+\end{proof}
+
+\subsection{Path Rules}
+\label{sec:path-rules}
+
+For a word $\eta$, a tree $t$, and $c\in\{\Bot,\Top\}$, let $\emb_c(\eta,t)$ be the tree that
+has label $f$ at every proper prefix of $\eta$, the subtree $t$ at $\eta$, and the leaf $c$
+at every other child of a proper prefix of $\eta$. Thus $\emb_c(\eps,t)=t$ and
+$\emb_c(\eta i,t)=\emb_c(\eta,\emb_c(i,t))$, and $\emb_c(\eta,\cdot)$ is monotone.
+
+\begin{lemma}[Path rules]\label{lem:path-rules}
+Let $\phi$ be a flat system.
+\begin{enumerate}[nosep]
+\item \emph{Soundness.} Every solution $\sigma$ of $\phi$ satisfies: $\phi\der u\le v$ implies
+  $\sigma(u)\le\sigma(v)$; \ $\phi\der u\le\eta(v)$ implies
+  $\sigma(u)\le\emb_\Top(\eta,\sigma(v))$; and $\phi\der\eta(u)\le v$ implies
+  $\emb_\Bot(\eta,\sigma(u))\le\sigma(v)$.
+\item \emph{Closure at the ends.} If $\phi\der u'\le u$, $\phi\der u\le\eta(v)$, and
+  $\phi\der v\le v'$, then $\phi\der u'\le\eta(v')$; if $\phi\der u'\le u$,
+  $\phi\der\eta(u)\le v$, and $\phi\der v\le v'$, then $\phi\der\eta(u')\le v'$.
+\item \emph{Composition and factorization.} $\phi\der u\le\eta\tau(v)$ iff
+  $\phi\der u\le\eta(a)$ and $\phi\der a\le\tau(v)$ for some $a$; and
+  $\phi\der\eta\tau(u)\le v$ iff $\phi\der\eta(a)\le v$ and $\phi\der\tau(u)\le a$ for some
+  $a$.
+\item \emph{Cancellation} (the Decomposition lemma \cite[Lemma~7]{NiehrenPriesnitz03}). If $\phi\der\eta(a)\le z$ and $\phi\der z\le\eta\tau(b)$, then
+  $\phi\der a\le\tau(b)$. If $\phi\der\eta\tau(a)\le z$ and $\phi\der z\le\eta(b)$, then
+  $\phi\der\tau(a)\le b$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) For the closure, induct on the derivation. In a decomposition step, the induction
+hypothesis and the two literals give
+$f(\sigma(a_0),\sigma(a_1))\le\sigma(u)\le\sigma(v)$ and
+$\sigma(v)\le f(\sigma(b_0),\sigma(b_1))$, hence $\sigma(a_i)\le\sigma(b_i)$. For upper bounds induct on the definition
+\eqref{eq:path-bounds}. If $\phi\der u\le\eta i(v)$ through a literal $z\le f(z_0,z_1)$, then
+by induction $\sigma(u)\le\emb_\Top(\eta,\sigma(z))$; moreover
+\[
+ \sigma(z)\le f(\sigma(z_0),\sigma(z_1))\le\emb_\Top(i,\sigma(z_i))\le\emb_\Top(i,\sigma(v)),
+\]
+and monotonicity of $\emb_\Top(\eta,\cdot)$ gives the claim. Lower bounds are dual.
+
+(2) By induction on $\eta$. For $\eta=\eps$ this is transitivity. In the step for upper
+bounds, the induction hypothesis handles $u'$, and the last closure pair
+$\phi\der z_i\le v$ of \eqref{eq:path-bounds} extends to $v'$ by transitivity; lower bounds
+are dual.
+
+(3) Both directions are proved by induction on $\tau$. For $\tau=\eps$, composition is (2),
+and for factorization take $a=v$. For $\tau=\tau'i$, a judgment $\phi\der a\le\tau'i(v)$
+unfolds by \eqref{eq:path-bounds} into $\phi\der a\le\tau'(z)$, a literal
+$z\le f(z_0,z_1)$, and $\phi\der z_i\le v$; applying the induction hypothesis to $\tau'$
+and $z$ and folding again gives composition, and the same unfolding of
+$\phi\der u\le\eta\tau'i(v)$ gives factorization. Lower bounds are dual.
+
+(4) By induction on $\eta$; we treat the first claim. For $\eta=\eps$ it is (2). Let
+$\eta=i\eta'$. By (3), there are $c,d$ with $\phi\der i(c)\le z$,
+$\phi\der\eta'(a)\le c$, $\phi\der z\le i(d)$, and $\phi\der d\le\eta'\tau(b)$. By
+\eqref{eq:path-bounds}, $\phi\der i(c)\le z$ means that there is a literal
+$f(z_0,z_1)\le z'$ with $\phi\der z'\le z$ and $\phi\der c\le z_i$, and $\phi\der z\le i(d)$
+means that there is a literal $z''\le f(z''_0,z''_1)$ with $\phi\der z\le z''$ and
+$\phi\der z''_i\le d$. Then $\phi\der z'\le z''$, and decomposition
+\eqref{eq:decomposition} gives $\phi\der z_i\le z''_i$, hence $\phi\der c\le d$. By (2),
+$\phi\der\eta'(a)\le d$, and the induction hypothesis for $\eta'$ gives
+$\phi\der a\le\tau(b)$. The second claim is symmetric.
+\end{proof}
+
+\subsection{The Least-Shape Solution}
+\label{sec:least-shape}
+
+For a variable $z$ and a word $\eta$, let
+$L_{z,\eta}=\{v:\phi\der\eta(v)\le z\}$ and $U_{z,\eta}=\{v:\phi\der z\le\eta(v)\}$ be the
+sets of lower and upper bounds of $z$ at $\eta$, and put
+\begin{equation}\label{eq:shape-label}
+ \lambda(z,\eta)=
+ \begin{cases}
+ f,&\text{if }L_{z,\eta}\cap\Fdn\ne\emptyset\text{ and }U_{z,\eta}\cap\Fup\ne\emptyset,\\
+ \Bot,&\text{if }L_{z,\eta}\cap\Fdn=\emptyset\text{ and }
+        U_{z,\eta}\cap(\Fup\cup\VBot)\ne\emptyset,\\
+ \Top,&\text{otherwise.}
+ \end{cases}
+\end{equation}
+The \emph{least-shape assignment} $\shape=\shape^\phi$ maps $z$ to the tree whose domain
+consists of the words $\eta$ with $\lambda(z,\eta')=f$ for all proper prefixes $\eta'$ of $\eta$,
+with label $\lambda(z,\eta)$ at $\eta$. This is the assignment $s_\phi$ of
+\cite[Section~7.3]{NiehrenPriesnitz03}: a constructor is placed where lower and upper
+constructor bounds force one, and otherwise an extreme label compatible with the upper
+bounds is chosen. It has constructors only where every solution has them, but it is not the
+least solution in the order; for $\{f(a,a)\le a\}$, the binary form of an example in
+\cite[Section~7.3]{NiehrenPriesnitz03}, it gives $a=\Top$.
+
+\begin{lemma}[Least shape]\label{lem:least-shape}
+If $\phi$ has no label clash, then $\shape\models\phi$.
+\end{lemma}
+\begin{proof}
+We first note a monotonicity property of \eqref{eq:shape-label}. Let $(z,\eta)$ and
+$(z',\eta')$ be such that $L_{z,\eta}\cap\Fdn\ne\emptyset$ implies
+$L_{z',\eta'}\cap\Fdn\ne\emptyset$, and $U_{z',\eta'}\cap S\ne\emptyset$ implies
+$U_{z,\eta}\cap S\ne\emptyset$ for $S=\Fup$ and for $S=\VBot$. Then
+$\lambda(z,\eta)\le \lambda(z',\eta')$. Indeed, this is trivial if $\lambda(z',\eta')=\Top$; if $\lambda(z',\eta')=f$, then $U_{z,\eta}$ meets $\Fup$, and
+the first two cases of \eqref{eq:shape-label} give $\lambda(z,\eta)\le f$. If
+$\lambda(z',\eta')=\Bot$, then $L_{z,\eta}\cap\Fdn=\emptyset$ and $U_{z,\eta}$ meets
+$\Fup\cup\VBot$, so $\lambda(z,\eta)=\Bot$.
+
+Consider a literal $f(a_0,a_1)\le z$. At the root, $z\in L_{z,\eps}\cap\Fdn$, so
+$\lambda(z,\eps)\ge f$. At a path $i\eta$ in the domains of both sides we must show
+$\lambda(a_i,\eta)\le \lambda(z,i\eta)$. The literal gives $\phi\der i(a_i)\le z$. By composition,
+$L_{a_i,\eta}\subseteq L_{z,i\eta}$, and by cancellation, $U_{z,i\eta}\subseteq U_{a_i,\eta}$;
+so monotonicity applies. For a literal $z\le f(b_0,b_1)$, we have $z\in U_{z,\eps}\cap\Fup$
+and hence $\lambda(z,\eps)\le f$; at a path $i\eta$, the literal gives $\phi\der z\le i(b_i)$,
+cancellation gives $L_{z,i\eta}\subseteq L_{b_i,\eta}$, composition gives
+$U_{b_i,\eta}\subseteq U_{z,i\eta}$, and monotonicity yields $\lambda(z,i\eta)\le \lambda(b_i,\eta)$. For
+a literal $z=\Bot$, the set $U_{z,\eps}$ contains $z\in\VBot$, and $L_{z,\eps}$ cannot meet
+$\Fdn$ without a label clash; so $\lambda(z,\eps)=\Bot$. For a literal $z=\Top$, the set
+$U_{z,\eps}$ cannot meet $\Fup\cup\VBot$ without a label clash, so $\lambda(z,\eps)=\Top$.
+\end{proof}
+
+\begin{lemma}[Regularity]\label{lem:shape-regular}
+Every tree $\shape(z)$ has at most $4^k$ distinct subtrees.
+\end{lemma}
+\begin{proof}
+By \eqref{eq:path-bounds}, $U_{z,\eta i}=E_i(U_{z,\eta})$ and $L_{z,\eta i}=G_i(L_{z,\eta})$
+for the maps of \eqref{eq:reader}. Hence the pair $(U_{z,\eta},L_{z,\eta})$ determines the
+pairs at all extensions of $\eta$, and with them the subtree of $\shape(z)$ at $\eta$.
+\end{proof}
+
+\begin{lemma}[Cycle clashes]\label{lem:cycle}
+A system with a cycle clash has no solution in finite trees. If $\phi$ has no cycle clash,
+every tree $\shape(z)$ has depth at most $k^2$.
+\end{lemma}
+\begin{proof}
+Let $\eta\ne\eps$ with $\phi\der\eta(a)\le a$, $\phi\der a\le b$, and
+$\phi\der b\le\eta(b)$, and let $\sigma$ be a solution. By \cref{lem:path-rules},
+\[
+ \emb_\Bot(\eta,\sigma(a))\le\sigma(a)\le\sigma(b)\le\emb_\Top(\eta,\sigma(b)).
+\]
+We show by induction on $n$ that $\sigma(a)$ and $\sigma(b)$ contain $\eta^n$ and have
+label $f$ at all its proper prefixes. For $n+1$, the two outer trees have this property for
+$\eta^{n+1}$ by the induction hypothesis. Following $\eta^{n+1}$ from the root, each of the
+two middle trees lies between two trees with label $f$ at the current proper prefix, so it
+has label $f$ there and contains the next prefix. Thus $\sigma(a)$ is infinite.
+
+For the second claim, let $\lambda(z,\tau)=f$ with $\tau=i_1\cdots i_n$ in the domain of
+$\shape(z)$; choose $v\in L_{z,\tau}$ and $v'\in U_{z,\tau}$. Factoring
+$\phi\der\tau(v)\le z$ and $\phi\der z\le\tau(v')$ at every cut by
+\cref{lem:path-rules}(3) gives variables $a_0=z,a_1,\dots,a_n=v$ and
+$b_0=z,b_1,\dots,b_n=v'$ with $\phi\der i_{j+1}(a_{j+1})\le a_j$ and
+$\phi\der b_j\le i_{j+1}(b_{j+1})$. By composition, $\phi\der\wpre\tau j(a_j)\le z$ and
+$\phi\der z\le\wpre\tau j(b_j)$, so $\phi\der a_j\le b_j$ by cancellation. If $n\ge k^2$,
+two of the $n+1$ pairs $(a_j,b_j)$ coincide, say at $j<j'$, as in the pigeonhole argument
+of \cite[Lemma~10]{NiehrenPriesnitz03}, and then
+$\wsub\tau j{j'}$, $a_j$, $b_j$ form a cycle clash by composition. Hence all constructor
+nodes of $\shape(z)$ have depth less than $k^2$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:sat}]
+A label clash excludes every solution: by soundness $\sigma(u)\le\sigma(v)$, while the two
+literals force incompatible root labels. Without a label clash, $\shape$ is a solution
+(\cref{lem:least-shape}) in regular trees (\cref{lem:shape-regular}); this proves the first
+statement. A cycle clash excludes finite solutions, and without label and cycle clashes
+$\shape$ is a finite solution (\cref{lem:cycle}).
+\end{proof}

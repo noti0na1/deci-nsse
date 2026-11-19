@@ -1,0 +1,111 @@
+\section{Introduction}
+\label{sec:intro}
+
+Type inference with subtyping expresses the typing requirements of a program as
+\emph{subtype constraints} $t\le t'$ between type expressions with variables
+\cite{Mitchell91,FuhMishra90,AikenWimmers93,EifrigSmithTrifonov95,Pottier98}. Inferred
+constraint sets grow quickly, so inference engines simplify them by removing redundant
+constraints \cite{Pottier96,TrifonovSmith96,Pottier98thesis,Pottier01}. For example, a set that contains
+$u\le f(a,b)$, $f(a,b)\le v$, and $u\le v$ can drop the third constraint, which follows from
+the first two. The general question behind such steps is \emph{entailment}: given a finite
+conjunction $\phi$ of constraints and an inequality $x\le y$ between variables, does every
+solution of $\phi$ satisfy $x\le y$? We write $\phi\entails x\le y$. Entailment quantifies
+over all solutions, and its negation is not a constraint, so it does not reduce to
+satisfiability in an obvious way.
+
+Types are finite or infinite trees. \emph{Structural} subtyping relates only trees of the
+same shape, by lifting an order on base types; its entailment problem is coNP-complete over
+finite trees and, for a lattice of base types, PSPACE-complete over infinite trees
+\cite{HengleinRehof97,HengleinRehof98}. Subtyping becomes \emph{non-structural} when a least
+type $\Bot$ and a greatest type $\Top$ are admitted, since $\Bot\le t\le\Top$ holds for trees
+$t$ of any shape. Whether entailment is then decidable has been open since the question
+arose in constraint simplification \cite{Pottier96,TrifonovSmith96}. It is Problem~16 of the
+TLCA List of Open Problems, submitted by Rehof \cite{Rehof06TLCA}, which, following
+Henglein and Rehof \cite{HengleinRehof98}, states it for types built from $\Bot$, $\Top$,
+and a binary constructor; the literature studies it for a \emph{covariant} constructor,
+one that is ordered componentwise like a product type \cite{NiehrenPriesnitz03}. The problem
+is PSPACE-hard \cite{HengleinRehof98} and was conjectured to be PSPACE-complete
+(\cref{sec:complexity}). Niehren and Priesnitz decided a fragment
+\cite{NiehrenPriesnitz99} and the case of a unary constructor
+\cite[Corollary~3]{NiehrenPriesnitz03}, and reduced the general problem to a universality
+problem for an extension of finite automata, which they related to word equations
+\cite{NiehrenPriesnitz03}. The first-order theory of non-structural subtyping is undecidable,
+and decidable for unary constructors \cite{SuAikenNiehrenPriesnitzTreinen02}. Entailment
+itself has remained open \cite{DudenhefnerMartensRehof17,JiangCuiOliveira25}. We prove that
+it is decidable, and we determine its complexity.
+
+\begin{theorem}[Main theorem]\label{thm:main}
+Non-structural subtype entailment over the signature $\BFT$, where $f$ is a binary covariant
+constructor, is decidable over arbitrary trees, over regular trees, and over finite trees. It
+is coNEXPTIME-complete in each case.
+\end{theorem}
+
+\subparagraph*{Why entailment is hard.}
+If $x\le y$ fails in a solution, it fails along one finite path, a word over $\{0,1\}$. Take
+the single constraint $x\le f(y,y)$, which places both children of $x$ below $y$. For a
+nonempty word $w$, let $x$ be the tree whose only $\Top$-leaf is at $w$ and $y$ the tree
+whose only $\Top$-leaf is at $\wsuf w1$, the word $w$ without its first letter, both with
+$\Bot$ off these paths. This is a solution, and $y$ has a $\Top$-leaf on $w$ exactly when
+$\wsuf w1$ is a prefix of $w$. So $w$ exhibits a $\Top$-leaf of $x$ that $y$ misses, and
+hence a failure of $x\le y$, when it does not repeat itself after a shift by one letter;
+when it does, the constraint copies every such leaf of $x$ into $y$ on $w$. In general,
+constraints link the subtree of $x$ at a cut $e$ of $w$ to the subtree of $y$ at an earlier
+cut $s$, and such a link rules $w$ out if the suffix of $w$ after $e$ is a prefix of the
+suffix after $s$. We call such a pair of cuts a \emph{comparison}; it says that the suffix
+after $s$ has period $e-s$. Whether two cuts form a comparison depends on the letters after
+them and not on a finite state. Niehren and Priesnitz showed that the paths that exhibit no
+failure are recognized by automata with edges that test such periodic repetitions, the cap
+automata, so that entailment reduces to their universality, and observed that the word
+equations behind these edges ``spoil the usual pumping arguments from automata theory''
+\cite{NiehrenPriesnitz03}: the sets of counterexample paths need not be regular, and
+deleting a loop of a run can create a repetition that was not there before
+(\cref{ex:loop}).
+
+\subparagraph*{Approach.}
+We restate their characterization of these paths \cite{NiehrenPriesnitz03} in a form suited
+to combinatorial arguments, with a self-contained proof (\cref{sec:holes}). A \emph{reader}
+is a deterministic finite automaton with a set of rejected states and an \emph{admission}
+relation on pairs of states. A \emph{hole} is a word whose run ends in a rejected state and
+none of whose comparisons carries an admitted pair of states at its two cuts. For a
+satisfiable system, the counterexample paths are exactly the holes of two readers with
+$2^{O(k)}$ states, where $k$ is the number of variables, so entailment is decidable once the
+length of a shortest hole is bounded. The readers that come from subtype constraints have
+the \emph{rejected-path property}: the rejected prefixes of a word form an interval, and
+every admitted comparison ends no later than the first rejected prefix. Three steps bound a
+shortest hole by $2^{O(k^4)}$ (\cref{fig:overview}). \emph{Two kinds of holes}
+(\cref{sec:kinds}): a hole of such a reader can be extended through rejected states. Either
+this goes on forever, and then an eventually periodic extension yields a hole of length
+quadratic in the number of states; or it stops at a \emph{dead end}, a rejected state that
+every letter leaves. \emph{Depth}
+(\cref{sec:depth}): cutting a word at the occurrences of its last letter, and repeating
+this on the resulting word of blocks, gives a hierarchy that records which parts of the
+word are equal; for the readers of subtype constraints, a word that ends at a dead end has
+at most $2k+1$ levels, because each level at which the end of the word recurs uses up a
+variable. \emph{Length} (\cref{sec:length}): for every reader, a hole of bounded depth is
+shortened level by level; all blocks of a level are shortened together on the trie of their
+reversals, so that blocks that differ keep differing at the same place. The cost is
+governed by the number of maps on states that words induce; for the readers of subtype
+constraints, such a map is determined by three relations on the variables and two sets of
+variables. Guessing a hole then decides non-entailment
+in nondeterministic exponential time. For the matching lower bound (\cref{sec:complexity})
+we reduce the tiling of a torus of exponential side to the hole problem: a word lists the
+tiling row by row and, through suffixes of this list, column by column, and admitted
+comparisons force these suffixes to be genuine.
+
+\input{figures/overview}
+
+\subparagraph*{Contributions.}
+The decision procedure answers TLCA Problem~16 for every tree class, and
+\cref{thm:complexity,thm:hardness} settle its complexity. The core of the upper bound
+consists of \cref{thm:kinds,thm:depth,thm:search}, of which the last holds for all readers;
+new in the lower bound are the authentication of an exponentially long table and of its
+copies by suffix comparisons, and a translation of stopping readers into constraints with a
+direct correctness proof. We further give a
+mechanization in Lean~4 of the length bound and of the reduction
+(\cref{sec:mechanization}), and a
+counterexample to Proposition~16 of \cite{NiehrenPriesnitz03}, on which the converse of
+their reduction relies and which our proof does not use (\cref{app:np03}). With modest
+changes, the upper bound applies to one constructor of every arity whose arguments are
+covariant or contravariant, and the lower bound to every such constructor of arity at
+least two, hence both to the function type constructor (\cref{app:general}); the main text
+treats the binary covariant case, which contains the main ideas.

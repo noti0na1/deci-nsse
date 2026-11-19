@@ -1,0 +1,270 @@
+\section{Proofs for Bounded Length}
+\label{app:length}
+
+This appendix proves the statements of \cref{sec:length}: holes under block words
+(\cref{lem:der-holes}), the shortening of unary words used in the proof of
+\cref{thm:search}, the shortening on a trie (\cref{lem:trie}), and the count of actions
+(\cref{lem:actions}). The statements on transition readers hold for an arbitrary transition
+reader with finitely many states, also over an infinite alphabet. Levels, markers, block
+words, and expansions are those of \cref{sec:depth}; a block is a word without its closing
+marker.
+
+\subsection{Holes Under Block Words}
+
+\begin{proof}[Proof of \cref{lem:der-holes}]
+Write $v=[X_0]\cdots[X_{h-1}]$, so
+$u=X_0\ell X_1\ell\cdots X_{h-1}\ell$, and let
+$\zeta'_0=\star,\zeta'_1,\ldots,\zeta'_h$ be the run of the derived reader.
+Let $a_i$ be the cut where $X_i$ begins and $b_i=a_i+|X_i|$ the
+position of its closing marker. Partition all nonfinal cuts of $u$ into
+the intervals $[a_i,b_i]$. Induction on $i$ shows that cut $a_i+p$ of $u$ is reached by
+$\tr_p(\zeta'_i,X_i)$, for $0\le p\le|X_i|$, and the final cut by $(\zeta'_h,\ell)$. Cut
+$i+1$ of $v$ is reached by the transition $(\zeta'_i,X_i)$, which therefore determines the
+transitions at all cuts of this block.
+
+Suppose first that $u$ is a hole. Its final target holds, and none of
+its terminal comparisons starting in the last block is admitted. These
+are exactly the two requirements of $\Tfin_\ell(\zeta'_{h-1},X_{h-1})$.
+Consider a comparison $(s',e')$ of $v$. If $s'=0$, its relations are false
+by definition. Otherwise, $1\le s'<e'\le h$. If $\Lambda_\ell$ held at its
+transitions, it would supply positions $p$ in $X_{s'-1}$ and $p'$ in $X_{e'-1}$
+with $\wsuf{X_{s'-1}}{p}=\wsuf{X_{e'-1}}{p'}$.
+The cuts $s=a_{s'-1}+p$ and $e=a_{e'-1}+p'$ have this common
+suffix before their markers. By \cref{lem:alignment}, $(s,e)$ is
+a comparison of $u$; it is nonterminal even when $e'=h$, since
+$e\le b_{h-1}<|u|$. Its transitions would satisfy $\Lambda$, a contradiction.
+This excludes $\Lambda_\ell$ both at nonterminal comparisons of $v$
+and as the first disjunct of $\Lfin_\ell$ at terminal ones.
+The second disjunct, possible only for $e'=h$, gives an admitted terminal
+comparison $(a_{s'-1}+p,|u|)$ of $u$ for some position $p$, also a
+contradiction. Thus $v$ is a hole.
+
+Conversely, suppose $v$ is a hole. Its target implies the final target
+of $u$ and excludes every admitted terminal comparison starting in the
+last block. Let $(s,e)$ be any other comparison of $u$. If $e<|u|$,
+\cref{lem:alignment} locates $s,e$ in blocks $s'-1,e'-1$ with $s'<e'$,
+a common suffix after them, and a comparison $(s',e')$ of $v$.
+Admission by $\Lambda$ would therefore give $\Lambda_\ell$ at its transitions.
+For $e'<h$ this contradicts the nonterminal hole condition of $v$;
+for $e'=h$ it contradicts the first disjunct of its terminal relation
+$\Lfin_\ell$. If $e=|u|$, its start is in an earlier block $s'-1$
+with $s'<h$. Then $(s',h)$ is a terminal comparison of $v$, and admission
+by $\Lfin$ would give the second disjunct of $\Lfin_\ell$.
+Again this is impossible. All comparisons of $u$ are therefore unadmitted,
+so $u$ is a hole. Iterating this equivalence proves the hierarchy assertion;
+each derived reader has exactly one more state.
+\end{proof}
+
+\subsection{Unary Words}
+
+Let $v = z^m$ be a hole of a transition reader $\mathcal{M}$ with state set $\mathcal Q$,
+with states $\zeta_0, \zeta_1, \dots$ where $\zeta_{p+1} = \delta(\zeta_p,z)$. Since every
+pair of cuts of a unary word is a comparison, $v$ is a hole iff $\Tfin(\zeta_{m-1},z)$
+holds, the transition at no cut $s < m$ is related by $\Lfin$ to the last transition, and
+the transitions at no two cuts $s < e < m$ are related by $\Lambda$. If
+$\zeta_i = \zeta_{i'}$ for some $i < i' \le m-1$, delete the letters between cuts $i$ and
+$i'$. The cut $p > i$ of the new word has the state and the transition of the cut
+$p + (i'-i)$ of $v$, so the transitions of the new word form a subsequence of those of $v$
+with the same last transition. Every condition above is therefore preserved. Repeating, we
+obtain a unary hole of length at most $\len{\mathcal Q}$. In the proof of \cref{thm:search}
+this is applied to $u_d$ and $\mathcal M_d$, which has $N+d$ states; for $d=0$ the bound of
+the theorem is $N$.
+
+\subsection{Erasure}
+
+Fix a transition reader $\mathcal M$ over $\Gamma$ with state set $\mathcal Q$ that has at
+most $K$ actions. For a word $Y$ and a set $I$ of positions of $Y$, let $Y|_I$ be the word
+of the letters of $Y$ at the positions in $I$, in their order.
+
+\begin{lemma}[Erasure]\label{lem:erasure}
+Every word $Y$ has a set $I$ of at most $K-1$ positions such that, for every state
+$\zeta\in\mathcal Q$, reading $Y|_I$ from $\zeta$ reaches each of its letters $Y[i]$,
+$i\in I$, in the state $\delta(\zeta,\wpre Yi)$, and ends in the state $\delta(\zeta,Y)$.
+\end{lemma}
+\begin{proof}
+By induction on $\len Y$. For a cut $i$ of $Y$ let $F_i$ be the action of $\wpre Yi$. If
+these $\len Y+1$ actions are pairwise distinct, then $\len Y+1\le K$, and $I$ consists of
+all positions. Otherwise $F_i=F_j$ for some cuts $i<j$. Let $Y^1=\wpre Yi\,\wsuf Yj$. For
+every state $\zeta$ and every cut $p\ge j$,
+\[
+ \delta\bigl(\zeta,\wpre Yi\,\wsub Yjp\bigr)
+ =\delta\bigl(F_i(\zeta),\wsub Yjp\bigr)=\delta\bigl(F_j(\zeta),\wsub Yjp\bigr)
+ =\delta(\zeta,\wpre Yp).
+\]
+So reading $Y^1$ from $\zeta$ reaches each of its letters, and its end, in the state in
+which $Y$ reaches the same letter, respectively its end. The induction hypothesis for the
+shorter word $Y^1$ gives a set of positions of $Y^1$; the corresponding positions of $Y$
+form $I$.
+\end{proof}
+
+We call $Y|_I$ an \emph{erasure} of $Y$. For every entry state, each letter of the erasure
+is read by the transition by which this letter is read in $Y$, and the exit state is the
+same.
+
+\subsection{The Trie and the Cut Map}
+
+Fix a marker $\ell$ and a finite nonempty set $\mathcal B$ of $h$ words over
+$\Gamma\setminus\{\ell\}$. Let $\mathcal S$ be the set of all suffixes of words of
+$\mathcal B$. It is a tree with root $\eps$ in which the parent of a nonempty suffix $as$,
+$a\in\Gamma$, is $s$: the trie of the reversed words. A suffix $s\in\mathcal S$ is
+\emph{marked} if $s=\eps$, or $s\in\mathcal B$, or $s$ has at least two children, that is,
+$as,a's\in\mathcal S$ for two letters $a\ne a'$. Every leaf of the tree is a word of
+$\mathcal B$, so there are at most $h$ leaves and at most $h-1$ nodes with at least two
+children; hence at most $2h-1$ nonempty suffixes are marked. For a marked $s\ne\eps$ let
+$s^-$ be its longest proper suffix that is marked; the \emph{edge} of $s$ is the nonempty
+word $e_s$ with $s=e_s\,s^-$. Write $e_s=Y_s\,z_s$ with $z_s$ its last letter, choose an
+erasure $Y_s^\circ$ of $Y_s$ by \cref{lem:erasure}, and put $e_s^\circ=Y_s^\circ z_s$, a
+word of at most $K$ letters. Every marked $s$ factors uniquely into edges along its marked
+suffixes $\eps=s_0,s_1,\dots,s_r=s$, where $s_{i-1}=s_i^-$; define
+\[
+ s=e_{s_r}\,e_{s_{r-1}}\cdots e_{s_1},\qquad
+ s^\circ=e^\circ_{s_r}\,e^\circ_{s_{r-1}}\cdots e^\circ_{s_1} .
+\]
+In particular $X^\circ$ is defined for every block $X\in\mathcal B$; it is the word of
+\cref{sec:trie}.
+The word $X^\circ$ is obtained from $X$ by deleting letters. For a position $p'$ of $X^\circ$, that
+is, $0\le p'\le\len{X^\circ}$, let $\lambda_X(p')$ be the following position of $X$:
+$\lambda_X(0)=0$, and for $p'\ge1$, $\lambda_X(p')$ is the position right after the letter
+of $X$ that was kept as the letter $X^\circ[p'-1]$.
+
+\begin{lemma}[Cut map]\label{lem:cut-map}
+Let $s,s'$ be marked suffixes and $X,Y\in\mathcal B$.
+\begin{enumerate}[nosep]
+\item The longest common suffix $c$ of $s$ and $s'$ is marked, and the longest common
+  suffix of $s^\circ$ and ${s'}^\circ$ is $c^\circ$. In particular, $s\mapsto s^\circ$ is
+  injective on marked suffixes, and $X\mapsto X^\circ$ is injective on $\mathcal B$.
+\item If $\wsuf{X^\circ}{p'}=\wsuf{Y^\circ}{q'}$ for positions $p'$ of $X^\circ$ and $q'$ of $Y^\circ$, then
+  $\wsuf X{\lambda_X(p')}=\wsuf Y{\lambda_Y(q')}$.
+\item For every state $\zeta\in\mathcal Q$, reading $X^\circ$ from $\zeta$ reaches the position
+  $p'$ in the state in which $X$ reaches the position $\lambda_X(p')$, for every position
+  $p'$ of $X^\circ$, and ends in the state $\delta(\zeta,X)$.
+\item Each $X^\circ$ has at most $(2h-1)K$ letters, and at most $(2h-1)K$ distinct letters occur
+  in the words $X^\circ$, $X\in\mathcal B$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) The suffix $c$ lies in $\mathcal S$. If $c$ is $s$ or $s'$, it is marked. Otherwise
+$s$ and $s'$ continue $c$ to the left by different letters $a\ne a'$, so $ac$ and $a'c$ are
+children of $c$, and $c$ is marked. Thus $c$ occurs among the marked suffixes of $s$ and of
+$s'$, the two factorizations agree on the edges inside $c$, and
+$s^\circ=\alpha\,c^\circ$, ${s'}^\circ=\alpha'\,c^\circ$, where $\alpha$ and $\alpha'$ are
+the concatenations of the shortened edges of $s$ and $s'$ beyond $c$. If both $\alpha$ and
+$\alpha'$ are nonempty, their last letters are the kept letters $z$ of the first edges
+beyond $c$, which are the letters $a\ne a'$. So $c^\circ$ is the longest common suffix. If
+$s\ne s'$, then one of them, say $s$, differs from $c$; then $\alpha$ is nonempty, because
+shortened edges are nonempty, and $s^\circ\ne{s'}^\circ$ since either $\alpha'$ is empty or
+the last letters of $\alpha$ and $\alpha'$ differ.
+
+(2) Let $c$ be the longest common suffix of $X$ and $Y$, and $\sigma=\wsuf{X^\circ}{p'}
+=\wsuf{Y^\circ}{q'}$. By~(1), $\sigma$ is a suffix of $c^\circ$. Suppose first that $\sigma$ is
+shorter than $c^\circ$. Then $p',q'\ge1$, and both $X^\circ[p'-1]$ and $Y^\circ[q'-1]$ are the letter
+of $c^\circ$ in front of its suffix $\sigma$. It was kept from one position of $c$, the
+same for $X$ and $Y$, because both end with $c$ and the edges inside $c$ are shortened once.
+Hence $\wsuf X{\lambda_X(p')}$ and $\wsuf Y{\lambda_Y(q')}$ are the same suffix of $c$.
+Suppose now that $\sigma=c^\circ$. If $p'\ge1$, then $X\ne c$, and $X^\circ[p'-1]$ is the last
+letter of the shortened first edge of $X$ beyond $c$. This is the kept letter $z$ of that
+edge, the letter of $X$ in front of its suffix $c$; so $\wsuf X{\lambda_X(p')}=c$. If
+$p'=0$, then $X^\circ=c^\circ$, hence $X=c$ by~(1), and $\wsuf X{\lambda_X(0)}=X=c$. The same
+holds for $Y$ and $q'$, so both suffixes equal $c$.
+
+(3) Read $X$ from $\zeta$ edge by edge. By \cref{lem:erasure}, in each edge the erasure
+reaches the kept letters of $Y_s$, and then $z_s$, in the states in which the edge reaches
+them, and has the same exit state, whatever the entry state of the edge. By induction along
+the edges, $X^\circ$ read from $\zeta$ reaches every kept letter in the state in which $X$
+reaches it, and the two words end in the same state. The state at a position $p'\ge1$ of
+$X^\circ$ is determined by the state before the letter $X^\circ[p'-1]$ and this letter, and likewise
+at $\lambda_X(p')$ in $X$; for $p'=0$ both states are $\zeta$.
+
+(4) There are at most $2h-1$ edges, each shortened to at most $K$ letters, and every $X^\circ$
+is a concatenation of distinct shortened edges.
+\end{proof}
+
+\subsection{Proof of the Trie Lemma}
+
+\begin{proof}[Proof of \cref{lem:trie}]
+Injectivity, the deletion of letters, and the two counts are \cref{lem:cut-map}(1) and~(4).
+Let $X,Y\in\mathcal B$ and $\zeta,\zeta'\in\mathcal Q\sqcup\{\star\}$. A shifted block read
+from $\zeta\in\mathcal Q$ enters its block in the state $\delta(\zeta,\ell)$, and read from
+$\star$ in the state $\zeta_0$. By \cref{lem:cut-map}(3), applied to this entry state,
+\begin{equation}\label{eq:trie-transitions}
+ \delta_\ell(\zeta,X^\circ)=\delta_\ell(\zeta,X),\qquad
+ \tr_{p'}(\zeta,X^\circ)=\tr_{\lambda_X(p')}(\zeta,X)\quad\text{for }0\le p'\le\len{X^\circ} .
+\end{equation}
+Indeed, at $p'=0$ both transitions are $(\zeta,\ell)$, or the start symbol if $\zeta=\star$,
+and at $p'\ge1$ both are the pair of the kept letter $X^\circ[p'-1]$ and the state in which it
+is reached. We compare the tables of $\mathcal M_\ell$ (\cref{def:derived}) on old and new
+letters.
+
+\emph{Admissions.} Suppose $\Lambda_\ell((\zeta,X^\circ),(\zeta',Y^\circ))$. Then there are positions
+$p',q'$ with $\wsuf{X^\circ}{p'}=\wsuf{Y^\circ}{q'}$ and
+$\Lambda(\tr_{p'}(\zeta,X^\circ),\tr_{q'}(\zeta',Y^\circ))$. By \cref{lem:cut-map}(2) the positions
+$\lambda_X(p')$ and $\lambda_Y(q')$ have equal remaining suffixes in $X$ and $Y$, and by
+\eqref{eq:trie-transitions} they carry the same two transitions. Hence
+$\Lambda_\ell((\zeta,X),(\zeta',Y))$. If $\Lfin_\ell((\zeta,X^\circ),(\zeta',Y^\circ))$ holds by its
+second clause, then $\Lfin(\tr_{p'}(\zeta,X^\circ),(\delta_\ell(\zeta',Y^\circ),\ell))$ for some
+$p'$, and \eqref{eq:trie-transitions} gives the same clause for $X$ and $Y$ at the position
+$\lambda_X(p')$. So $\Lfin_\ell$ on new letters implies $\Lfin_\ell$ on the old ones.
+
+\emph{Targets.} Suppose $\Tfin_\ell(\zeta,X)$. Then $\Tfin(\delta_\ell(\zeta,X),\ell)$, which
+is the first condition of $\Tfin_\ell(\zeta,X^\circ)$ by \eqref{eq:trie-transitions}. If the
+second condition failed, some position $p'$ of $X^\circ$ would satisfy
+$\Lfin(\tr_{p'}(\zeta,X^\circ),(\delta_\ell(\zeta,X^\circ),\ell))$, and then the position
+$\lambda_X(p')$ of $X$ would violate $\Tfin_\ell(\zeta,X)$. So $\Tfin_\ell(\zeta,X^\circ)$.
+
+\emph{Holes.} Let $v=[X_1]\cdots[X_n]$ be a hole of $\mathcal M_\ell$ with all
+$X_i\in\mathcal B$, and $v'=[X_1^\circ]\cdots[X_n^\circ]$. The map is injective, so $v'[i]=v'[j]$ iff
+$v[i]=v[j]$, and the two words have the same comparisons. By \eqref{eq:trie-transitions}
+they have the same run $\zeta'_0=\star,\zeta'_1,\dots,\zeta'_n$. The last transition
+$(\zeta'_{n-1},X_n^\circ)$ of $v'$ is a final target because $(\zeta'_{n-1},X_n)$ is one. If a
+comparison $(s,e)$ of $v'$ were admitted, by $\Lambda_\ell$ if $e<n$ and by $\Lfin_\ell$ if
+$e=n$, then $s\ge1$, since relations with the start symbol are false, and the same
+comparison of $v$ would be admitted by the implications above. So $v'$ is a hole.
+\end{proof}
+
+The implications in this proof cannot be reversed, and the lemma does not claim that a
+word over $\mathcal B$ that is not a hole stays one. Two simplifications of the
+construction fail. If each block is shortened separately, two different blocks can obtain
+equal remaining suffixes that they did not have, as in \cref{ex:loop}. If an erasure is
+justified by the entry state of one occurrence only, the transitions of another occurrence
+of the same block change.
+
+\subsection{Actions}
+
+\begin{proof}[Proof of \cref{lem:actions}]
+(1) For a word $v$ over $\{0,1\}$ let $E_v$ be the composition of the maps $E_{v[i]}$ along
+$v$, and $G_v$ likewise, so that the automaton of \eqref{eq:reader} reaches from
+$(U,L,b)$ on $v$ the state
+\begin{equation}\label{eq:action-state}
+ \bigl(E_v(U),\ G_v(L),\ b\lor\exists\,c<\len v:\ \ready(E_{\wpre vc}(U),G_{\wpre vc}(L))\bigr).
+\end{equation}
+By \eqref{eq:reader}, $E_i(U)=\bigcup_{u\in U}E_i(\{u\})$ and
+$G_i(L)=\bigcup_{u\in L}G_i(\{u\})$, and the same holds for $E_v$ and $G_v$. Hence
+$E_v$ and $G_v$ are determined by the relations $\{(u,u'):u'\in E_v(\{u\})\}$ and
+$\{(u,u'):u'\in G_v(\{u\})\}$ on $V$, which are $2k^2$ bits. By \eqref{eq:ready} and the
+same distributivity, the third component of \eqref{eq:action-state} equals
+\[
+ b\ \lor\ \exists\,u\in U:\beta_v(u)\ \lor\ \exists\,u'\in L:\tau_v(u')\ \lor\
+ \exists\,u\in U,\,u'\in L:\mu_v(u,u'),
+\]
+where, with $c$ ranging over the cuts $c<\len v$,
+\[
+ \beta_v(u)\iff\exists c:\,E_{\wpre vc}(\{u\})\cap\VBot\ne\emptyset,\qquad
+ \tau_v(u')\iff\exists c:\,G_{\wpre vc}(\{u'\})\cap\VTop\ne\emptyset,
+\]
+and $\mu_v(u,u')$ iff $E_{\wpre vc}(\{u\})\cap G_{\wpre vc}(\{u'\})\ne\emptyset$ for some
+$c$. These are $k+k+k^2$ further bits. So the action of $v$ on all $2\cdot4^k$ states is
+determined by $3k^2+2k$ bits. The cuts $c$ must be the same for $u$ and $u'$ in $\mu_v$,
+which is why the two relations alone do not determine the action.
+
+(2) The states of $\mathcal M_j$ are the states $\mathcal Q$ of $\mathcal M_0$ and the
+added start states $\star_1,\dots,\star_j$. We show by induction on $j$ that every word
+$v$ over the alphabet of $\mathcal M_j$ has a word $\beta_j(v)$ over the alphabet of
+$\mathcal M_0$ such that $v$ leads in $\mathcal M_j$ from every $\zeta\in\mathcal Q$ to
+$\delta_0(\zeta,\beta_j(v))\in\mathcal Q$. For $j=0$ take $\beta_0(v)=v$. A letter $[X]$ of
+$\mathcal M_{j+1}$ leads from $\zeta\in\mathcal Q$ to the exit state of the shifted block,
+the state that $\mathcal M_j$ reaches from $\zeta$ on $\ell_jX$; so put
+$\beta_{j+1}([X_1]\cdots[X_n])=\beta_j(\ell_jX_1\cdots\ell_jX_n)$. Hence the restriction of
+an action of $\mathcal M_j$ to $\mathcal Q$ is an action of $\mathcal M_0$, for which there
+are at most $A$ possibilities, and each of the $j$ start states has at most $N+j$ possible
+images.
+\end{proof}

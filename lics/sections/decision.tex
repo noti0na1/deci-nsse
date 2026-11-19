@@ -1,0 +1,72 @@
+\section{The Decision Procedure and the Three Tree Classes}
+\label{sec:decision}
+
+\begin{theorem}[Short holes]\label{thm:hole-decision}
+Let $\mathcal R$ be one of the readers $\mathcal R_{\lside}$ and $\mathcal R_{\rside}$ of
+$(\phi,x,y)$, where $\phi$ has $k$ variables. Then $\mathcal R$ has a hole iff it has a hole
+of length at most $\Lenb=2^{14(k+1)^4}$.
+\end{theorem}
+\begin{proof}
+Let $\mathcal R$ have a hole, and let $N=2^{2k+1}$ be its number of states. The reader has
+the rejected-path property (\cref{lem:rpp}), so by \cref{thm:kinds} it has a hole of length
+at most $N^2+3N\le2^{4k+3}\le\Lenb$, or a hole $w$ that ends at a dead end. In the second case,
+let $\mathcal R'$ be $\mathcal R$ with the dead ends as its only rejected states; its holes
+are the holes of $\mathcal R$ that end at a dead end. If $w=\eps$, we are done. Otherwise
+$d=\depth(w)\le2k+1$ by \cref{thm:depth}, and $w$ is a hole of the transition reader
+$\mathcal M_0$ of $\mathcal R'$. By \cref{lem:actions}, each derived reader $\mathcal M_j$
+with $j<d$ has at most $K=2^{3k^2+2k}(N+d)^d$ actions, so \cref{thm:search} gives a hole of
+$\mathcal R'$ of length at most $(N+d)(1+2K)^{d(d+1)/2}$. Here $N+d\le2^{2k+2}$, hence
+$K\le2^{7k^2+8k+2}$ and $1+2K\le2^{7k^2+8k+4}$, and $d(d+1)/2\le(2k+1)(k+1)$. The length is
+therefore at most $2^e$ with
+$e=2k+2+(2k+1)(k+1)(7k^2+8k+4)=14k^4+37k^3+39k^2+22k+6\le14(k+1)^4$.
+\end{proof}
+
+Of the ingredients, only the depth bound and the count of actions are specific to the
+readers of $(\phi,x,y)$. Whether a word is a hole is checked directly from
+\cref{def:reader}, so the procedure of \cref{fig:algorithm} follows.
+
+\begin{figure}[t]
+\small
+\begin{minipage}{0.97\linewidth}
+\textbf{Input:} a flat system $\phi$ over $k$ variables and a query $x\le y$.\quad
+\textbf{Output:} whether $\phi\entails x\le y$.
+\begin{enumerate}[nosep,leftmargin=*]
+\item Compute the closure of $\phi$. If $\phi$ has a label clash, answer \emph{entailed}.
+\item For each word $w$ over $\{0,1\}$ of length at most $2^{14(k+1)^4}$, including $\eps$,
+  compute the run of the automaton of \eqref{eq:reader}. If some $w$ is a hole of
+  $\mathcal R_{\lside}$ or of $\mathcal R_{\rside}$, answer \emph{not entailed}; otherwise
+  answer \emph{entailed}.
+\end{enumerate}
+\textbf{Regular trees:} the same procedure. \textbf{Finite trees:} in step~1, also answer
+\emph{entailed} if $\phi$ has a cycle clash.
+\end{minipage}
+\caption{The decision procedure.}
+\label{fig:algorithm}
+\end{figure}
+
+\begin{theorem}[Decidability]\label{thm:correct}
+The procedure of \cref{fig:algorithm} decides $\phi\entails_{\Cls}x\le y$ for each of the tree
+classes $\Trees$, $\TreesReg$, and $\TreesFin$. Moreover,
+\begin{equation}\label{eq:transfer}
+ \phi\entails_{\mathrm{reg}}x\le y\iff\phi\entails x\le y,\qquad
+ \phi\entails_{\mathrm{fin}}x\le y\iff\lnot\Sat_{\mathrm{fin}}(\phi)\ \lor\ \phi\entails x\le y .
+\end{equation}
+\end{theorem}
+\begin{proof}
+Let $\Cls$ be one of the classes. By \cref{thm:sat}, step~1 answers \emph{entailed} exactly
+when $\phi$ is unsatisfiable in $\Cls$, and then the entailment holds vacuously. Otherwise, by
+\cref{prop:unsafe,thm:holes}, $\phi\not\entails_{\Cls}x\le y$ iff $\mathcal R_{\lside}$ or
+$\mathcal R_{\rside}$ has a hole, and by \cref{thm:hole-decision} step~2 finds a hole iff one
+exists. The readers do not depend on $\Cls$, which gives \eqref{eq:transfer}, using
+$\Sat_{\mathrm{reg}}(\phi)\iff\Sat(\phi)$ for the first equivalence.
+\end{proof}
+
+Together with the translation of general systems into flat ones (\cref{prop:flattening}),
+this proves the decidability assertion of \cref{thm:main}; \cref{sec:complexity}
+determines the complexity. That one automata construction serves all three tree classes,
+with only the satisfiability test depending on the class, is already part of the reduction
+of \cite[Theorem~2]{NiehrenPriesnitz03}. The exception for finite trees in
+\eqref{eq:transfer} is necessary: $\{x\le f(x,x),\ f(x,x)\le x\}$, the binary form of
+\cite[Example~1]{NiehrenPriesnitz03}, has only the infinite solution in which every node
+of $x$ is a constructor, so over finite trees it entails $x\le y$ for a further variable
+$y$, whereas over arbitrary trees it does not.

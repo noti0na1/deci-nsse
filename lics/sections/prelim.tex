@@ -1,0 +1,121 @@
+\section{Preliminaries}
+\label{sec:prelim}
+
+\subparagraph*{Words.}
+A \emph{word} is a finite sequence of letters; $\eps$ is the empty word and $\len{w}$ the
+length of $w$. In \cref{sec:prelim,sec:holes} the alphabet is $\{0,1\}$. A \emph{cut} of $w$ is
+an integer $0\le j\le\len w$; cut $j$ separates the first $j$ letters from the rest. We write
+$w[i]$ for the letter after cut $i$ (so $0\le i<\len w$), and $\wpre wj$, $\wsub wjh$,
+$\wsuf wj$ for the prefix, factor, and suffix of $w$ delimited by the indicated cuts; for
+example $\wpre{010}{2}=01$ and $\wsuf{010}{1}=10$. We write $u\pre w$ when $u$ is a prefix of
+$w$. A positive integer $p$ is a \emph{period} of $w$ if $w[i]=w[i-p]$ for $p\le i<\len w$,
+and a \emph{border} of $w$ is a word $u\ne w$ that is both a prefix and a suffix of $w$
+\cite{Lothaire02}. For $0<p\le\len w$, the number $p$ is a period of $w$ iff $\wsuf wp\pre w$,
+that is, iff $\wsuf wp$ is a border of $w$.
+
+\subparagraph*{Trees and non-structural subtyping.}
+Types are trees over the signature $\BFT$, in which $f$ is binary and $\Bot,\Top$ are
+constants. Following Niehren and Priesnitz \cite{NiehrenPriesnitz03}, a \emph{tree} is a partial map
+$t:\{0,1\}^*\rightharpoonup\BFT$ whose domain is prefix closed, contains $\eps$, and satisfies
+$wi\in\dom(t)$ iff $t(w)=f$, for all words $w$ and $i\in\{0,1\}$. Thus $\Bot$ and $\Top$ label
+leaves, and every $f$-node has a $0$-child and a $1$-child. We write $f(t_0,t_1)$ for the tree
+with root label $f$ and children $t_0,t_1$, and $t.\eta$ for the subtree $w\mapsto t(\eta w)$
+of $t$ at $\eta\in\dom(t)$. A tree is \emph{finite} if its domain is finite and \emph{regular}
+if it has finitely many distinct subtrees \cite{Courcelle83}; finite trees model simple types,
+regular and arbitrary trees model recursive types. Let $\Trees$, $\TreesReg$, and $\TreesFin$
+be the sets of all, regular, and finite trees; $\Cls$ ranges over these three \emph{tree
+classes}.
+
+Order the labels by $\Bot<f<\Top$. \emph{Non-structural subtyping}
+\cite{AmadioCardelli93,PalsbergWandOKeefe97,NiehrenPriesnitz03} is the relation
+\begin{equation}\label{eq:order}
+ t\le u\quad\Longleftrightarrow\quad t(w)\le u(w)\ \text{ for all } w\in\dom(t)\cap\dom(u).
+\end{equation}
+It is a partial order with $\Bot\le t\le\Top$ for every tree $t$, and
+$f(t_0,t_1)\le f(u_0,u_1)$ iff $t_0\le u_0$ and $t_1\le u_1$. It is the greatest relation
+$R$ such that $t\mathrel Ru$ implies $t=\Bot$, or $u=\Top$, or $t=f(t_0,t_1)$ and
+$u=f(u_0,u_1)$ with $t_0\mathrel Ru_0$ and $t_1\mathrel Ru_1$; this is the coinductive
+reading needed for infinite trees \cite{BrandtHenglein98}. The order relates trees of
+different shapes, for instance $\Bot\le f(\Top,\Bot)$.
+
+A failure of $t\le u$ can be read off along a single word. The \emph{label of $t$ along $w$},
+written $\lab t(w)$, is $t(u)$ for the longest prefix $u$ of $w$ in $\dom(t)$: follow $w$
+into $t$ and stop early at a leaf. Thus $\lab t(w)=\Top$ iff some prefix of $w$ is a
+$\Top$-leaf of $t$, which is the formula $\mathit{pref}^{\Top}_{w}$ of
+\cite{NiehrenPriesnitz03}.
+
+\begin{lemma}[Labels along words; cf.\ {\cite[Proposition~6]{NiehrenPriesnitz99}}]\label{lem:labels}
+For all trees $t,u$: \ $t\le u$ iff $\lab t(w)\le\lab u(w)$ for every word $w$.
+\end{lemma}
+The proof follows both trees along $w$ up to the first leaf (\cref{app:closure}).
+
+\subparagraph*{Constraints and entailment.}
+Fix a finite set $V$ of $k$ variables. A \emph{(flat) constraint system} $\phi$ is a finite set
+of \emph{literals} of the four forms
+\begin{equation}\label{eq:literals}
+ z\le f(a,b),\qquad f(a,b)\le z,\qquad z=\Bot,\qquad z=\Top\qquad(z,a,b\in V),
+\end{equation}
+the constraint language of Niehren and Priesnitz \cite{NiehrenPriesnitz03}. We call the first two an
+\emph{upper} and a \emph{lower constructor literal} with \emph{root} $z$. An assignment
+$\sigma:V\to\Cls$ is a \emph{solution} of $\phi$ in $\Cls$, written $\sigma\models\phi$, if it
+satisfies every literal under the order \eqref{eq:order}; $\Sat_{\Cls}(\phi)$ states that such
+a solution exists. For $x,y\in V$,
+\begin{equation}\label{eq:entailment}
+ \phi\entails_{\Cls}x\le y\quad\Longleftrightarrow\quad
+ \sigma(x)\le\sigma(y)\ \text{ for every solution }\sigma\text{ of }\phi\text{ in }\Cls .
+\end{equation}
+We omit $\Cls$ for arbitrary trees and write $\mathrm{reg}$ and $\mathrm{fin}$ for the other
+two classes. An unsatisfiable system entails every query. \emph{Non-structural subtype
+entailment} (\NSSE) is the problem of deciding \eqref{eq:entailment}.
+
+The flat syntax loses no generality \cite[Sections~2.3--2.4]{NiehrenPriesnitz03}: a system
+of inequalities between arbitrary terms, with a query between two terms, is translated in
+polynomial time into a flat system with linearly many variables and a variable query with
+the same answer in each tree class (\cref{prop:flattening}).
+
+\begin{example}[Running example]\label{ex:running}
+Let $\phi=\{x\le f(y,y)\}$ and consider the query $x\le y$; this simplifies
+\cite[Example~3]{NiehrenPriesnitz03}. The system says that both children of $x$ lie below
+$y$; it does not put $x$ itself below $y$. Indeed
+$\sigma(x)=f(f(\Bot,\Top),\Bot)$ and $\sigma(y)=f(\Bot,\Top)$ form a solution
+(\cref{fig:running-trees}), and $\sigma(x)\not\le\sigma(y)$ because the $0$-child of
+$\sigma(x)$ is a constructor and that of $\sigma(y)$ is $\Bot$. So
+$\phi\not\entails x\le y$. Along the word $01$ the label of $\sigma(x)$ is $\Top$ and that of
+$\sigma(y)$ is $\Bot$.
+\end{example}
+
+\input{figures/running-trees}
+
+\subparagraph*{Unsafe words.}
+By \cref{lem:labels}, an inequality $\sigma(x)\le\sigma(y)$ fails along some word, and with
+three labels it can fail in two ways only. Following the safety notions of Niehren and Priesnitz
+\cite{NiehrenPriesnitz99,NiehrenPriesnitz03}, call a word $w$ \emph{left unsafe} for
+$(\phi,x,y)$ in $\Cls$ if some solution $\sigma$ of $\phi$ in $\Cls$ satisfies
+\begin{equation}\label{eq:left-unsafe}
+ \lab{\sigma(x)}(w)=\Top\quad\text{and}\quad\lab{\sigma(y)}(w)\ne\Top ,
+\end{equation}
+and \emph{right unsafe} if some solution satisfies $\lab{\sigma(y)}(w)=\Bot$ and
+$\lab{\sigma(x)}(w)\ne\Bot$. These are exactly the words that are not \emph{l-safe},
+respectively not \emph{r-safe}, in \cite[Section~4]{NiehrenPriesnitz03}. In
+\cref{ex:running}, the word $01$ is left unsafe and right unsafe.
+
+\begin{proposition}[{\cite[Proposition~1]{NiehrenPriesnitz03}}]\label{prop:unsafe}
+In each tree class $\Cls$: \ $\phi\not\entails_{\Cls}x\le y$ iff some word is left unsafe or
+right unsafe for $(\phi,x,y)$ in $\Cls$.
+\end{proposition}
+\begin{proof}
+For labels $a,b\in\BFT$ we have $a\not\le b$ iff $a=\Top\ne b$ or $b=\Bot\ne a$. Apply this
+to $\lab{\sigma(x)}(w)$ and $\lab{\sigma(y)}(w)$ and use \cref{lem:labels}.
+\end{proof}
+
+The two kinds of unsafe words are mirror images. The \emph{dual} $\dual t$ of a tree $t$
+exchanges the labels $\Bot$ and $\Top$; then $t\le u$ iff $\dual u\le\dual t$, and
+$\lab{\dual t}(w)=\Top$ iff $\lab t(w)=\Bot$. The \emph{dual system} $\dual\phi$ reverses every
+constructor literal of $\phi$ and exchanges the two kinds of constant literals. An assignment
+$\sigma$ solves $\phi$ iff $\dual\sigma:z\mapsto\dual{\sigma(z)}$ solves $\dual\phi$, and
+duality preserves each tree class. Hence
+\begin{equation}\label{eq:duality}
+ w\text{ is right unsafe for }(\phi,x,y)\quad\Longleftrightarrow\quad
+ w\text{ is left unsafe for }(\dual\phi,y,x).
+\end{equation}
+We therefore develop the theory for left unsafe words and obtain the other side by duality.

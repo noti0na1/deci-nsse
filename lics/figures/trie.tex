@@ -1,0 +1,38 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=5.6mm,y=5.2mm,>=Stealth,
+  seg/.style={draw=black!75,fill=black!12},
+  pin/.style={draw=black!75,fill=black!55},
+  nd/.style={circle,draw,fill=white,inner sep=1.3pt}]
+  % edge from the node of X_3 to the root (common suffix of all three blocks)
+  \draw[seg] (3.2,-0.3) rectangle (9.4,0.3);
+  \draw[pin] (9.4,-0.3) rectangle (10,0.3);
+  % the two edges above the node of X_3
+  \draw[seg] (0,0.9) rectangle (2.3,1.5);
+  \draw[pin] (2.3,0.9) rectangle (2.9,1.5);
+  \draw[seg] (1.2,-1.5) rectangle (2.3,-0.9);
+  \draw[pin] (2.3,-1.5) rectangle (2.9,-0.9);
+  \draw (2.9,1.2) -- (3.2,0);
+  \draw (2.9,-1.2) -- (3.2,0);
+  \node[nd] at (10,0) {};
+  \node[nd] at (3.2,0) {};
+  \node[nd] at (0,1.2) {};
+  \node[nd] at (1.2,-1.2) {};
+  \draw[fill=black!80] (10.3,-0.3) rectangle (10.9,0.3);
+  \node[font=\scriptsize,text=white] at (10.6,0) {$\ell$};
+  \node[font=\small,anchor=east] at (-0.2,1.2) {$X_1$};
+  \node[font=\small,anchor=east] at (1.0,-1.2) {$X_2$};
+  \node[font=\small,below] at (3.5,-0.35) {$X_3$};
+  \node[font=\footnotesize,below] at (9.9,-0.35) {root};
+  \node[font=\footnotesize,above] at (6.3,0.3) {$Y$};
+  \node[font=\footnotesize,above] at (9.7,0.3) {$z$};
+  \node[font=\footnotesize,align=left,anchor=west] at (11.6,0.1)
+    {Blocks are read from left to right and end at\\the root, where the marker follows.
+     Circles are\\marked nodes: the root, the blocks, and the\\nodes where blocks part.
+     In each edge $Yz$,\\letters of the light part $Y$ are erased, once\\for all blocks
+     through it; the dark $z$ is kept.};
+\end{tikzpicture}
+\caption{The trie of the reversals of three blocks, where $X_3$ is a suffix of $X_1$ and of
+$X_2$ (\cref{sec:trie}).}
+\label{fig:trie}
+\end{figure}

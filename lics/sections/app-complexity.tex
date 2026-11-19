@@ -1,0 +1,48 @@
+\section{Polynomial-Time Tests and the Upper Bound}
+\label{app:complexity}
+
+This appendix supplies the polynomial-time tests used in \cref{thm:complexity}. The input of
+the entailment problem lists the variables, the query, and the literals of $\phi$;
+$\insize\phi$ is its size, so $k\le\insize\phi$.
+
+\begin{lemma}[Polynomial-time tests]\label{lem:poly-tests}
+From a flat system $\phi$ and a query $x\le y$, the following are computable in time
+polynomial in $\insize\phi$: the closure of $\phi$; whether $\phi$ has a label clash or a
+cycle clash; and, for the readers $\mathcal R_{\lside}$ and $\mathcal R_{\rside}$ with states
+given as bit vectors of length $2k+1$, the initial state, the successor of a state under a
+letter, whether a state is rejected, and whether a pair of states is admitted. In
+particular, $\Sat_{\Cls}(\phi)$ is decidable in polynomial time for each tree class $\Cls$.
+\end{lemma}
+\begin{proof}
+The closure is computed by adding reflexive, transitive, and decomposition consequences
+until none is new; at most $k^2$ pairs are added, and each round inspects polynomially many
+pairs of literals and closure pairs. The maps $E_i,G_i$ and the tests of
+\eqref{eq:ready}, \eqref{eq:reader}, and \eqref{eq:rej-adm} are operations on subsets of $V$
+that use the closure and the literals. A label clash is a pair of literals with incompatible
+root labels whose roots are related by the closure. For cycle clashes, consider the graph
+whose vertices are the pairs $(a,b)$ with $\phi\der a\le b$ and which has an edge for the
+letter $i$ from $(a,b)$ to $(a',b')$ when $\phi\der i(a')\le a$ and $\phi\der b\le i(b')$. A
+closed walk that spells $\eta\ne\eps$ through $(a,b)$ gives $\phi\der\eta(a)\le a$ and
+$\phi\der b\le\eta(b)$ by composition, hence a cycle clash. Conversely, let $\eta$, $a$, $b$
+be a cycle clash. Factoring $\phi\der\eta(a)\le a$ and $\phi\der b\le\eta(b)$ at every cut
+gives variables $a_j,b_j$ with $a_0=a_{\len\eta}=a$, $b_0=b_{\len\eta}=b$, and single-letter
+bounds between consecutive ones; moreover $\phi\der\wpre\eta j(a_j)\le a$, $\phi\der a\le b$,
+and $\phi\der b\le\wpre\eta j(b_j)$ give $\phi\der a_j\le b_j$ by
+\cref{lem:path-rules}(2) and~(4). So the pairs $(a_j,b_j)$ form a closed walk. Thus $\phi$
+has a cycle clash iff this graph, which has at most $k^2$ vertices, has a directed cycle.
+The last claim follows from \cref{thm:sat}.
+\end{proof}
+
+\subparagraph*{Checking a guessed word.}
+In the proof of \cref{thm:complexity}, the nondeterministic procedure writes a side and a
+word $w$ of length at most $\Lenb=2^{14(k+1)^4}$. It then computes the states at the
+$\len w+1$ cuts by \cref{lem:poly-tests}, tests that the last one is rejected, and, for
+each pair of cuts $s<e$, tests whether $\wsuf we$ is a prefix of $\wsuf ws$ by comparing
+at most $\len w$ letters and, if so, whether the pair of states is admitted. This takes
+time $(\len w+1)^3\cdot\operatorname{poly}(\insize\phi)$, which is
+$2^{O(k^4)}\cdot\operatorname{poly}(\insize\phi)$. The empty word is a hole iff the initial
+state is rejected. By \cref{thm:hole-decision}, some guess succeeds iff one of the readers
+has a hole, and by \cref{thm:sat,prop:unsafe,thm:holes} this holds, for a system that is
+satisfiable in $\Cls$, iff the entailment fails in $\Cls$. For systems and queries with
+arbitrary terms, \cref{prop:flattening} first produces in polynomial time a flat system
+with $O(\insize\phi)$ variables and the same answer in each tree class.

@@ -1,0 +1,43 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,x=25mm,y=10mm,
+  st/.style={draw,rounded corners=3pt,align=center,inner sep=3pt,minimum width=15mm,
+             minimum height=10mm,font=\footnotesize},
+  rj/.style={st,double,double distance=1pt,fill=black!10},
+  el/.style={font=\scriptsize,inner sep=1.5pt}]
+  \node[st] (A) at (0,0) {$U=\{x\}$\\$L=\{y\}$};
+  \node[rj] (B) at (1,0) {$U=\{y\}$\\$L=\emptyset$};
+  \node[rj] (C) at (2,0) {$U=\emptyset$\\$L=\emptyset$};
+  \node[el,above=0.6mm of A] {$A$};
+  \node[el,above=0.6mm of B] {$B$};
+  \node[el,above=0.6mm of C] {$C$};
+  \draw[->] ($(A.west)+(-7mm,0)$)--(A);
+  \draw[->] (A)--node[el,above]{$0,1$}(B);
+  \draw[->] (B)--node[el,above]{$0,1$}(C);
+  \draw[->] (C.north east) to[out=35,in=-35,looseness=3] node[el,right]{$0,1$} (C.south east);
+  \draw[->,dashed,thick] (A.south) to[bend right=24]
+     node[el,below]{$\Adm_{\lside}$: $y\in L\cap U'$} (B.south);
+  % runs on 00 and 01
+  \begin{scope}[xshift=71mm,yshift=5mm,x=9mm,y=8mm]
+    \draw[thick] (0,0)--(2,0);
+    \foreach \i/\s in {0/A,1/B,2/C} {\draw (\i,-0.13)--(\i,0.13);
+       \node[el,below] at (\i,-0.13) {$\s$};}
+    \node[el] at (0.5,0.28) {$0$}; \node[el] at (1.5,0.28) {$0$};
+    \draw[thick,dashed] (0,0.45) to[out=55,in=125] (1,0.45);
+    \node[el,anchor=west] at (2.3,0.1) {comparison: not a hole};
+  \end{scope}
+  \begin{scope}[xshift=71mm,yshift=-9mm,x=9mm,y=8mm]
+    \draw[thick] (0,0)--(2,0);
+    \foreach \i/\s in {0/A,1/B,2/C} {\draw (\i,-0.13)--(\i,0.13);
+       \node[el,below] at (\i,-0.13) {$\s$};}
+    \node[el] at (0.5,0.28) {$0$}; \node[el] at (1.5,0.28) {$1$};
+    \draw[dotted] (0,0.45) to[out=55,in=125] (1,0.45);
+    \node[el,anchor=west] at (2.3,0.1) {no comparison: a hole};
+  \end{scope}
+\end{tikzpicture}
+\caption{The reachable part of the left reader of $(\{x\le f(y,y)\},x,y)$; the bit is $0$ in
+all three states. Rejected states have a double border, and the dashed arrow is the only
+admitted pair. Right: the runs on $00$ and $01$ and the pair of cuts $(0,1)$, whose states
+$(A,B)$ are admitted.}
+\label{fig:reader}
+\end{figure}

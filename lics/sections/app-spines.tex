@@ -1,0 +1,206 @@
+\section{The Spine Extension}
+\label{app:spines}
+
+We prove the statements of \cref{sec:spines,sec:bridge,sec:readers} about the spine
+extension $\Psi_w$ of \eqref{eq:spines}. Throughout, $m=\len w$, the variables of $V$ are
+called \emph{old}, the fresh variables $P_j$ ($1\le j\le m$) and $B$ are \emph{sources}, and
+$Y_j$ ($1\le j\le m$) and $T$ are \emph{sinks}. A literal of $\Psi_w$ is \emph{old} if it
+belongs to $\phi$ and \emph{new} otherwise; a new literal can have an old root, namely
+$P_0=x$ or $Y_0=y$. The children of new lower constructor literals are sources, and the
+children of new upper constructor literals are sinks.
+
+\begin{proof}[Proof of \cref{lem:spine}]
+Let $\sigma$ be a solution of $\Psi_w$. Composing the $P$-literals from $P_m=\Top$ down to
+$P_0=x$, and the $Y$-literals from $Y_m\le f(T,T)$ down to $Y_0=y$, gives
+\begin{equation}\label{eq:spine-bounds}
+ \emb_\Bot(w,\Top)\le\sigma(x),\qquad\sigma(y)\le\emb_\Top\bigl(w,f(\Top,\Top)\bigr).
+\end{equation}
+Conversely, a solution $\sigma$ of $\phi$ with \eqref{eq:spine-bounds} extends to $\Psi_w$ by
+$\sigma(P_j)=\emb_\Bot(\wsuf wj,\Top)$ and $\sigma(Y_j)=\emb_\Top(\wsuf wj,f(\Top,\Top))$ for
+$1\le j\le m$, $\sigma(B)=\Bot$, and $\sigma(T)=\Top$: the new literals with fresh roots hold
+with equality, and those with roots $x$ and $y$ are \eqref{eq:spine-bounds}. These trees are
+finite. It remains to see that \eqref{eq:spine-bounds} is equivalent to
+$\lab{\sigma(x)}(w)=\Top$ and $\lab{\sigma(y)}(w)\ne\Top$. The label of
+$\emb_\Bot(w,\Top)$ along $w$ is $\Top$, so the first inequality implies
+$\lab{\sigma(x)}(w)=\Top$ by \cref{lem:labels}. Conversely, if $\sigma(x)$ has a $\Top$-leaf
+at a prefix of $w$, it has label $f$ at the shorter prefixes, and these labels dominate
+those of $\emb_\Bot(w,\Top)$ on the prefixes of $w$; off the prefixes of $w$ that tree has
+only $\Bot$-leaves. For $y$, the tree $\emb_\Top(w,f(\Top,\Top))$ has label $f$ at every
+prefix of $w$ and $\Top$ elsewhere, so the second inequality holds iff $\sigma(y)$ has no
+$\Top$-leaf at a prefix of $w$.
+\end{proof}
+
+\subsection{Separation and the Bridge Formula}
+
+\begin{lemma}[Separation]\label{lem:separation}
+In $\Psi_w$: if $\Psi_w\der a\le s$ for a source $s$, then $a=s$; if $\Psi_w\der t\le b$ for a
+sink $t$, then $b=t$; and for old $a,b$, $\Psi_w\der a\le b$ iff $\phi\der a\le b$.
+\end{lemma}
+\begin{proof}
+We prove the three implications from left to right by simultaneous induction on closure
+derivations; the remaining implication holds because $\phi\subseteq\Psi_w$. Reflexivity is
+immediate. A decomposition step concludes $\Psi_w\der a_i\le b_i$ for a child $a_i$ of a
+lower constructor literal and a child $b_i$ of an upper one. The child $b_i$ is old or a
+sink, never a source, and $a_i$ is old or a source, never a sink; so the first two claims
+hold vacuously. If $a_i$ and $b_i$ are both old, both literals are old, their roots are old,
+the induction hypothesis gives the closure pair of the roots in $\phi$, and decomposition in
+$\phi$ gives $\phi\der a_i\le b_i$. For transitivity, from $\Psi_w\der a\le c$ and
+$\Psi_w\der c\le s$ with a source $s$, the induction hypothesis gives $c=s$ and then $a=s$;
+sinks are dual. If $a,b$ are old and $c$ is fresh, then $c$ is a source or a sink, and the
+induction hypothesis gives $a=c$ or $c=b$, which is impossible; so $c$ is old and the
+induction hypothesis applies to both pairs.
+\end{proof}
+
+\begin{proof}[Proof of \cref{lem:bridge}]
+The last statement of the lemma is part of \cref{lem:separation}.
+
+\emph{From right to left.} We show $\Psi_w\der P_j\le v$ for $v\in U_j$ by induction on $j$.
+For $j=0$ this holds because $U_0=\upc x$ and $\phi\subseteq\Psi_w$. Let $v\in U_{j+1}$. By
+\eqref{eq:path-bounds} there is a literal $z\le f(z_0,z_1)$ of $\phi$ with $z\in U_j$ and
+$\phi\der z_{w[j]}\le v$. By induction $\Psi_w\der P_j\le z$, and decomposition of the
+$P$-literal with root $P_j$ against $z\le f(z_0,z_1)$ at the child $w[j]$ gives
+$\Psi_w\der P_{j+1}\le z_{w[j]}$, hence $\Psi_w\der P_{j+1}\le v$. The statement for $L_{j'}$
+is dual. For \eqref{eq:bridge-spines}, let $v\in U_\alpha\cap L_\gamma$. Then
+$\Psi_w\der P_\alpha\le Y_\gamma$ by transitivity, and decomposing the $P$-literal at cut
+$\alpha+h$ against the $Y$-literal at cut $\gamma+h$, for $h=0,\dots,j-\alpha-1$, gives
+$\Psi_w\der P_j\le Y_{j'}$, because $w[\alpha+h]=w[\gamma+h]$.
+
+\emph{From left to right.} For cuts $j,j'$ write $\beta(j,j')$ for the right-hand side of
+\eqref{eq:bridge-spines}. We first note two facts about cut $0$, where $P_0=x$ and $Y_0=y$
+are old. \emph{(i)} If $x\in L_{j'}$, then $\beta(0,j')$, with $\alpha=0$ and $\gamma=j'$,
+since $x\in U_0$. \emph{(ii)} If $y\in U_j$, then $\beta(j,0)$, with $\alpha=j$ and
+$\gamma=0$, since $y\in L_0$. We prove by induction on closure derivations that every pair
+$\Psi_w\der a\le b$ satisfies the following \emph{invariant}, in addition to
+\cref{lem:separation}: if $a=P_j$ with $j\ge1$ and $b$ is old, then $b\in U_j$; if $a$ is old
+and $b=Y_{j'}$ with $j'\ge1$, then $a\in L_{j'}$; and if $a=P_j$ and $b=Y_{j'}$ with
+$j,j'\ge1$, then $\beta(j,j')$. Together with (i), (ii), and \cref{lem:separation}, the
+invariant gives the left-to-right directions of \eqref{eq:bridge-old} and
+\eqref{eq:bridge-spines} for all cuts: for instance, $\Psi_w\der P_0\le Y_{j'}$ with
+$j'\ge1$ gives $x\in L_{j'}$ and then $\beta(0,j')$ by (i), and
+$\Psi_w\der P_0\le Y_0$ gives $\phi\der x\le y$ and $y\in U_0\cap L_0$.
+
+Reflexivity yields no pair of the three kinds. Consider transitivity, from
+$\Psi_w\der a\le c$ and $\Psi_w\der c\le b$. If $c$ is a source, then $a=c$, and if $c$ is a
+sink, then $c=b$, by \cref{lem:separation}; in both cases the conclusion is one of the
+premises. Let $c$ be old. If $a=P_j$ and $b$ is old, then $c\in U_j$ by induction and
+$\phi\der c\le b$ by \cref{lem:separation}, so $b\in U_j$ by \cref{lem:path-rules}(2); the
+case of $a$ old and $b=Y_{j'}$ is dual. If $a=P_j$ and $b=Y_{j'}$, then
+$c\in U_j\cap L_{j'}$, which is $\beta(j,j')$ with $\alpha=j$ and $\gamma=j'$.
+
+Consider a decomposition step, from a lower constructor literal with root $u$ and children
+$a_0,a_1$, a pair $\Psi_w\der u\le v$, and an upper constructor literal with root $v$ and
+children $b_0,b_1$, concluding $\Psi_w\der a_i\le b_i$. If $a_i=B$ or $b_i=T$, the invariant
+requires nothing. This covers the terminal literal $Y_m\le f(T,T)$ and the children of the
+spine literals off the word. Three cases remain.
+\begin{itemize}[nosep]
+\item $a_i=P_{j+1}$ and $b_i$ is old. Then the lower literal is the $P$-literal with root
+  $u=P_j$, $i=w[j]$, and the upper literal is old, so $v$ is old. By the invariant for
+  $\Psi_w\der P_j\le v$ if $j\ge1$, and by \cref{lem:separation} if $j=0$, we have
+  $v\in U_j$. Then $b_i\in U_{j+1}$ by \eqref{eq:path-bounds}.
+\item $a_i$ is old and $b_i=Y_{j'+1}$. This case is dual and gives $a_i\in L_{j'+1}$.
+\item $a_i=P_{j+1}$ and $b_i=Y_{j'+1}$. Then $u=P_j$, $v=Y_{j'}$, and $w[j]=i=w[j']$. We
+  claim $\beta(j,j')$. For $j,j'\ge1$ this is the invariant for $\Psi_w\der P_j\le Y_{j'}$.
+  For $j=0<j'$, the invariant gives $x\in L_{j'}$, and (i) applies; for $j'=0<j$ it gives
+  $y\in U_j$, and (ii) applies; for $j=j'=0$, \cref{lem:separation} gives
+  $\phi\der x\le y$, so $y\in U_0\cap L_0$. Finally $\beta(j,j')$ and $w[j]=w[j']$ imply
+  $\beta(j+1,j'+1)$ with the same $\alpha$ and $\gamma$.
+\end{itemize}
+This covers all rules.
+\end{proof}
+
+\subsection{Proof of the Clash Analysis}
+
+\begin{proof}[Proof of \cref{thm:clashes}]
+The new literals that bound a variable from below are the $P$-literals with roots $P_j$,
+$j<m$, and label $f$, the literal $P_m=\Top$, and $T=\Top$. The new literals that bound a
+variable from above are the $Y$-literals with roots $Y_j$, $j\le m$, and label $f$, and
+$B=\Bot$. (As an upper bound, a literal $z=\Top$ is compatible with every lower bound, and
+dually for $z=\Bot$.)
+
+\emph{Every clash is inherited or an event.} Let a lower literal with root $u$ and an upper
+literal with root $v$ form a label clash, with $\Psi_w\der u\le v$. If both literals are old,
+then $\phi\der u\le v$ by \cref{lem:separation}, and $\phi$ has a label clash. The literal
+$T=\Top$ is not involved: $\Psi_w\der T\le v$ forces $v=T$, and no literal bounds $T$ from
+above by $f$ or $\Bot$. Dually, $B=\Bot$ is not involved. If the lower literal is new, with
+root $P_j$, and the upper literal is old, then $v\in U_j$ by \eqref{eq:bridge-old}. If the
+upper literal is $v=\Bot$, this is $U_j\cap\VBot\ne\emptyset$, an instance of (a). If it is a
+constructor literal, the labels clash only for $j=m$, and $U_m\cap\Fup\ne\emptyset$ is (b).
+If the lower literal is old and the upper literal is new, with root $Y_{j'}$ and label $f$,
+then the lower literal is $u=\Top$, and $u\in L_{j'}\cap\VTop$ by \eqref{eq:bridge-old},
+an instance of (a). If both literals are new, their labels clash only for $P_m=\Top$ against
+a $Y$-literal with root $Y_{j'}$. By \eqref{eq:bridge-spines} there are $\alpha\le m$ and
+$\gamma\le j'$ with $U_\alpha\cap L_\gamma\ne\emptyset$, $m-\alpha=j'-\gamma$, and
+$\wsub w\alpha m=\wsub w\gamma{j'}$. As $j'\le m$, we have $\gamma\le\alpha$. If
+$\gamma=\alpha$, then $\ready(U_\alpha,L_\alpha)$, which is (a). If $\gamma<\alpha$, put
+$s=\gamma$ and $e=\alpha$; then $\wsuf we=\wsub ws{s+m-e}$ is a prefix of $\wsuf ws$, so
+$(s,e)$ is a comparison with $L_s\cap U_e\ne\emptyset$, which is (c).
+
+\emph{Every event gives a clash.} A label clash of $\phi$ is one of $\Psi_w$. If
+$v\in U_j\cap\VBot$, then $\Psi_w\der P_j\le v$, and the lower bound of $P_j$, with label
+$f$ or $\Top$, clashes with $v=\Bot$. If $v\in L_j\cap\VTop$, then $\Psi_w\der v\le Y_j$
+clashes with the constructor bound of $Y_j$. If $v\in U_j\cap L_j$, then
+\eqref{eq:bridge-spines} with $\alpha=\gamma=j$ gives $\Psi_w\der P_m\le Y_m$, and
+$P_m=\Top$ clashes with $Y_m\le f(T,T)$. If $v\in U_m\cap\Fup$, then $\Psi_w\der P_m\le v$
+and $P_m=\Top$ clashes with the constructor literal of $v$. Finally, let $(s,e)$ be a
+comparison with $L_s\cap U_e\ne\emptyset$, and put $j'=s+m-e$. Then
+$\wsub wem=\wsub ws{j'}$, so \eqref{eq:bridge-spines} with $\alpha=e$ and $\gamma=s$ gives
+$\Psi_w\der P_m\le Y_{j'}$, and $P_m=\Top$ clashes with the constructor bound of $Y_{j'}$.
+\end{proof}
+
+\subsection{Finite Trees, the Spine Criterion, and the Right Reader}
+
+\begin{lemma}[Spines add no cycle clash]\label{lem:spine-cycle}
+$\Psi_w$ has a cycle clash iff $\phi$ has one.
+\end{lemma}
+\begin{proof}
+A cycle clash of $\phi$ is one of $\Psi_w$. For the converse, give old variables rank $0$,
+the variables $P_j,Y_j$ rank $j$, and $B,T$ rank $m+1$. We claim: if $s$ is a source and
+$\Psi_w\der\tau(u)\le s$, then $u$ is a source of rank at least that of $s$, and of larger
+rank if $\tau\ne\eps$. For $\tau=\eps$ this is \cref{lem:separation}. For $\tau=\tau'i$,
+\eqref{eq:path-bounds} gives a lower constructor literal with root $z$ and children
+$z_0,z_1$ such that $\Psi_w\der\tau'(z)\le s$ and $\Psi_w\der u\le z_i$. By induction $z$ is a
+source of rank at least that of $s$, so the literal is a $P$-literal, its child $z_i$ is a
+source of larger rank, and $u=z_i$ by \cref{lem:separation}. Dually, if $t$ is a sink and
+$\Psi_w\der t\le\tau(v)$, then $v$ is a sink of rank at least that of $t$, and of larger rank
+if $\tau\ne\eps$.
+
+Now let $\eta\ne\eps$, $a$, $b$ be a cycle clash of $\Psi_w$. By the claim, $a$ is not a
+source and $b$ is not a sink. If $a$ were a sink, $\Psi_w\der a\le b$ would give $b=a$; if $b$
+were a source, it would give $a=b$. So $a$ and $b$ are old. It remains to show that path
+bounds between old variables are those of $\phi$: for old $u,v$, $\Psi_w\der\tau(u)\le v$
+implies $\phi\der\tau(u)\le v$, and dually for upper bounds. We induct on $\tau$; the case
+$\tau=\eps$ is \cref{lem:separation}. For $\tau=\tau'i$ take the literal with root $z$ and
+children $z_0,z_1$ as above. The child $z_i$ is not a source, since
+$\Psi_w\der u\le z_i$ would give $u=z_i$; so the literal is old, $z$ is old,
+$\phi\der\tau'(z)\le v$ by induction, and $\phi\der u\le z_i$ by \cref{lem:separation}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:spine}]
+If $w$ is left unsafe in $\Cls$, \cref{lem:spine} extends a solution of $\phi$ in $\Cls$ to
+a solution of $\Psi_w$ in $\Cls$, since the fresh variables receive finite trees; so
+$\Psi_w$ has no label clash by \cref{thm:sat}. Conversely, let $\Psi_w$ have no label clash.
+Its least-shape solution is regular, and its restriction to $V$ is a solution of $\phi$
+that satisfies \eqref{eq:left-unsafe} by \cref{lem:spine}. This settles $\Cls=\Trees$ and
+$\Cls=\TreesReg$. For $\Cls=\TreesFin$, the system $\phi$ has no cycle clash by
+\cref{thm:sat}; then $\Psi_w$ has none either by \cref{lem:spine-cycle}, so its
+least-shape solution is finite. That the cycle-clash test is invariant under the two chains
+is also the argument of \cite[Proposition~13]{NiehrenPriesnitz03}.
+\end{proof}
+
+\begin{lemma}[The right reader]\label{lem:right-reader}
+Let $(U_j,L_j,b_j)$ be the state at cut $j$ of $w$ of the automaton \eqref{eq:reader} of
+$(\phi,x,y)$. Then the left reader of $(\dual\phi,y,x)$ has the state $(L_j,U_j,b_j)$ at cut
+$j$, it rejects $w$ iff $\mathcal R_{\rside}$ does, and its admission relation holds at the
+cuts $(s,e)$ iff $\Adm_{\rside}$ does. In particular, the two readers have the same holes.
+\end{lemma}
+\begin{proof}
+The rules that define the closure are invariant under reversing all inequalities, so
+$\dual\phi\der u\le v$ iff $\phi\der v\le u$, and by induction on \eqref{eq:path-bounds},
+$\dual\phi\der u\le\eta(v)$ iff $\phi\der\eta(v)\le u$. Hence the upper bounds of $y$ at
+$\wpre wj$ in $\dual\phi$ form the set $L_j$, and the lower bounds of $x$ form $U_j$.
+Moreover, the sets $\VBot$ and $\VTop$ of $\dual\phi$ are $\VTop$ and $\VBot$ of $\phi$, and
+the set $\Fup$ of $\dual\phi$ is $\Fdn$ of $\phi$. So $\ready$ for $\dual\phi$ at
+$(L_j,U_j)$ is $\ready(U_j,L_j)$, the bits agree, the rejection test
+$L_j\cap\Fdn=\emptyset$ is that of $\Rej_{\rside}$, and the admission test for cuts $s<e$ is
+$U_s\cap L_e\ne\emptyset$, that of $\Adm_{\rside}$.
+\end{proof}

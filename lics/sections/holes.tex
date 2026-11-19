@@ -1,0 +1,358 @@
+\section{From Entailment to Holes}
+\label{sec:holes}
+
+This section turns unsafety into a property of words read by a finite automaton. Its
+ingredients are due to Niehren and Priesnitz \cite{NiehrenPriesnitz03}: satisfiability is a
+closure test (\cref{sec:closure}); for a fixed word, unsafety is satisfiability of a system
+extended by chains of fresh variables (\cref{sec:spines}), whose closure can be followed
+letter by letter (\cref{sec:bridge}). The result (\cref{sec:readers}) is their
+characterization of safe words, restated for a deterministic automaton with a relation on
+its states and proved directly; \cref{sec:rpp} isolates a property of these automata on
+which the bound for holes rests. Throughout, $\phi$ is a flat system over $V$, $k=\len V$,
+and $x,y\in V$.
+
+\subsection{Closure, Clashes, and Satisfiability}
+\label{sec:closure}
+
+The \emph{closure} of $\phi$ is the least reflexive and transitive relation
+$\phi\der u\le v$ on $V$ that is closed under \emph{decomposition}:
+\begin{equation}\label{eq:decomposition}
+ f(a_0,a_1)\le u\in\phi,\quad \phi\der u\le v,\quad v\le f(b_0,b_1)\in\phi
+ \quad\Longrightarrow\quad \phi\der a_0\le b_0\ \text{ and }\ \phi\der a_1\le b_1 .
+\end{equation}
+It has at most $k^2$ pairs, is computed by saturation, and is sound: $\phi\der u\le v$ implies
+$\sigma(u)\le\sigma(v)$ in every solution. We use the notation and the path bounds of
+\cite[Tables~1 and~5]{NiehrenPriesnitz03}. For a word
+$\eta$, the judgment $\phi\der u\le\eta(v)$ states that $v$ is an \emph{upper bound of $u$ at
+$\eta$}, and $\phi\der\eta(u)\le v$ that $u$ is a \emph{lower bound of $v$ at $\eta$}:
+\begin{equation}\label{eq:path-bounds}
+\begin{aligned}
+ \phi\der u\le\eps(v)&\iff\phi\der u\le v,\\
+ \phi\der u\le\eta i(v)&\iff\exists\,z\le f(z_0,z_1)\in\phi:\ \ \phi\der u\le\eta(z)
+   \ \text{ and }\ \phi\der z_i\le v,\\
+ \phi\der\eps(u)\le v&\iff\phi\der u\le v,\\
+ \phi\der\eta i(u)\le v&\iff\exists\,f(z_0,z_1)\le z\in\phi:\ \ \phi\der\eta(z)\le v
+   \ \text{ and }\ \phi\der u\le z_i .
+\end{aligned}
+\end{equation}
+In every solution $\sigma$, an upper bound $\phi\der u\le\eta(v)$ says that the subtree of
+$\sigma(u)$ at $\eta$, if it exists, lies below $\sigma(v)$, and a lower bound
+$\phi\der\eta(u)\le v$ that $\sigma(u)$ lies below the subtree of $\sigma(v)$ at $\eta$, if
+it exists (\cref{lem:path-rules}).
+
+A \emph{label clash} of $\phi$ consists of a literal that bounds a variable $u$ from below, a
+literal that bounds a variable $v$ from above, and $\phi\der u\le v$, such that the two root
+labels are incompatible: $u=\Top$ with $v=\Bot$, or $u=\Top$ with $v\le f(\cdot,\cdot)$, or
+$f(\cdot,\cdot)\le u$ with $v=\Bot$. A \emph{cycle clash} consists of a nonempty word $\eta$
+and variables $a,b$ with $\phi\der\eta(a)\le a$, $\phi\der a\le b$, and
+$\phi\der b\le\eta(b)$; it forces constructors along all powers of $\eta$. Both notions
+are those of \cite[Tables~4 and~6]{NiehrenPriesnitz03}.
+
+\begin{theorem}[Satisfiability {\cite[Theorem~3]{NiehrenPriesnitz03}}]\label{thm:sat}
+A flat system is satisfiable in $\Trees$ iff it is satisfiable in $\TreesReg$ iff it has no
+label clash. It is satisfiable in $\TreesFin$ iff it has neither a label clash nor a cycle
+clash. Moreover, every system $\phi$ without a label clash has a solution $\shape^\phi$ in
+regular trees, its \emph{least-shape solution}, which is finite when $\phi$ has no cycle
+clash.
+\end{theorem}
+
+Closure tests of this kind are classical \cite{KozenPalsbergSchwartzbach94}: for infinite
+trees the test goes back to Palsberg and O'Keefe \cite{PalsbergOKeefe95} and Pottier
+\cite{Pottier96}, and the test for finite trees and solutions of least shape to Palsberg,
+Wand, and O'Keefe \cite{PalsbergWandOKeefe97}. \Cref{app:closure} recalls the construction
+of $\shape^\phi$ and gives proofs in our notation.
+
+\subsection{Spines: Unsafety of a Fixed Word}
+\label{sec:spines}
+
+The condition $x\not\le y$ is not a subtype constraint, so non-entailment is not a
+satisfiability problem. For one fixed word $w$, however, the two conditions
+\eqref{eq:left-unsafe} can be imposed by constraints on fresh variables placed along $w$. This
+device is taken from the completeness proof of \cite[Section~9]{NiehrenPriesnitz03}: there,
+a chain of fresh variables forces a constructor, respectively a $\Bot$-leaf, along a word,
+and their Proposition~13 conjoins both chains to pass from infinite to finite trees. We use
+the dual pair of chains for left unsafety and call them \emph{spines}. What is new is the
+exact description of the closure of the extension by both chains (\cref{lem:bridge}).
+
+Let $m=\len w$, put $P_0=x$ and $Y_0=y$, and take fresh variables
+$P_1,\dots,P_m$, $Y_1,\dots,Y_m$, $B$, $T$. The \emph{spine extension} $\Psi_w$ consists of
+$\phi$ and the literals
+\begin{equation}\label{eq:spines}
+\begin{array}{llll}
+ f(P_{j+1},B)\le P_j, & Y_j\le f(Y_{j+1},T) & \text{if } w[j]=0 & (0\le j<m),\\
+ f(B,P_{j+1})\le P_j, & Y_j\le f(T,Y_{j+1}) & \text{if } w[j]=1 & (0\le j<m),\\
+ P_m=\Top, & Y_m\le f(T,T), & B=\Bot,\quad T=\Top. &
+\end{array}
+\end{equation}
+Read from the end, the $P$-spine places $x$ above the tree that has a $\Top$-leaf at $w$,
+constructors along $w$, and $\Bot$ elsewhere; a tree above that one has a $\Top$-leaf at $w$ or
+at a shorter prefix of $w$. The $Y$-spine places $y$ below the tree that has constructors
+along all of $w$ and $\Top$ elsewhere, which excludes a $\Top$-leaf of $y$ on $w$.
+
+\begin{lemma}[Spine extension]\label{lem:spine}
+A solution $\sigma$ of $\phi$ extends to a solution of $\Psi_w$ iff
+$\lab{\sigma(x)}(w)=\Top$ and $\lab{\sigma(y)}(w)\ne\Top$. The extension assigns finite trees
+to the fresh variables.
+\end{lemma}
+
+\begin{theorem}[Spine criterion]\label{thm:spine}
+Let $\phi$ be satisfiable in the tree class $\Cls$. A word $w$ is left unsafe for
+$(\phi,x,y)$ in $\Cls$ iff $\Psi_w$ has no label clash. In particular, the left unsafe
+words are the same in every tree class in which $\phi$ is satisfiable.
+\end{theorem}
+The converse direction (\cref{app:spines}) restricts the least-shape solution of $\Psi_w$
+to $V$; for finite trees, the spines create no cycle clash, as in
+\cite[Proposition~13]{NiehrenPriesnitz03}.
+
+\begin{example}\label{ex:spines}
+In \cref{ex:running} take $w=00$. From $f(P_1,B)\le x\le f(y,y)$, decomposition gives
+$\Psi_w\der P_1\le y$. Then $f(P_2,B)\le P_1$, $\Psi_w\der P_1\le y$, and
+$y\le f(Y_1,T)$ give $\Psi_w\der P_2\le Y_1$, which is a label clash, since $P_2=\Top$ and
+$Y_1\le f(Y_2,T)$. So $00$ is not left unsafe. For $w=01$ the second decomposition involves
+$f(B,P_2)\le P_1$ instead and yields only $B\le Y_1$ and $P_2\le T$; there is no clash, and
+$01$ is left unsafe, as we saw.
+\end{example}
+
+\subsection{Following the Closure Along the Word}
+\label{sec:bridge}
+
+The spine criterion is one finite test per word. To treat all words together, we describe the
+closure of $\Psi_w$ by data attached to the cuts of $w$. For each cut $j$ let
+\begin{equation}\label{eq:UL}
+ U_j=\{v\in V:\phi\der x\le\wpre wj(v)\},\qquad
+ L_j=\{v\in V:\phi\der\wpre wj(v)\le y\},
+\end{equation}
+the upper bounds of $x$ and the lower bounds of $y$ at $\wpre wj$. In \cref{ex:running} along
+$01$ these are $U_0=\{x\}$, $U_1=\{y\}$, $U_2=\emptyset$ and $L_0=\{y\}$,
+$L_1=L_2=\emptyset$.
+
+\begin{lemma}[Bridge formula]\label{lem:bridge}
+For all cuts $j,j'$ of $w$ and all $v\in V$:
+\begin{align}
+ \Psi_w\der P_j\le v&\iff v\in U_j,\qquad\qquad \Psi_w\der v\le Y_{j'}\iff v\in L_{j'},
+   \label{eq:bridge-old}\\
+ \Psi_w\der P_j\le Y_{j'}&\iff\exists\,\alpha\le j,\,\gamma\le j':\
+   U_\alpha\cap L_\gamma\ne\emptyset,\ j-\alpha=j'-\gamma,\
+   \wsub w\alpha j=\wsub w\gamma{j'} . \label{eq:bridge-spines}
+\end{align}
+Moreover, $\Psi_w\der u\le v$ iff $\phi\der u\le v$, for $u,v\in V$.
+\end{lemma}
+
+By \eqref{eq:bridge-spines}, the two spines are related exactly when a variable of $\phi$ lies
+above the $P$-spine at some cut $\alpha$ and below the $Y$-spine at some cut $\gamma$, and
+both spines have read the same letters since. The lemma refines
+\cite[Lemmas~17 and~18]{NiehrenPriesnitz03}, which treat one chain; its proof is in
+\cref{app:spines}.
+
+It remains to list the label clashes of $\Psi_w$. Let $\VBot$ and $\VTop$ be the sets of
+variables $z$ with a literal $z=\Bot$, respectively $z=\Top$, in $\phi$, and let $\Fup$ and
+$\Fdn$ be the sets of roots of upper, respectively lower, constructor literals of $\phi$.
+Three kinds of clashes are visible at a single cut $j$. If $U_j$ meets $\VBot$, then $x$ has a
+$\Bot$-leaf at $\wpre wj$ or before, hence no $\Top$-leaf on $w$. If $L_j$ meets $\VTop$,
+then $y$ has a $\Top$-leaf at $\wpre wj$ or before. If $U_j$ meets $L_j$, the subtree of $x$
+at $\wpre wj$ lies below that of $y$, so every later $\Top$-leaf of $x$ on $w$ is one of $y$.
+These tests correspond to the rules \emph{bot}, \emph{top}, and \emph{reflexivity} of
+\cite[Table~3]{NiehrenPriesnitz03}; we combine them:
+\begin{equation}\label{eq:ready}
+ \ready(U,L)\quad\Longleftrightarrow\quad
+ U\cap\VBot\ne\emptyset\ \ \lor\ \ L\cap\VTop\ne\emptyset\ \ \lor\ \ U\cap L\ne\emptyset .
+\end{equation}
+A fourth test applies at the last cut only: if $U_m$ meets $\Fup$, the subtree of $x$ at $w$
+lies below a constructor tree and is not $\Top$.
+
+The remaining clashes link two cuts. Suppose $v\in L_s\cap U_e$ for cuts $s<e$. In a
+solution, the subtree of $x$ at $\wpre we$ lies below $\sigma(v)$, which lies below the
+subtree of $y$ at $\wpre ws$. A $\Top$-leaf of $x$ at $\wpre we\,u$, with $u\pre\wsuf we$, is
+thus copied to a $\Top$-leaf of $y$ at $\wpre ws\,u$ or before. If $\wsuf we$ is a prefix
+of $\wsuf ws$, every such leaf lies on $w$; if not, the copy of a $\Top$-leaf of $x$ at $w$
+itself need not.
+
+\begin{definition}[Comparison]\label{def:comparison}
+A \emph{comparison} of a word $w$ is a pair of cuts $(s,e)$ with $s<e$ and
+$\wsuf we\pre\wsuf ws$. Equivalently, $e-s$ is a period of the suffix $\wsuf ws$, or
+$\wsuf we$ is a border of $\wsuf ws$.
+\end{definition}
+
+Every pair $(s,\len w)$ is a comparison; the other comparisons of $0100$ are $(0,3)$ and
+$(2,3)$. A comparison $(s,e)$ of $w$ is a comparison of every prefix of $w$ of length at
+least $e$, but extending a word can destroy it. By \cite[Lemma~1]{NiehrenPriesnitz03},
+$(s,e)$ is a comparison iff $\wsuf ws$ is a prefix of a power of $\wsub wse$, the form in
+which periodicity enters their cap automata.
+
+\begin{theorem}[Clash analysis]\label{thm:clashes}
+The spine extension $\Psi_w$ of a word $w$ of length $m$ has a label clash iff $\phi$ has a
+label clash or one of the following holds:
+\begin{enumerate}[label=(\alph*),nosep]
+\item $\ready(U_j,L_j)$ for some cut $j\le m$;
+\item $U_m\cap\Fup\ne\emptyset$;
+\item $L_s\cap U_e\ne\emptyset$ for some comparison $(s,e)$ of $w$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}[Proof idea]
+A clash between a spine literal and a literal of $\phi$ yields (a) or (b) by
+\eqref{eq:bridge-old}. A clash between two spine literals is $P_m=\Top$ against
+$Y_{j'}\le f(\cdot,\cdot)$ with $\Psi_w\der P_m\le Y_{j'}$. In \eqref{eq:bridge-spines} we
+then have $\gamma\le\alpha$, as $j'\le m$. For $\gamma=\alpha$ this is (a); for
+$\gamma<\alpha$, the equation $\wsub w\alpha m=\wsub w\gamma{j'}$ says that
+$(\gamma,\alpha)$ is a comparison, which is (c). The full proof is in \cref{app:spines}.
+\end{proof}
+
+\subsection{Readers and Holes}
+\label{sec:readers}
+
+The sets $U_{j+1},L_{j+1}$ depend only on $U_j,L_j$ and the letter $w[j]$, and tests (a) and (b)
+inspect one cut, so a finite automaton can run them. Test (c) relates two cuts by a condition
+on the letters between and after them. The following notion separates these two parts.
+
+\begin{definition}[Reader, hole]\label{def:reader}
+A \emph{reader} $\mathcal R=(Q,q_0,\delta,\Rej,\Adm)$ over a finite alphabet $\Gamma$ consists
+of a deterministic finite automaton with state set $Q$, initial state $q_0$, and transition
+function $\delta:Q\times\Gamma\to Q$, a set $\Rej\subseteq Q$ of \emph{rejected} states, and
+an \emph{admission relation} $\Adm\subseteq Q\times Q$. For a word $w$ let $q_j$ be the state
+at cut $j$, reached from $q_0$ on $\wpre wj$. The word $w$ is \emph{rejected} if
+$q_{\len w}\in\Rej$, and a comparison $(s,e)$ of $w$ is \emph{admitted} if $\Adm(q_s,q_e)$. A
+\emph{hole} of $\mathcal R$ is a rejected word none of whose comparisons is admitted.
+\end{definition}
+
+The \emph{hole problem} asks whether a given reader has a hole. It is the complement of the
+universality problem for the set of words that are not holes, and in this sense the reader
+counterpart of the universality problem for the cap automata of Niehren and Priesnitz
+\cite{NiehrenPriesnitz03}. For $(\phi,x,y)$ we define two readers over $\{0,1\}$ with the
+same automaton. Its states are the triples $(U,L,b)$ with
+$U,L\subseteq V$ and $b\in\{0,1\}$, so there are $N=2\cdot4^k$ states. With
+$\upc x=\{v:\phi\der x\le v\}$ and $\dnc y=\{v:\phi\der v\le y\}$,
+\begin{equation}\label{eq:reader}
+\begin{aligned}
+ q_0&=(\upc x,\ \dnc y,\ 0),\qquad
+ \delta\bigl((U,L,b),i\bigr)=\bigl(E_i(U),\ G_i(L),\ b\lor\ready(U,L)\bigr),\\
+ E_i(U)&=\{v:\exists\,z\le f(z_0,z_1)\in\phi \text{ with } z\in U \text{ and }
+        \phi\der z_i\le v\},\\
+ G_i(L)&=\{v:\exists\,f(z_0,z_1)\le z\in\phi \text{ with } z\in L \text{ and }
+        \phi\der v\le z_i\}.
+\end{aligned}
+\end{equation}
+By \eqref{eq:path-bounds} and induction on $j$, the state at cut $j$ of $w$ is
+$(U_j,L_j,b_j)$, where $b_j=1$ iff $\ready(U_h,L_h)$ for some $h<j$. The bit is needed
+because a ready cut rules out every longer word, even if the sets later become empty. The
+\emph{left reader} $\mathcal R_{\lside}$ and the \emph{right reader} $\mathcal R_{\rside}$ of
+$(\phi,x,y)$ have, for states $q=(U,L,b)$ and $q'=(U',L',b')$,
+\begin{equation}\label{eq:rej-adm}
+\begin{aligned}
+ q\in\Rej_{\lside}&\iff b=0\land\lnot\ready(U,L)\land U\cap\Fup=\emptyset,&
+ \Adm_{\lside}(q,q')&\iff L\cap U'\ne\emptyset,\\
+ q\in\Rej_{\rside}&\iff b=0\land\lnot\ready(U,L)\land L\cap\Fdn=\emptyset,&
+ \Adm_{\rside}(q,q')&\iff U\cap L'\ne\emptyset.
+\end{aligned}
+\end{equation}
+
+\begin{theorem}[Unsafe words are holes]\label{thm:holes}
+Let $\phi$ be satisfiable in the tree class $\Cls$. A word is left unsafe for $(\phi,x,y)$ in
+$\Cls$ iff it is a hole of $\mathcal R_{\lside}$, and right unsafe iff it is a hole of
+$\mathcal R_{\rside}$.
+\end{theorem}
+\begin{proof}
+By \cref{thm:spine}, $w$ is left unsafe iff $\Psi_w$ has no label clash. As $\phi$ has none,
+\cref{thm:clashes} makes this the negation of (a), (b), and (c). By the description of the
+run, (a) and (b) fail iff the state at cut $m$ lies in $\Rej_{\lside}$, and (c) fails iff no
+comparison is admitted by $\Adm_{\lside}$. For the right side we use \eqref{eq:duality}: the
+closure of $\dual\phi$ is the converse of that of $\phi$, so the left reader of
+$(\dual\phi,y,x)$ reaches $(L_j,U_j,b_j)$ at cut $j$, and its holes are those of
+$\mathcal R_{\rside}$ (\cref{lem:right-reader}).
+\end{proof}
+
+\input{figures/reader}
+
+\begin{example}[The readers of the running example]\label{ex:reader}
+For $\phi=\{x\le f(y,y)\}$ the closure is the identity, $\Fup=\{x\}$, and
+$\Fdn=\VBot=\VTop=\emptyset$. Three states are reachable (\cref{fig:reader}):
+$A=(\{x\},\{y\},0)$ at cut $0$, then $B=(\{y\},\emptyset,0)$ after any letter, since both
+children of $x$ lie below $y$, and $C=(\emptyset,\emptyset,0)$ from then on. In
+$\mathcal R_{\lside}$ the state $A$ is accepted, because $x\in\Fup$, and $B,C$ are rejected;
+the only admitted pair is $(A,B)$, through $y$: this is test (c) for $y\in L_0\cap U_1$, the
+clash found in \cref{ex:spines}. A nonempty word is therefore a hole iff $(0,1)$ is not a
+comparison, that is, iff its letters are not all equal. In $\mathcal R_{\rside}$ the state $A$ is
+already rejected, so $\eps$ is a hole; indeed $\sigma(y)=\Bot$, $\sigma(x)=f(\Bot,\Bot)$ is
+a solution.
+\end{example}
+
+\subparagraph*{Relation to cap automata.}
+The left and right automata of \cite[Table~3]{NiehrenPriesnitz03} have pairs of variables as
+states; their transitions follow upper bounds in the first component and lower bounds in the
+second. Our automaton is a factored subset construction on their underlying finite
+automaton, with closure-saturated coordinates: $U_j$ and $L_j$ collect the two components
+reachable on $\wpre wj$. The tests with $\Fup$ and $\Fdn$ are their final-state rules, and
+$\ready$ with the bit implements the three rules named above
+\cite[Section~6.2]{NiehrenPriesnitz03}. Determinization fails for cap automata \cite[Section~10]{NiehrenPriesnitz03}; $\Adm_{\lside}$ and $\Adm_{\rside}$ keep
+the P-edges as relations on the states at two cuts. A reader is thus not a cap automaton,
+and its correctness is \cref{thm:holes}, the reader form of
+\cite[Proposition~3]{NiehrenPriesnitz03}. A set of holes need not be regular: for
+$\phi=\{f(y,x)\le y\}$, the holes of $\mathcal R_{\rside}$ in $0^*10^*$ are the words
+$0^i10^j$ with $j>i$, because the only admitted pair of cuts is $(0,i+1)$, a comparison iff
+$j\le i$.
+
+\subsection{The Rejected-Path Property}
+\label{sec:rpp}
+
+For a rejected word $w$ of a reader, let $J(w)$ be its \emph{first rejected cut}, the least
+cut $j$ with $q_j\in\Rej$.
+
+\begin{definition}[Rejected-path property]\label{def:rpp}
+A reader has the \emph{rejected-path property} if it satisfies
+\begin{description}[nosep,font=\normalfont\itshape]
+\item[betweenness:] if two prefixes of a word are rejected, then so is every prefix between
+  them;
+\item[admission cone:] every admitted comparison $(s,e)$ of a rejected word $w$ has
+  $e\le J(w)$.
+\end{description}
+\end{definition}
+
+\begin{lemma}\label{lem:rpp}
+The readers $\mathcal R_{\lside}$ and $\mathcal R_{\rside}$ of $(\phi,x,y)$ have the
+rejected-path property, whether or not $\phi$ is satisfiable.
+\end{lemma}
+\begin{proof}
+Consider $\mathcal R_{\lside}$. If $(U,L,b)$ is rejected, then $U\cap\Fup=\emptyset$, so
+$E_i(U)=\emptyset$ for both letters, and $E_i(\emptyset)=\emptyset$. Hence $U_j=\emptyset$
+at every cut $j>J(w)$ of a rejected word $w$. An admitted comparison $(s,e)$ needs
+$U_e\ne\emptyset$, so $e\le J(w)$. For betweenness, suppose that a cut $j>J(w)$ is not
+rejected. Since $U_j\cap\Fup=\emptyset$, either $b_j=1$ or $\ready(U_j,L_j)$; in both cases
+the bit is set at all later cuts, and none of them is rejected. The argument for
+$\mathcal R_{\rside}$ is symmetric, with $L$, $G_i$, and $\Fdn$.
+\end{proof}
+
+Semantically, at a rejected cut no constructor bounds the subtree of $x$ from above, so from
+the next cut on no variable bounds it at all, whereas an admission needs such a bound at its
+later cut. Among the restrictions of constructed cap automata in
+\cite[Definition~3 and Proposition~14]{NiehrenPriesnitz03}, the admission cone corresponds
+to \emph{strictly cap} and betweenness to \emph{gap universal}; what is new is the use of
+these two conditions in \cref{sec:kinds}.
+
+\begin{lemma}[Rejected extension]\label{lem:extension}
+In a reader with the admission cone, let $v$ be a hole and $w$ a rejected word with
+$v\pre w$. Then $w$ is a hole.
+\end{lemma}
+\begin{proof}
+The prefix $v$ is rejected, so $J(w)=J(v)\le\len v$. An admitted comparison $(s,e)$ of $w$
+has $e\le J(w)\le\len v$, hence it is a comparison of $v$ with the same states, which
+contradicts that $v$ is a hole.
+\end{proof}
+
+The converse fails, and this is the source of the difficulty: a prefix of a hole need not be a
+hole, and more generally shortening a hole can create an admitted comparison.
+
+\begin{example}[Loop deletion creates a comparison]\label{ex:loop}
+Consider the reader over $\{0,1\}$ with states $q,a,b,c,r,h$, initial state $q$,
+$\Rej=\{r\}$, the single admitted pair $(q,b)$, and the transitions
+$q\xrightarrow{0}a$, $a\xrightarrow{0}a$, $a\xrightarrow{1}b$, $b\xrightarrow{0}c$,
+$c\xrightarrow{1}r$; all other transitions, also those from $r$, lead to the sink $h$. It
+has the rejected-path property, and no letter leads from $r$ to a rejected state. The runs
+\[
+ 00101:\ q\xrightarrow{0}a\xrightarrow{0}a\xrightarrow{1}b\xrightarrow{0}c\xrightarrow{1}r
+ \qquad\text{and}\qquad
+ 0101:\ q\xrightarrow{0}a\xrightarrow{1}b\xrightarrow{0}c\xrightarrow{1}r
+\]
+differ by the loop at $a$ and end in the same rejected state. In $00101$ the only pair of
+cuts with states $(q,b)$ is $(0,3)$, which is not a comparison, since $01\not\pre00101$; so
+$00101$ is a hole. In $0101$ the pair is $(0,2)$, a comparison, since $01\pre0101$; so $0101$
+is not a hole. Deleting a loop shifts the rest of the word, and that can create a comparison.
+\end{example}

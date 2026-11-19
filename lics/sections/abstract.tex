@@ -1,0 +1,23 @@
+Subtype entailment asks whether every solution of a finite system of subtype constraints
+satisfies a further inequality; it underlies the simplification of constraints in type
+inference with subtyping. In non-structural subtyping, a least type $\bot$ and a greatest
+type $\top$ relate trees of different shapes. Whether entailment is decidable in this setting
+has been open since it arose in work on constraint simplification in 1996; it is Problem~16
+of the TLCA List of Open Problems. We prove that non-structural subtype entailment is
+decidable, and coNEXPTIME-complete, for types built from $\bot$, $\top$, and one binary
+constructor that is covariant, that is, ordered componentwise like a product type, over
+arbitrary, regular, and finite trees.
+
+Niehren and Priesnitz reduced the problem to a universality problem for finite automata
+extended by a test for periodic repetition, which defeats pumping arguments. We restate
+their characterization for a deterministic automaton with a relation on pairs of its
+states, and show that a shortest counterexample word, called a hole, has length at most
+exponential in a polynomial of the number of variables. A hole either yields an eventually
+periodic infinite word, and then a short hole, or it extends to a dead end, a rejected
+prefix without rejected extensions. A word that ends at a dead end has a hierarchy of
+repeated blocks with linearly many levels, and a hole with few levels is shortened by
+shortening all blocks of a level together, on the trie of their reversals. For the
+matching lower bound we reduce tilability of a torus of exponential side to
+non-entailment; comparisons of suffixes authenticate an exponentially long table that is
+read in two orders. The results extend to one constructor of any arity at least two with covariant and
+contravariant arguments. The length bound and the reduction are mechanized in Lean~4.

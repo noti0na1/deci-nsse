@@ -1,0 +1,38 @@
+\section{Mechanization}
+\label{sec:mechanization}
+
+The length bound with the decision procedures, and the correctness and output size of the
+reduction of the lower bound, are mechanized in Lean~4 \cite{MouraUllrich21} with Mathlib
+\cite{Mathlib20}; the development
+(\url{https://github.com/noti0na1/deci-nsse}) treats one constructor of arbitrary arity and
+variance (\cref{app:general}), of which the binary covariant case is an instance.
+
+\subparagraph*{What is checked.}
+For flat constraint systems and a variable query, the development defines computable
+decision procedures for entailment over arbitrary, regular, and finite trees and proves them
+correct, without assumptions on the input. The proof covers the satisfiability tests, the
+reduction from unsafe words to holes in the general form of \cref{app:general}, the
+equivalences \eqref{eq:transfer}, and the three steps of the upper bound: \cref{thm:kinds},
+the depth bound at dead ends, and \cref{lem:trie,thm:search} with the count of actions. It
+concludes, uniformly in arity and variance, that an entailment fails iff the system is
+satisfiable in the tree class and one of its two readers has a hole of length at most
+$2^{512(k+1)^4}$. For the lower bound, the development constructs, for every arity at least
+two and every variance, a flat system from a domino system and an initial condition $w$,
+and proves that it is satisfiable in finite trees, that it entails its query in each tree
+class iff the torus of side $2^{\len w+1}$ has no tiling with initial condition $w$, and
+that its size is polynomially bounded.
+
+\subparagraph*{What is trusted, and what is proved on paper only.}
+The statement to be trusted consists of the definitions of trees, of the order
+\eqref{eq:order}, of flat systems, solutions, and entailment in each tree class, and of
+torus tilings; the development relates its representations of regular and finite trees to
+the definitions used here. The proofs depend only on the axioms \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}. Not mechanized are the statements about
+machine models and complexity classes: the cost of checking a guessed word, the running
+time of the reduction, of which only the output is bounded, and the hardness of the torus
+problem, which is cited. Proved in this paper only are the flattening of nested terms
+(\cref{prop:flattening}), the two-spine reduction of \cref{sec:holes} with its readers of
+$2\cdot4^k$ states, and the closed form $2^{14(k+1)^4}$; Lean's proof for entailment uses
+the signed system of \cref{app:general} and the closed form $2^{512(k+1)^4}$.
+\Cref{app:lean} maps the statements, the constants, and the terminology of this paper to
+the Lean declarations.
