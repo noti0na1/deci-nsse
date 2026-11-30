@@ -1,14 +1,17 @@
-\subsection{Richer Entailment Fragments}
+\section{Future Work and Conclusion}
 \label{sec:conclusion}
 
-The judgment studied here has one variable inequality as its conclusion;
-model-theoretically, it is the validity of a universal implication
-$\forall\vec x\,(\phi\Rightarrow x\le y)$. Natural extensions include
-existential entailment $\phi\models\exists\vec z.\,\psi$ and entailment of a
-disjunction of inequalities. These conclusions ask either for suitable
-values of $\vec z$ in each solution or for one of several inequalities to
-hold; neither is decided by testing the component inequalities
-independently. Undecidability of the full first-order theory
-\citep{SuAikenNiehrenPriesnitzTreinen02} does not settle these individual
-fragments. Determining which such fragments admit finite reader reductions
-remains an open direction.
+Non-structural subtype entailment for a single covariant binary constructor with $\Bot$ and
+$\Top$ is decidable and coNEXPTIME-complete over arbitrary, regular, and finite trees: the
+shortest holes of constraint readers are singly exponentially bounded, and holes can encode
+exponential-size tilings. Natural extensions include entailment with existentially
+quantified or disjunctive conclusions, larger fragments of the first-order theory of
+non-structural subtyping \cite{SuAikenNiehrenPriesnitzTreinen02}, and multi-constructor
+signatures, where labels no longer form a linear order. Within the present signature, open
+questions include tightening the $2^{O(k^4)}$ witness bound of \cref{thm:hole-decision};
+determining the complexity without a greatest type $\Top$ (as \cref{thm:hardness} relies on
+$z=\Top$); and deciding the hole problem for \emph{arbitrary} readers, the reader
+counterpart of universality for unrestricted cap automata
+\cite[Section~10]{NiehrenPriesnitz03}. Indeed, \cref{thm:search} holds for all readers,
+whereas \cref{thm:kinds} uses the rejected-path property and \cref{thm:depth} uses the
+structure of constraint readers.

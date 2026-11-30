@@ -1,142 +1,95 @@
 %% Packages -----------------------------------------------------------------
 \usepackage{mathtools}
-\usepackage{xspace}
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{array}
-\usepackage{placeins}
 \usepackage{enumitem}
-\usepackage{listings}
+\usepackage{xurl}
 \usepackage{tikz}
 \usetikzlibrary{automata,positioning,arrows.meta,decorations.pathreplacing,calc,fit,backgrounds}
-\usepackage[capitalise,nameinlink]{cleveref}
 
-%% Theorem-like environments --------------------------------------------
-%% Defined here, after cleveref, so that references name environments that
-%% share the theorem counter correctly (acmart skips environments that exist).
-\theoremstyle{acmplain}
-\newtheorem{theorem}{Theorem}[section]
-\newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{corollary}[theorem]{Corollary}
-\newtheorem{conjecture}[theorem]{Conjecture}
-\theoremstyle{acmdefinition}
-\newtheorem{example}[theorem]{Example}
-\newtheorem{definition}[theorem]{Definition}
-\newtheorem{remark}[theorem]{Remark}
-\theoremstyle{acmplain}
-%% acmart's amsthm setup hides the environment name from cleveref when the
-%% counter is shared; alias the counter inside each environment instead.
-\usepackage{etoolbox}
-\newcommand{\crefenv}[1]{\AtBeginEnvironment{#1}{\crefalias{theorem}{#1}}}
-\crefenv{proposition}\crefenv{lemma}\crefenv{corollary}\crefenv{conjecture}
-\crefenv{example}\crefenv{definition}\crefenv{remark}
-\crefname{figure}{Figure}{Figures}
-\crefname{remark}{Remark}{Remarks}
-\crefname{example}{Example}{Examples}
-\crefname{definition}{Definition}{Definitions}
-\crefname{lemma}{Lemma}{Lemmas}
-\crefname{theorem}{Theorem}{Theorems}
-\crefname{corollary}{Corollary}{Corollaries}
-\crefname{proposition}{Proposition}{Propositions}
-\crefname{appendix}{Appendix}{Appendices}
+%% Visible notes for the author (every gap, doubt, or unverified citation).
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
 
-%% Lean identifiers: typewriter, breakable at dots and underscores --------
-\DeclareUrlCommand\lean{\urlstyle{tt}}
-\makeatletter
-\g@addto@macro\UrlBreaks{\do\_\do\.}
-\makeatother
+%% Lean identifiers: typewriter, with URL-style line breaking after dots and underscores.
+\DeclareUrlCommand\lean{\urlstyle{tt}\def\UrlBreaks{\do\.\do\_}\def\UrlBigBreaks{}\def\UrlNoBreaks{}}
 
-%% Lean listings (pdflatex: map the Unicode characters used) ---------------
-\lstdefinelanguage{lean}{
-  morekeywords={def,theorem,structure,class,where,inductive,instance,abbrev,
-    import,namespace,end,open,variable,fun,match,with,if,then,else,let,by,Prop,Type},
-  sensitive=true,
-  morecomment=[l]{--},
-  morecomment=[s]{/-}{-/},
-  morestring=[b]",
-}
-\lstset{
-  language=lean,
-  basicstyle=\ttfamily\small,
-  keywordstyle=\bfseries,
-  commentstyle=\color{black!60},
-  columns=fullflexible,
-  keepspaces=true,
-  xleftmargin=1em,
-  aboveskip=4pt,
-  belowskip=4pt,
-  inputencoding=utf8,
-  extendedchars=true,
-  literate=
-    {ϕ}{{$\phi$}}1 {ρ}{{$\rho$}}1 {σ}{{$\sigma$}}1 {ℕ}{{$\mathbb{N}$}}1
-    {≤}{{$\le$}}1 {∀}{{$\forall$}}1 {∃}{{$\exists$}}1 {→}{{$\to$}}1
-    {↔}{{$\leftrightarrow$}}1 {¬}{{$\neg$}}1 {∧}{{$\wedge$}}1 {∨}{{$\vee$}}1
-    {∈}{{$\in$}}1 {∉}{{$\notin$}}1 {ᶜ}{{${}^{\mathsf{c}}$}}1 {⊥}{{$\bot$}}1
-    {⊤}{{$\top$}}1 {·}{{$\cdot$}}1 {×}{{$\times$}}1 {²}{{${}^2$}}1
-    {∘}{{$\circ$}}1 {⟨}{{$\langle$}}1 {⟩}{{$\rangle$}}1 {≠}{{$\ne$}}1
-    {π}{{$\pi$}}1 {μ}{{$\mu$}}1 {ν}{{$\nu$}}1 {κ}{{$\kappa$}}1 {Λ}{{$\Lambda$}}1
-    {ℓ}{{$\ell$}}1 {≥}{{$\ge$}}1 {⊆}{{$\subseteq$}}1 {∅}{{$\emptyset$}}1
-    {₁}{{${}_1$}}1 {₂}{{${}_2$}}1 {α}{{$\alpha$}}1 {β}{{$\beta$}}1,
-}
+%% Long formulas: allow slightly looser lines instead of overfull boxes.
+\setlength{\emergencystretch}{2em}
 
-%% Notation -----------------------------------------------------------------
-\newcommand{\NSSE}{NSSE\xspace}
-\def\Bot{\bot}
-\def\Top{\top}
-\newcommand{\Dir}{\mathbb{D}}                 % child alphabet Fin n
-\newcommand{\Sig}{\Sigma}
-\newcommand{\ftree}{f}
-\newcommand{\Vars}{\mathcal{V}}
+%% Signature, trees, and the order ---------------------------------------------
+\newcommand{\Bot}{\bot}
+\newcommand{\Top}{\top}
+\newcommand{\BFT}{\{\Bot,f,\Top\}}
+\newcommand{\dom}{\operatorname{dom}}
+\newcommand{\Trees}{\mathcal{T}}                % all trees
+\newcommand{\TreesReg}{\mathcal{T}_{\mathrm{reg}}}
+\newcommand{\TreesFin}{\mathcal{T}_{\mathrm{fin}}}
+\newcommand{\Cls}{\mathcal{D}}                  % a class of trees
+\newcommand{\lab}[1]{\widehat{#1}}              % label of a tree along a word
+\newcommand{\dual}[1]{#1^{\partial}}            % order dual of a tree, system, or assignment
+\newcommand{\emb}{\operatorname{emb}}           % embedding of a tree at a path
+\newcommand{\eps}{\varepsilon}
 \newcommand{\entails}{\models}
 \newcommand{\judg}[3]{#1 \models^{?} #2 \le #3}
-\newcommand{\supp}{\vdash}
-\newcommand{\pre}{\preceq}
-\newcommand{\pr}{\operatorname{pr}}
-\newcommand{\pedge}{\rightsquigarrow}
-\newcommand{\Lang}{\mathcal{L}}
-\newcommand{\Adm}{\mathsf{Adm}}               % admitted pairs of reader states
-\newcommand{\Rej}{\mathsf{Rej}}               % rejected states of a reader
-\newcommand{\eps}{\varepsilon}
+\newcommand{\Sat}{\operatorname{Sat}}
+\newcommand{\NSSE}{NSSE}
+
+%% Words ----------------------------------------------------------------------
+\newcommand{\len}[1]{\lvert #1\rvert}
 \newcommand{\wsub}[3]{#1[#2{:}#3]}             % factor w[i:j]
 \newcommand{\wpre}[2]{#1[{:}#2]}               % prefix w[:i]
 \newcommand{\wsuf}[2]{#1[#2{:}]}               % suffix w[i:]
-\newcommand{\len}[1]{\lvert #1\rvert}
-\newcommand{\Hole}{\mathsf{Hole}}
+\newcommand{\pre}{\preceq}                     % prefix order on words
+\newcommand{\pr}{\operatorname{pr}}            % prefix closure
+\newcommand{\alphof}{\operatorname{alph}}      % set of letters of a word
+
+%% Closure and path bounds (notation of Niehren and Priesnitz) -----------------
+\newcommand{\der}{\vdash}
+\newcommand{\Fup}{F^{\uparrow}}                % roots of upper constructor literals
+\newcommand{\Fdn}{F^{\downarrow}}              % roots of lower constructor literals
+\newcommand{\VBot}{V_{\Bot}}                   % roots of literals z = bot
+\newcommand{\VTop}{V_{\Top}}                   % roots of literals z = top
+\newcommand{\upc}{{\uparrow}}                  % upward closure under the closure relation
+\newcommand{\dnc}{{\downarrow}}                % downward closure
+\newcommand{\ready}{\mathsf{ready}}
+\newcommand{\shape}{\sigma_{\mathrm{sh}}}      % least-shape assignment
+
+%% Readers and holes ----------------------------------------------------------
+\newcommand{\Rej}{\mathsf{Rej}}
+\newcommand{\Adm}{\mathsf{Adm}}
+\newcommand{\Lang}{\mathcal{L}}
+\newcommand{\lside}{\mathsf{l}}
+\newcommand{\rside}{\mathsf{r}}
 \newcommand{\depth}{\operatorname{depth}}
 \newcommand{\Cores}{C}
-\newcommand{\Supp}{\mathcal S}
-\newcommand{\holeBound}{\mathsf{Len}}
-\newcommand{\ie}{i.e.,\xspace}
-\newcommand{\eg}{e.g.,\xspace}
-\newcommand{\cf}{cf.\xspace}
-\newcommand{\wrt}{w.r.t.\xspace}
+\newcommand{\Tfin}{T^{\mathrm{fin}}}           % final target of a lettered monitor
+\newcommand{\Lfin}{\Lambda^{\mathrm{fin}}}     % terminal admission of a lettered monitor
+\newcommand{\insize}[1]{\|#1\|}                % size of the explicit input
+\newcommand{\pedge}{\rightsquigarrow}          % P-edge of a cap automaton (appendix)
+\newcommand{\tr}{\mathit{tr}}                 % transition at a position of a shifted block
+\newcommand{\Torus}{\textup{\textsc{Torus}}}   % the torus tiling problem (appendix); write \Torus{}
+\newcommand{\Square}{\textup{\textsc{Square}}} % the square tiling problem (appendix); write \Square{}
+\newcommand{\Lenb}{\mathsf{Len}(k)}            % bound on shortest holes of the readers of (phi,x,y)
+\newcommand{\stc}{\mathsf{s}}                  % start color of a packet field (appendix)
 
-%% Long identifiers: allow slightly looser lines instead of overfull boxes.
-\setlength{\emergencystretch}{2em}
-
-%% Lettered monitors (bounded-depth search): final-target and final-admission relations.
-\newcommand{\Tfin}{T^{\mathrm{fin}}}
-\newcommand{\Lfin}{\Lambda^{\mathrm{fin}}}
-
-%% General signature, signed constraints, and label readers.
-\newcommand{\Trees}{\mathcal{T}}
-\newcommand{\flip}{\iota}
-\newcommand{\Sat}{\operatorname{Sat}}
+%% General arity and variance (appendix) -----------------------------------------
+\newcommand{\Dir}{\mathbb{D}}                  % child alphabet {0,...,n-1}
+\newcommand{\flip}{\iota}                      % variable flip
 \newcommand{\Up}{\mathsf{Up}}
 \newcommand{\Lo}{\mathsf{Lo}}
-\newcommand{\ready}{\mathsf{ready}}
 \newcommand{\childtest}{\mathsf{child}}
-\newcommand{\emb}{\operatorname{emb}}
 
-%% Complexity lower bounds: constructor positions, counters, arity embedding.
-\newcommand{\Pos}{\operatorname{Pos}}        % constructor positions of a tree
-\newcommand{\cxbin}[1]{\langle #1\rangle}    % binary expansion of a block number
-\newcommand{\cxlift}{\operatorname{lift}}    % embedding of binary trees into arity n
-\newcommand{\cxproj}{\operatorname{proj}}    % projection of n-ary trees to binary trees
-%% Bound constants of the compression (Section 8), named to avoid clashes
-%% with the cores C_j, the onset A and the rejected graph G.
-\newcommand{\TyBound}{\mathsf{Ty}}     % number of normal exchange types, formerly C(N,d)
-\newcommand{\AlBound}{\mathsf{Al}}     % allowance, formerly A(N,d)
-\newcommand{\DictBound}{\mathsf{Dict}} % dictionary bound, formerly G(N,d)
-\newcommand{\insize}[1]{\|#1\|}        % size of the explicit input
+%% Hyperlink targets of numbered statements -----------------------------------
+%% The class numbers theorems within sections, but the hyperref anchors use only
+%% the number inside the section, so links to later statements would jump to
+%% earlier ones. Include the section in the anchor.
+\makeatletter
+\@for\pf@env:={theorem,lemma,corollary,proposition,exercise,definition,conjecture,%
+  observation,example,note,remark,claim}\do{%
+  \@ifundefined{theH\pf@env}{}{%
+    \expandafter\def\csname theH\pf@env\endcsname{\theHsection.\arabic{theorem}}}}
+\makeatother
+
+%% Lists of references without a serial comma.
+\renewcommand{\creflastconjunction}{ and\nobreakspace}

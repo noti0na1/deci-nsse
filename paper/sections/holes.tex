@@ -1,283 +1,336 @@
-\section{Label Readers and Holes}
+\section{From Entailment to Holes}
 \label{sec:holes}
 
-The clash tests now become a finite reader: rejection rules out the
-single-cut events, while admission records the two-cut events. We show that
-the resulting readers have the rejected-path property, which is the only
-subtype-specific input to the word bounds.
+We now reduce entailment to a word problem over finite automata in three steps. Any failure
+of $x\le y$ manifests along an \emph{unsafe} word (\cref{sec:unsafe}); for a fixed word,
+unsafety reduces to satisfiability via fresh variable chains forcing the desired labels
+(\cref{sec:spines}); and tracking closure along the word (\cref{sec:bridge}) yields a DFA
+(\cref{sec:readers}). One component cannot be tracked by finite-state memory alone, giving
+rise to the \emph{hole problem} (\cref{sec:hole-problem}). Most ingredients adapt Niehren
+and Priesnitz \cite{NiehrenPriesnitz03}, as noted at each step. Throughout, $\phi$ is a flat
+system over $V$, $k=\len V$, and $x,y\in V$.
 
-\subsection{Words, Cuts, and Comparisons}
+\subsection{One Word Suffices: Unsafe Words}
+\label{sec:unsafe}
 
-We use the word and cut notation of \cref{sec:words}; put $m=|w|$. Recall
-from \cref{def:comparison} that a comparison of $w$ is a pair of cuts $s<e$
-with $\wsuf{w}{e}\pre\wsuf{w}{s}$; its period is $\varpi=e-s$, its root is
-$\wsub{w}{s}{e}$, and it is terminal when $e=m$. Comparisons are what the
-readers below test.
-
-Equivalently, $(s,e)$ is a comparison iff the suffix $\wsuf{w}{s}$ has period~$\varpi$, \ie
-$w[i] = w[i-\varpi]$ for all $e \le i < m$, iff $\wsuf{w}{s}$ is a prefix of a power of its
-root (\cref{lem:periodic}). Every pair $(s,m)$ is a terminal comparison. Over $\{0,1\}$, the
-nonterminal comparisons of $w = 0100$ are $(0,3)$, because $\wsuf{w}{3} = 0$ is a prefix of
-$w$, which has period~$3$, and $(2,3)$, because $0 \pre 00 = \wsuf{w}{2}$; the pair $(0,2)$ is
-not a comparison, because $00$ is not a prefix of $0100$. Comparisons are inherited by
-prefixes: if $(s,e)$ is a comparison of $w$ and $e \le h \le m$, then $(s,e)$ is a
-comparison of $\wpre{w}{h}$. Extending a word may destroy a comparison when a new letter breaks its
-period, and may create comparisons that end at the new cuts.
-
-
-\begin{definition}[Reader hole]\label{def:reader-hole}
-A \emph{reader} $(\mathcal{M},\Adm,\Rej)$ consists of a deterministic finite automaton
-$\mathcal{M} = (Q,q_0,\delta)$ over a finite alphabet $\Gamma$, with transition function
-$\delta : Q \times \Gamma \to Q$ extended to words by $\delta(q,\eps) = q$ and
-$\delta(q,wa) = \delta(\delta(q,w),a)$, together with a relation $\Adm \subseteq Q \times Q$,
-the \emph{admission relation}, and a set $\Rej \subseteq Q$ of \emph{rejected} states. A
-state is \emph{reachable} if it is $\delta(q_0,w)$ for some word $w$. For a word $w$, write
-$q_i = \delta(q_0,\wpre{w}{i})$ for the state at cut $i$. A word $w$ is a \emph{hole} of
-$(\mathcal{M},\Adm,\Rej)$ if $q_{\len{w}} \in \Rej$ and no comparison $(s,e)$ of $w$ satisfies
-$\Adm(q_s,q_e)$. States outside $\Rej$ are accepted.
-\end{definition}
-Rejection identifies a candidate counterexample word. An admitted comparison
-disqualifies that candidate. Thus a hole requires both a rejected final state and the
-absence of every admitted comparison.
-
-
-
-\subsection{The Label Reader}\label{sec:label-reader}
-For a set of signed variables define its one-letter updates
-
-\begin{equation}\label{eq:g37}
-\begin{aligned}
- E_i(U)&=\{v:\exists u\in U\quad\Up(i,u,v)\},\\
- G_i(L)&=\{v:\exists u\in L\quad\Lo(i,v,u)\}.
- \end{aligned}
+By \cref{lem:labels}, an inequality $\sigma(x)\le\sigma(y)$ fails along some word; since
+there are only three labels ($\Bot<f<\Top$), it can fail in just two ways. Following Niehren
+and Priesnitz \cite{NiehrenPriesnitz99}, \cite[Section~4]{NiehrenPriesnitz03}, whose l-safe
+and r-safe words are the complements, we call a word $w$ \emph{left unsafe} for $(\phi,x,y)$
+in $\Cls$ if some solution $\sigma$ of $\phi$ in $\Cls$ satisfies
+\begin{equation}\label{eq:left-unsafe}
+ \lab{\sigma(x)}(w)=\Top\quad\text{and}\quad\lab{\sigma(y)}(w)\ne\Top ,
 \end{equation}
+and \emph{right unsafe} if some solution satisfies $\lab{\sigma(y)}(w)=\Bot$ and
+$\lab{\sigma(x)}(w)\ne\Bot$. In \cref{ex:running}, the word $01$ is both left unsafe and
+right unsafe.
 
-For a flip-closed, sign-coherent system $\psi$ and positive query roots
-$x^+,y^+$, the \emph{label reader} has states $(U,L,b)$, where $U,L\subseteq V^{\pm}$
-and $b\in\{0,1\}$. Its initial state and transition are
-
-\begin{equation}\label{eq:g38}
-q_0=(D_\psi\mathord\uparrow x^+,D_\psi\mathord\downarrow y^+,0),
- \qquad
- \delta_i(U,L,b)=(E_iU,G_iL,b\lor\ready(U,L)).
-\end{equation}
-
-The bit $b$ is a \emph{latch}: once set, it stays set and records readiness
-at an earlier cut. It is needed because readiness at any earlier cut
-excludes every extension from being unsafe, even if readiness later disappears.
-Since $|V^\pm|=2k$, each of $U,L$ has $2^{2k}$ possible values;
-together with the two latch values this gives
-$2\cdot2^{2k}\cdot2^{2k}=2\cdot4^{2k}$ states.
-All transitions and tests are computable
-from the finite closure. Write $q_j$ for the state after $w[:j]$.
-The path rules (\cref{lem:path-rules}) and induction on $j$ prove the run invariant
-
-\begin{equation}\label{eq:g39}
-q_j=(U_j,L_j,b_j),\qquad
- b_j=1\iff\exists h<j\quad\ready(U_h,L_h).
-\end{equation}
-
-Designate as rejected the states
-
-\begin{equation}\label{eq:g40}
-\Rej=\{(U,L,b):b=0\land\neg\ready(U,L)
-                         \land\neg\childtest(U)\},
-\end{equation}
-
-and define the binary state relation
-
-\begin{equation}\label{eq:g41}
-\Adm((U,L,b),(U',L',b'))
- \iff L\cap U'\ne\varnothing\ \lor\ U\cap\flip U'\ne\varnothing.
-\end{equation}
-
-A word $w$ is a hole precisely when
-\begin{equation}\label{eq:g42}
-q_m\in \Rej\quad\land\quad
- \forall s<e\le m,\quad w[e:]\preceq w[s:]\Longrightarrow\neg \Adm(q_s,q_e).
-\end{equation}
-The set of holes of a reader need not be a regular language, even for a
-label reader, since the comparison test relates suffixes that start at
-different cuts; \cref{sec:general-holes} gives an example. The argument
-does not require regularity.
-
-There is one reader construction, with two instances: the \emph{left and
-right label readers}. The left label
-reader uses $\psi$ with the roots $(x^+,y^+)$; the right one uses the same
-system $\psi$ with the roots $(y^-,x^-)$, which are positive for the
-complementary sign map (\cref{sec:spine}). Closure, path updates, readiness,
-child, and admission are the same for both; only the initial state differs.
-By \cref{lem:fixed-witness}, a top prefix of $y^-$ is a bottom prefix of
-$y$, so the right label reader tests right unsafety.
-Write $(\mathcal M_\theta,\Adm_\theta,\Rej_\theta)$ for the instance on
-$\psi$ with the roots $(X_\theta,Y_\theta)$ defined in
-\cref{sec:fixed-witness}.
-
-\begin{example}[Reading the running query]\label{ex:running-reader}
-We run the left-side construction on the signed system of
-\cref{ex:running-signed} along $00$, for the failing query $x\le y$ and,
-for contrast, for the entailed query $y\le x$, which exchanges the roots.
-Neither half is the right label reader of $x\le y$, which would start
-from the roots $(y^-,x^-)$. The last three columns give the latch, readiness,
-and acceptance status at each cut, before the next letter is read.
-\begin{center}
-\small
-\begin{tabular}{@{}ccccccl@{}}
-\toprule
-Query & cut $j$ & $U_j$ & $L_j$ & $b_j$ & $\ready$ & status\\
-\midrule
-$x\le y$ & $0$ & $\{x^+\}$ & $\{y^+\}$ & $0$ & false & accepted (child)\\
- & $1$ & $\{a^-\}$ & $\varnothing$ & $0$ & false & rejected\\
- & $2$ & $\varnothing$ & $\varnothing$ & $0$ & false & rejected\\
-\midrule
-$y\le x$ & $0$ & $\{y^+\}$ & $\{x^+\}$ & $0$ & false & accepted (child)\\
- & $1$ & $\{a^-\}$ & $\{a^-\}$ & $0$ & true & accepted (ready)\\
- & $2$ & $\varnothing$ & $\varnothing$ & $1$ & false & accepted (latch)\\
-\bottomrule
-\end{tabular}
-\end{center}
-For $x\le y$, the word $0$ is a hole: its final state is rejected,
-and its only comparison $(0,1)$ is not admitted. The word $00$ is also
-a hole. The empty word is accepted by the child test; it is not a
-left-unsafe word. For the entailed reverse query, readiness at cut $1$
-sets the latch at cut $2$, so the empty upper and lower sets there do
-not cause rejection.
-
-Rejection alone does not certify a hole. In the cross event of
-\cref{ex:cross-event}, the run on $11$ has $b_j=0$ throughout and ends
-in $(\{b^+\},\varnothing,0)$, a rejected state. Nevertheless $(0,1)$
-is cross-admitted, so $11$ is not a hole.
-\end{example}
-
-\subsection{The Rejected-Path Property}\label{sec:interface}
-For a general reader $(\mathcal{M},\Adm,\Rej)$, write $q_j=\delta(q_0,w[:j])$. If $q_m\in\Rej$,
-let $J=J(w)$ be the least cut with $q_J\in\Rej$, and put $r(w)=|w|-J(w)$. The reader has the
-\emph{rejected-path property} if it satisfies \emph{betweenness} and
-the \emph{admission cone}:
-
-\begin{description}[style=nextline,leftmargin=1em,font=\normalfont\itshape]\item[Betweenness] if two prefixes of a word end in $\Rej$, every intermediate
-  prefix also ends in $\Rej$.
-\item[Admission cone] in a word ending in $\Rej$, every comparison
-  $(s,e)$ that satisfies $\Adm(q_s,q_e)$ has $e\le J$.
-
-\end{description}
-
-\begin{lemma}[Rejected paths of label readers]\label{lem:between}\label{lem:cone}
-The label reader, and hence both the left and the right label reader, satisfies the rejected-path
-property, without any satisfiability assumption.
-\end{lemma}
-
-\begin{proof} Rejection at a cut implies $\neg\childtest(U)$.
-Every reachable $U$ is upward closed under $D_\psi$: this holds at
-$q_0$ and is preserved by each $E_i$, using \eqref{eq:g22} and transitivity.
-If $E_iU\ne\varnothing$, \eqref{eq:g22} supplies an upper constructor with root
-$z$ reached from some $u\in U$. Upward closure puts $z\in U$,
-giving $\childtest(U)$, a contradiction. Thus $U$ becomes
-empty on the next letter and remains empty thereafter. Both disjuncts of \eqref{eq:g41} require a
-nonempty upper set at their second cut. Any admission therefore has
-$e\le J$, proving the admission cone.
-
-For betweenness, after a rejected cut every later upper set is empty. A later
-state can cease to be rejected only through readiness or an already set
-latch; a child can no longer occur. Once readiness occurs, it is present
-at that cut and sets the latch at the next one, making every subsequent
-state accepted. Consequently it cannot occur between two rejected cuts.
-This proves betweenness for either instance of the construction. \end{proof}
-
-The proof gives more than the admission cone: it excludes later
-admissions even for pairs that are not comparisons. The rejected-path property retains
-only what the tail proof needs; this stronger restriction may help sharpen
-subtype-specific bounds. Rejection need not be absorbing: a later ready
-state can become accepted permanently.
-
-\subsection{Unsafe Words and Holes}\label{sec:side-bridge}
-\begin{theorem}[Unsafe words are holes]\label{thm:holes}
-If $\Sat_c(\phi)$, then for either side $\theta$,
-
-\begin{equation}\label{eq:g44}
-w\text{ is }\theta\text{-unsafe}
- \quad\Longleftrightarrow\quad
- w\text{ is a hole of }(\mathcal{M}_\theta,\Adm_\theta,\Rej_\theta).
-\end{equation}\end{theorem}
-
-\begin{proof} By \cref{thm:four-spine}, unsafety is equivalent to absence
-of a label clash in the side's four-spine extension. Satisfiability excludes
-inherited clashes in $\psi$, so \cref{thm:clashes} identifies
-this with the simultaneous negation of \eqref{eq:g36}.
-The run and test formulas \eqref{eq:g39}--\eqref{eq:g41} identify those negations precisely
-with \eqref{eq:g42}, using the right label reader for the right side. Every implication is reversible. The argument uses
-no positive-arity assumption; the letter-free child test also handles the
-empty word over the empty alphabet. \end{proof}
-
-\subsection{Consequences for General Readers}
-For any reader satisfying the rejected-path property, the following consequences hold.
-
-\begin{corollary}[Hole criterion]\label{cor:normal}
-A rejected word $w$ is a hole iff it has no admitted comparison $(s,e)$ with $e \le J(w)$.
-\end{corollary}
-
-\begin{lemma}[Rejected extension]\label{lem:extension}
-If $v$ is a hole and $w$ is a rejected word with $v \pre w$, then $w$ is a hole.
-\end{lemma}
-
+\begin{proposition}[{\cite[Proposition~1]{NiehrenPriesnitz03}}]\label{prop:unsafe}
+In each tree class $\Cls$: \ $\phi\not\entails_{\Cls}x\le y$ iff some word is left unsafe or
+right unsafe for $(\phi,x,y)$ in $\Cls$.
+\end{proposition}
 \begin{proof}
-Since $v$ is rejected, $J(w) = J(v) \le \len{v}$. An admitted comparison $(s,e)$ of $w$ has
-$e \le J(w) \le \len{v}$ by the admission cone, so it is also a comparison of $v$, with the
-same cut states. This contradicts the assumption that $v$ is a hole.
+For labels $a,b\in\BFT$ we have $a\not\le b$ iff $a=\Top\ne b$ or $b=\Bot\ne a$. Apply this
+to $\lab{\sigma(x)}(w)$ and $\lab{\sigma(y)}(w)$ and invoke \cref{lem:labels}.
 \end{proof}
 
-\Cref{tab:reader-hypotheses} separates the subtype-specific rejected-path property
-from the general word arguments.
-\begin{table}[tbp]
-\caption{Hypotheses used by the word bounds.}
-\label{tab:reader-hypotheses}
-\centering
-\begin{tabular}{@{}p{.44\linewidth}p{.51\linewidth}@{}}
-\toprule
-Result & Hypotheses on the reader and word\\
-\midrule
-Rejected extension (\cref{lem:extension}) & Admission cone; a hole and a rejected extension\\
-Bounded tail (\cref{thm:brt}) & Admission cone and betweenness; some hole\\
-Return gap and depth (\cref{lem:return-gap,thm:depth}) & Any reader; a rejected word, nonempty for depth\\
-Bounded-depth compression (\cref{thm:search}) & Any reader; a nonempty hole of bounded depth\\
-\bottomrule
-\end{tabular}
-\end{table}
+The two notions of unsafety are order-dual. The \emph{dual} $\dual t$ of a tree $t$ swaps
+the leaf labels $\Bot$ and $\Top$; then $t\le u$ iff $\dual u\le\dual t$, and
+$\lab{\dual t}(w)=\Top$ iff $\lab t(w)=\Bot$. The \emph{dual system} $\dual\phi$ reverses
+every constructor literal of $\phi$ and exchanges $z=\Bot$ with $z=\Top$. An assignment
+$\sigma$ solves $\phi$ iff $\dual\sigma:z\mapsto\dual{\sigma(z)}$ solves $\dual\phi$, and
+duality preserves each tree class. Hence
+\begin{equation}\label{eq:duality}
+ w\text{ is right unsafe for }(\phi,x,y)\quad\Longleftrightarrow\quad
+ w\text{ is left unsafe for }(\dual\phi,y,x).
+\end{equation}
+We therefore develop the construction for left unsafe words and obtain the right side by
+duality.
 
-\begin{example}[Loop deletion can create an admission]\label{ex:loop-deletion}
-Consider the reader on $\{0,1\}$ with initial state $q$, rejected set
-$\Rej=\{r\}$, sole admitted pair $(q,b)$, and all transitions as follows:
-\begin{center}
-\begin{tabular}{@{}c|cccccc@{}}
-state & $q$ & $a$ & $b$ & $c$ & $r$ & $h$\\
-\hline
-$0$ & $a$ & $a$ & $c$ & $h$ & $r$ & $h$\\
-$1$ & $h$ & $b$ & $h$ & $r$ & $r$ & $h$
-\end{tabular}
-\end{center}
-Here $h$ is an accepted sink. State $q$ occurs only at cut $0$, so a
-comparison is admitted only if it starts at cut $0$ and ends at a cut in
-state $b$. Deleting the loop $a\xrightarrow{0}a$ between the equal-state
-cuts $1$ and $2$ of $00101$ gives $0101$; both runs end in the rejected
-state $r$:
-\[
-\begin{array}{r@{\quad}l}
- 00101: & q\xrightarrow{0}a\xrightarrow{0}a\xrightarrow{1}b
-          \xrightarrow{0}c\xrightarrow{1}r,\\[2pt]
- 0101: & q\xrightarrow{0}a\xrightarrow{1}b\xrightarrow{0}c\xrightarrow{1}r.
+\subsection{Spines: One Word Is a Satisfiability Question}
+\label{sec:spines}
+
+Because $x\not\le y$ is not a subtype constraint, non-entailment is not directly a
+satisfiability problem. For a fixed word $w$, however, the two conditions
+\eqref{eq:left-unsafe} can be expressed by constraints: one chain of fresh variables along
+$w$ forces a $\Top$-leaf of $x$ on $w$, while a second chain prevents $y$ from having a
+$\Top$-leaf on $w$. We call these two chains \emph{spines}.
+
+Let $m=\len w$, set $P_0=x$ and $Y_0=y$, and introduce fresh variables
+$P_1,\dots,P_m$, $Y_1,\dots,Y_m$, $B$, $T$. The \emph{spine extension} $\Psi_w$ consists of
+$\phi$ together with the literals
+\begin{equation}\label{eq:spines}
+\begin{array}{llll}
+ f(P_{j+1},B)\le P_j, & Y_j\le f(Y_{j+1},T) & \text{if } w[j]=0 & (0\le j<m),\\
+ f(B,P_{j+1})\le P_j, & Y_j\le f(T,Y_{j+1}) & \text{if } w[j]=1 & (0\le j<m),\\
+ P_m=\Top, & Y_m\le f(T,T), & B=\Bot,\quad T=\Top. &
 \end{array}
-\]
-In $00101$, state $b$ occurs only at cut $3$, so the only candidate is
-$(0,3)$. It is not a comparison: the suffix $01$ at cut $3$ is not a
-prefix of $00101$. Thus $00101$ is a hole. In $0101$, state $b$ occurs at
-cut $2$, and the candidate $(0,2)$ is a comparison, since the suffix $01$
-at cut $2$ is a prefix of $0101$. Its states are $(q,b)$, so it is
-admitted, and the shortened word is not a hole.
+\end{equation}
+The $P$-spine forces $x$ above the tree having a $\Top$-leaf at $w$, constructors at all
+proper prefixes of $w$, and $\Bot$-leaves elsewhere; any tree above it has a $\Top$-leaf on
+$w$. The $Y$-spine forces $y$ below the tree having constructors at all prefixes of $w$ and
+$\Top$-leaves elsewhere, which excludes any $\Top$-leaf of $y$ on $w$.
 
-This reader has the rejected-path property. State $r$ is absorbing,
-which proves betweenness. Any admission must start at $q$ and end at
-$b$; $q$ occurs only initially, and $b$ can occur only before the first
-visit to $r$. Hence every admitted comparison of a rejected word ends
-before $J$, proving the admission cone. This example motivates the
-simultaneous comparison summaries in \cref{sec:search}.
+\begin{lemma}[Spine extension]\label{lem:spine}
+A solution $\sigma$ of $\phi$ extends to a solution of $\Psi_w$ iff
+$\lab{\sigma(x)}(w)=\Top$ and $\lab{\sigma(y)}(w)\ne\Top$. The extension assigns finite trees
+to the fresh variables.
+\end{lemma}
+
+Thus $w$ is left unsafe iff $\Psi_w$ is satisfiable, which is decided by the closure test.
+
+\begin{theorem}[Spine criterion]\label{thm:spine}
+Let $\phi$ be satisfiable in the tree class $\Cls$. A word $w$ is left unsafe for
+$(\phi,x,y)$ in $\Cls$ iff $\Psi_w$ has no label clash. In particular, the set of left unsafe
+words is identical in every tree class in which $\phi$ is satisfiable.
+\end{theorem}
+The proof (\cref{app:spines}) restricts the least-shape solution of a clash-free $\Psi_w$
+to $V$; over finite trees, adding the spines creates no cycle clash. Such variable chains
+originate in \cite[Section~9, Proposition~13]{NiehrenPriesnitz03}; we use both spines
+simultaneously and give an exact characterization of the closure of $\Psi_w$
+(\cref{lem:bridge}).
+
+\begin{example}\label{ex:spines}
+In \cref{ex:running}, take $w=00$. From $f(P_1,B)\le x$ and $x\le f(y,y)$, decomposition
+yields $\Psi_w\der P_1\le y$. Then $f(P_2,B)\le P_1$, $\Psi_w\der P_1\le y$, and
+$y\le f(Y_1,T)$ yield $\Psi_w\der P_2\le Y_1$, a label clash since $P_2=\Top$ and
+$Y_1\le f(Y_2,T)$. Hence $00$ is not left unsafe. For $w=01$, the second decomposition uses
+$f(B,P_2)\le P_1$ instead, yielding only $B\le Y_1$ and $P_2\le T$; no clash arises, and
+$01$ is left unsafe.
 \end{example}
+
+\subsection{Following the Closure Along the Word}
+\label{sec:bridge}
+
+The spine criterion provides one finite test per word. To analyze all words uniformly, we
+express the closure of $\Psi_w$ via sets attached to the cuts of $w$. In \cref{ex:spines},
+the closure derived $P_1\le y$ because $y$ upper-bounds the subtree of $x$ at $0$. Such
+bounds belong to the closure calculus of \cite[Tables~1 and~5]{NiehrenPriesnitz03}. For a
+word $\eta$, we write $\phi\der u\le\eta(v)$ (read ``the subtree of $u$ at $\eta$ lies below
+$v$'') and $\phi\der\eta(u)\le v$ (read ``$u$ lies below the subtree of $v$ at $\eta$''),
+calling $v$ an \emph{upper bound of $u$ at $\eta$} and $u$ a \emph{lower bound of $v$ at
+$\eta$}. These \emph{path bounds} are defined inductively along $\eta$:
+\begin{equation}\label{eq:path-bounds}
+\begin{aligned}
+ \phi\der u\le\eps(v)&\iff\phi\der u\le v,\\
+ \phi\der u\le\eta i(v)&\iff\exists\,z\le f(z_0,z_1)\in\phi:\ \ \phi\der u\le\eta(z)
+   \ \text{ and }\ \phi\der z_i\le v,\\
+ \phi\der\eps(u)\le v&\iff\phi\der u\le v,\\
+ \phi\der\eta i(u)\le v&\iff\exists\,f(z_0,z_1)\le z\in\phi:\ \ \phi\der\eta(z)\le v
+   \ \text{ and }\ \phi\der u\le z_i .
+\end{aligned}
+\end{equation}
+This interpretation is sound in every solution in which the subtree at $\eta$ exists
+(\cref{lem:path-rules}). The closure of $\Psi_w$ is completely determined by two variable
+sets at each cut $j$ of $w$,
+\begin{equation}\label{eq:UL}
+ U_j=\{v\in V:\phi\der x\le\wpre wj(v)\},\qquad
+ L_j=\{v\in V:\phi\der\wpre wj(v)\le y\},
+\end{equation}
+collecting the upper bounds of $x$ and the lower bounds of $y$ at $\wpre wj$. In
+\cref{ex:running} along $01$, we obtain $U_0=\{x\}$, $U_1=\{y\}$, $U_2=\emptyset$, and
+$L_0=\{y\}$, $L_1=L_2=\emptyset$.
+
+\begin{lemma}[Closure of the spine extension]\label{lem:bridge}
+For all cuts $j,j'$ of $w$ and all $v\in V$:
+\begin{align}
+ \Psi_w\der P_j\le v&\iff v\in U_j,\qquad\qquad \Psi_w\der v\le Y_{j'}\iff v\in L_{j'},
+   \label{eq:bridge-old}\\
+ \Psi_w\der P_j\le Y_{j'}&\iff\exists\,\alpha\le j,\,\gamma\le j':\
+   U_\alpha\cap L_\gamma\ne\emptyset,\ j-\alpha=j'-\gamma,\
+   \wsub w\alpha j=\wsub w\gamma{j'} . \label{eq:bridge-spines}
+\end{align}
+Moreover, $\Psi_w\der u\le v$ iff $\phi\der u\le v$ for all $u,v\in V$.
+\end{lemma}
+
+By the \emph{bridge formula} \eqref{eq:bridge-spines}, the two spines become related iff
+some variable of $\phi$ lies above the $P$-spine at a cut $\alpha$ and below the $Y$-spine
+at a cut $\gamma$, and the two spines read the same factor thereafter. This lemma
+(\cref{app:spines}) refines \cite[Lemmas~17 and~18]{NiehrenPriesnitz03}, which analyze a
+single chain.
+
+We now classify the label clashes of $\Psi_w$. Three conditions are detectable at a single
+cut $j$. First, $U_j$ may intersect $\VBot$, the set of variables with a literal $z=\Bot$ in
+$\phi$; then $x$ has a $\Bot$-leaf at or above $\wpre wj$, precluding a $\Top$-leaf on $w$.
+Second, $L_j$ may intersect $\VTop$, the set of variables with $z=\Top$ in $\phi$; then $y$
+already has a $\Top$-leaf at or above $\wpre wj$. Third, $U_j$ and $L_j$ may intersect; then
+the subtree of $x$ at $\wpre wj$ lies below that of $y$, so any later $\Top$-leaf of $x$ on
+$w$ is forced into $y$. These correspond to the rules \emph{bot}, \emph{top}, and
+\emph{reflexivity} of \cite[Table~3]{NiehrenPriesnitz03}. Each already ensures that neither
+$w$ nor any extension of $w$ is left unsafe; we call a cut \emph{ready} if at least one
+holds:
+\begin{equation}\label{eq:ready}
+ \ready(U,L)\quad\Longleftrightarrow\quad
+ U\cap\VBot\ne\emptyset\ \ \lor\ \ L\cap\VTop\ne\emptyset\ \ \lor\ \ U\cap L\ne\emptyset .
+\end{equation}
+A fourth condition applies only at the final cut $m$. Let $\Fup$ and $\Fdn$ be the sets of
+roots of upper and lower constructor literals of $\phi$, respectively. If
+$U_m\cap\Fup\ne\emptyset$, then the subtree of $x$ at $w$ lies below a constructor tree and
+cannot be $\Top$.
+
+The remaining clashes relate two distinct cuts. Suppose $v\in L_s\cap U_e$ for cuts $s<e$.
+Then the subtree of $x$ at $\wpre we$ lies below $v$, which lies below the subtree of $y$ at
+$\wpre ws$. Any $\Top$-leaf of $x$ at $\wpre we\,u$ ($u\pre\wsuf we$) therefore forces a
+$\Top$-leaf of $y$ at or above $\wpre ws\,u$. If $\wsuf we\pre\wsuf ws$, every such leaf
+lies on $w$; otherwise, the $\Top$-leaf forced by $x$ at $w$ may lie off $w$.
+
+\begin{definition}[Comparison]\label{def:comparison}
+A \emph{comparison} of a word $w$ is a pair of cuts $(s,e)$ with $s<e$ and
+$\wsuf we\pre\wsuf ws$. Equivalently, $e-s$ is a period of the suffix $\wsuf ws$, or
+$\wsuf we$ is a border of $\wsuf ws$.
+\end{definition}
+
+Every terminal pair $(s,\len w)$ is a comparison; the nonterminal comparisons of $0100$ are
+$(0,3)$ and $(2,3)$. A comparison $(s,e)$ of $w$ remains a comparison of every prefix of $w$
+of length at least $e$, whereas extending $w$ can destroy it. Cap automata test periodicity
+in an equivalent form \cite[Lemma~1]{NiehrenPriesnitz03}.
+
+\begin{theorem}[Clash analysis]\label{thm:clashes}
+The spine extension $\Psi_w$ of a word $w$ of length $m$ has a label clash iff $\phi$ has a
+label clash or one of the following holds:
+\begin{enumerate}[label=(\alph*),nosep]
+\item $\ready(U_j,L_j)$ for some cut $j\le m$;
+\item $U_m\cap\Fup\ne\emptyset$;
+\item $L_s\cap U_e\ne\emptyset$ for some comparison $(s,e)$ of $w$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}[Proof idea (full proof in \cref{app:spines})]
+We classify clashes by the literals involved. A clash between a spine literal and a literal
+of $\phi$ gives (a) or (b) via \eqref{eq:bridge-old}. A clash between two spine literals
+must pit $P_m=\Top$ against $Y_{j'}\le f(\cdot,\cdot)$ with $\Psi_w\der P_m\le Y_{j'}$. By
+\eqref{eq:bridge-spines}, this arises from cuts $\gamma\le\alpha$ with
+$U_\alpha\cap L_\gamma\ne\emptyset$, yielding (a) if $\gamma=\alpha$ and (c) otherwise,
+since $(\gamma,\alpha)$ is then a comparison.
+\end{proof}
+
+\subsection{Readers and Holes}
+\label{sec:readers}
+
+The three tests of \cref{thm:clashes} fall into two categories. Tests (a) and (b) inspect
+one cut at a time, and by \eqref{eq:path-bounds} the sets $(U_{j+1},L_{j+1})$ are uniquely
+determined by $(U_j,L_j)$ and $w[j]$, so a DFA can track them while scanning $w$. Test (c)
+is fundamentally different: it relates two cuts forming a comparison, a property that
+depends on the remaining suffix of $w$ rather than on finite-state memory alone.
+
+We first define the underlying DFA. Its states are triples $(U,L,b)$ with
+$U,L\subseteq V$ and $b\in\{0,1\}$, giving $N=2\cdot4^k=2^{2k+1}$ states. The latch bit $b$
+is set once a ready cut has been passed, since a ready cut rules out all extensions of the
+current prefix even if $U$ and $L$ later become empty. Writing
+$\upc x=\{v:\phi\der x\le v\}$ and $\dnc y=\{v:\phi\der v\le y\}$, the initial state and
+transition function are
+\begin{equation}\label{eq:reader}
+\begin{aligned}
+ q_0&=(\upc x,\ \dnc y,\ 0),\qquad
+ \delta\bigl((U,L,b),i\bigr)=\bigl(E_i(U),\ G_i(L),\ b\lor\ready(U,L)\bigr),\\
+ E_i(U)&=\{v:\exists\,z\le f(z_0,z_1)\in\phi \text{ with } z\in U \text{ and }
+        \phi\der z_i\le v\},\\
+ G_i(L)&=\{v:\exists\,f(z_0,z_1)\le z\in\phi \text{ with } z\in L \text{ and }
+        \phi\der v\le z_i\}.
+\end{aligned}
+\end{equation}
+Thus $E_i(U)$ collects the variables above the $i$-th child in any upper constructor literal
+whose root lies in $U$, and $G_i$ is its mirror image, matching \eqref{eq:path-bounds}. By
+induction on $j$, the state at cut $j$ of $w$ is $(U_j,L_j,b_j)$, where $b_j=1$ iff
+$\ready(U_h,L_h)$ holds for some cut $h<j$.
+
+A state is \emph{rejected} if tests (a) and (b) do not rule out words ending in it: the
+latch is unset, the state is not ready, and $U$ contains no root of an upper constructor
+literal. Test (c) checks whether $L_s\cap U_e\ne\emptyset$, which depends solely on the
+states at cuts $s$ and $e$; we call a pair of states $(q,q')$ \emph{admitted} when the
+$L$-component of $q$ intersects the $U$-component of $q'$. For right unsafe words, duality
+swaps the roles of $U$ and $L$ (\cref{lem:right-reader}), so both sides share the same
+underlying DFA. For $q=(U,L,b)$ and $q'=(U',L',b')$, we define
+\begin{equation}\label{eq:rej-adm}
+\begin{aligned}
+ q\in\Rej_{\lside}&\iff b=0\land\lnot\ready(U,L)\land U\cap\Fup=\emptyset,&
+ \Adm_{\lside}(q,q')&\iff L\cap U'\ne\emptyset,\\
+ q\in\Rej_{\rside}&\iff b=0\land\lnot\ready(U,L)\land L\cap\Fdn=\emptyset,&
+ \Adm_{\rside}(q,q')&\iff U\cap L'\ne\emptyset.
+\end{aligned}
+\end{equation}
+Thus tests (a)--(c) all fail iff the run on $w$ ends in a rejected state and no comparison
+of $w$ carries an admitted pair. As with cap automata, which accept safe words, our names
+take the side of safety: a ready cut or admitted comparison certifies safety, whereas a
+rejected state indicates only that single-cut tests fail to do so. Crucially, this condition depends only on a DFA, a set of rejected states, and a binary
+relation on states, which is enough for most of the remaining proof.
+
+\begin{definition}[Reader, hole]\label{def:reader}
+A \emph{reader} $\mathcal R=(Q,q_0,\delta,\Rej,\Adm)$ over a finite alphabet $\Gamma$ consists
+of a DFA with state set $Q$, initial state $q_0$, and transition function
+$\delta:Q\times\Gamma\to Q$, together with a set $\Rej\subseteq Q$ of \emph{rejected} states
+and an \emph{admission relation} $\Adm\subseteq Q\times Q$. For a word $w$, let $q_j$ be the
+state reached at cut $j$ from $q_0$ on $\wpre wj$. The word $w$ is \emph{rejected} if
+$q_{\len w}\in\Rej$, and a comparison $(s,e)$ of $w$ is \emph{admitted} if $\Adm(q_s,q_e)$. A
+\emph{hole} of $\mathcal R$ is a rejected word none of whose comparisons is admitted.
+\end{definition}
+
+The \emph{left reader} $\mathcal R_{\lside}$ of $(\phi,x,y)$ is the DFA \eqref{eq:reader}
+with $\Rej_{\lside}$ and $\Adm_{\lside}$; the \emph{right reader} $\mathcal R_{\rside}$ uses
+the same DFA with $\Rej_{\rside}$ and $\Adm_{\rside}$.
+
+\begin{theorem}[Unsafe words are holes]\label{thm:holes}
+Let $\phi$ be satisfiable in the tree class $\Cls$. A word is left unsafe for $(\phi,x,y)$ in
+$\Cls$ iff it is a hole of $\mathcal R_{\lside}$, and right unsafe iff it is a hole of
+$\mathcal R_{\rside}$.
+\end{theorem}
+\begin{proof}
+Because $\phi$ has no label clash, \cref{thm:spine,thm:clashes} show that $w$ is left unsafe
+iff tests (a)--(c) all fail, which by our description of the run holds iff $w$ is a hole of
+$\mathcal R_{\lside}$. For the right side we invoke \eqref{eq:duality}: the closure of
+$\dual\phi$ is the converse of that of $\phi$, so the left reader of $(\dual\phi,y,x)$
+reaches $(L_j,U_j,b_j)$ at cut $j$ and has the same holes as $\mathcal R_{\rside}$
+(\cref{lem:right-reader}).
+\end{proof}
+
+\input{figures/reader}
+
+\begin{example}[The readers of the running example]\label{ex:reader}
+For $\phi=\{x\le f(y,y)\}$, the closure is the identity, $\Fup=\{x\}$, and
+$\Fdn=\VBot=\VTop=\emptyset$. Three states are reachable (\cref{fig:reader}):
+$A=(\{x\},\{y\},0)$ at cut $0$, $B=(\{y\},\emptyset,0)$ after any first letter (as both
+children of $x$ lie below $y$), and $C=(\emptyset,\emptyset,0)$ thereafter. In
+$\mathcal R_{\lside}$, state $A$ is non-rejected (since $x\in\Fup$) while $B,C$ are rejected;
+the unique admitted pair is $(A,B)$, via $y\in L_0\cap U_1$, corresponding to the clash in
+\cref{ex:spines}. Hence a nonempty word is a hole iff $(0,1)$ is not a comparison, i.e., iff
+it is not unary. In $\mathcal R_{\rside}$, state $A$ is already rejected, so $\eps$ is a
+hole (witnessed by $\sigma(y)=\Bot$, $\sigma(x)=f(\Bot,\Bot)$).
+\end{example}
+
+Readers serve as a deterministic counterpart of the cap automata of
+\cite{NiehrenPriesnitz03}: the DFA \eqref{eq:reader} is a componentwise subset construction
+on their underlying NFA \cite[Table~3]{NiehrenPriesnitz03}, and \cref{thm:holes} is the
+reader analogue of \cite[Proposition~3]{NiehrenPriesnitz03} (\cref{app:spines}).
+
+\subsection{The Hole Problem}
+\label{sec:hole-problem}
+
+The \emph{hole problem} asks whether a given reader possesses a hole. It is the complement
+of universality for non-holes, and thus the reader counterpart of cap-automaton universality
+\cite{NiehrenPriesnitz03}. By \cref{prop:unsafe,thm:holes}, a satisfiable system $\phi$
+fails to entail $x\le y$ iff $\mathcal R_{\lside}$ or $\mathcal R_{\rside}$ has a hole.
+Since checking whether a given word is a hole is straightforward, entailment becomes
+decidable once we bound the length of a shortest hole.
+
+For ordinary finite automata, such a bound is immediate: a shortest accepted word visits no
+state twice, as any loop in its run can be excised. For holes, loop deletion fails.
+
+\begin{example}[Loop deletion creates a comparison]\label{ex:loop}
+Consider the reader over $\{0,1\}$ with states $q,a,b,c,r,h$, initial state $q$,
+$\Rej=\{r\}$, the single admitted pair $(q,b)$, and transitions $q\xrightarrow{0}a$,
+$a\xrightarrow{0}a$, $a\xrightarrow{1}b$, $b\xrightarrow{0}c$, $c\xrightarrow{1}r$; all
+other transitions (including those from $r$) lead to the sink $h$. The runs
+\[
+ 00101:\ q\xrightarrow{0}a\xrightarrow{0}a\xrightarrow{1}b\xrightarrow{0}c\xrightarrow{1}r
+ \qquad\text{and}\qquad
+ 0101:\ q\xrightarrow{0}a\xrightarrow{1}b\xrightarrow{0}c\xrightarrow{1}r
+\]
+differ by the loop at $a$ and end in the same rejected state. In $00101$, the unique pair of
+cuts carrying $(q,b)$ is $(0,3)$, which is not a comparison ($01\not\pre00101$), so $00101$
+is a hole. In $0101$, that pair becomes $(0,2)$, which \emph{is} a comparison
+($01\pre0101$), so $0101$ is not a hole. Excising a loop shifts the remaining suffix and can
+create an admitted comparison.
+\end{example}
+
+Indeed, sets of holes need not be regular: for $\phi=\{f(y,x)\le y\}$, a word $0^i10^j$ is a
+hole of $\mathcal R_{\rside}$ iff $j>i$, since its unique admitted pair of cuts $(0,i+1)$
+forms a comparison iff $j\le i$.
