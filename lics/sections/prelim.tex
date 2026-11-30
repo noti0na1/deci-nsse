@@ -1,5 +1,6 @@
 \section{Preliminaries}
 \label{sec:prelim}
+\label{sec:closure}% the closure test is the last part of this section (run-in heading)
 
 \subparagraph*{Words.}
 A \emph{word} is a finite sequence of letters; $\eps$ is the empty word and $\len{w}$ the
@@ -32,17 +33,14 @@ Order the labels by $\Bot<f<\Top$. \emph{Non-structural subtyping}
  t\le u\quad\Longleftrightarrow\quad t(w)\le u(w)\ \text{ for all } w\in\dom(t)\cap\dom(u).
 \end{equation}
 It is a partial order with $\Bot\le t\le\Top$ for every tree $t$, and
-$f(t_0,t_1)\le f(u_0,u_1)$ iff $t_0\le u_0$ and $t_1\le u_1$. It is the greatest relation
-$R$ such that $t\mathrel Ru$ implies $t=\Bot$, or $u=\Top$, or $t=f(t_0,t_1)$ and
-$u=f(u_0,u_1)$ with $t_0\mathrel Ru_0$ and $t_1\mathrel Ru_1$; this is the coinductive
-reading needed for infinite trees \cite{BrandtHenglein98}. The order relates trees of
-different shapes, for instance $\Bot\le f(\Top,\Bot)$.
+$f(t_0,t_1)\le f(u_0,u_1)$ iff $t_0\le u_0$ and $t_1\le u_1$; it is the coinductive
+reading of these rules, as needed for infinite trees \cite{BrandtHenglein98}. The order
+relates trees of different shapes, for instance $\Bot\le f(\Top,\Bot)$.
 
 A failure of $t\le u$ can be read off along a single word. The \emph{label of $t$ along $w$},
-written $\lab t(w)$, is $t(u)$ for the longest prefix $u$ of $w$ in $\dom(t)$: follow $w$
-into $t$ and stop early at a leaf. Thus $\lab t(w)=\Top$ iff some prefix of $w$ is a
-$\Top$-leaf of $t$, which is the formula $\mathit{pref}^{\Top}_{w}$ of
-\cite{NiehrenPriesnitz03}.
+written $\lab t(w)$, is the label of $t$ at the longest prefix of $w$ in $\dom(t)$: follow
+$w$ into $t$ and stop early at a leaf. Thus $\lab t(w)=\Top$ iff some prefix of $w$ is a
+$\Top$-leaf of $t$ (the formula $\mathit{pref}^{\Top}_{w}$ of \cite{NiehrenPriesnitz03}).
 
 \begin{lemma}[Labels along words; cf.\ {\cite[Proposition~6]{NiehrenPriesnitz99}}]\label{lem:labels}
 For all trees $t,u$: \ $t\le u$ iff $\lab t(w)\le\lab u(w)$ for every word $w$.
@@ -64,14 +62,14 @@ a solution exists. For $x,y\in V$,
  \phi\entails_{\Cls}x\le y\quad\Longleftrightarrow\quad
  \sigma(x)\le\sigma(y)\ \text{ for every solution }\sigma\text{ of }\phi\text{ in }\Cls .
 \end{equation}
-We omit $\Cls$ for arbitrary trees and write $\mathrm{reg}$ and $\mathrm{fin}$ for the other
-two classes. An unsatisfiable system entails every query. \emph{Non-structural subtype
+We omit $\Cls$ for arbitrary trees and write $\mathrm{reg}$, $\mathrm{fin}$ for the other
+classes. An unsatisfiable system entails every query. \emph{Non-structural subtype
 entailment} (\NSSE) is the problem of deciding \eqref{eq:entailment}.
 
-The flat syntax loses no generality \cite[Sections~2.3--2.4]{NiehrenPriesnitz03}: a system
-of inequalities between arbitrary terms, with a query between two terms, is translated in
-polynomial time into a flat system with linearly many variables and a variable query with
-the same answer in each tree class (\cref{prop:flattening}).
+The flat syntax loses no generality \cite[Sections~2.3--2.4]{NiehrenPriesnitz03}: systems
+and queries with arbitrary terms are translated in polynomial time into flat systems with
+linearly many variables and a variable query, with the same answer in each tree class
+(\cref{prop:flattening}).
 
 \begin{example}[Running example]\label{ex:running}
 Let $\phi=\{x\le f(y,y)\}$ and consider the query $x\le y$; this simplifies
@@ -86,36 +84,33 @@ $\sigma(y)$ is $\Bot$.
 
 \input{figures/running-trees}
 
-\subparagraph*{Unsafe words.}
-By \cref{lem:labels}, an inequality $\sigma(x)\le\sigma(y)$ fails along some word, and with
-three labels it can fail in two ways only. Following the safety notions of Niehren and Priesnitz
-\cite{NiehrenPriesnitz99,NiehrenPriesnitz03}, call a word $w$ \emph{left unsafe} for
-$(\phi,x,y)$ in $\Cls$ if some solution $\sigma$ of $\phi$ in $\Cls$ satisfies
-\begin{equation}\label{eq:left-unsafe}
- \lab{\sigma(x)}(w)=\Top\quad\text{and}\quad\lab{\sigma(y)}(w)\ne\Top ,
+\subparagraph*{Satisfiability: closure and clashes.}
+Satisfiability is decided by a classical test. The \emph{closure} of $\phi$ is the least
+reflexive and transitive relation $\phi\der u\le v$ on $V$ that is closed under \emph{decomposition}:
+\begin{equation}\label{eq:decomposition}
+ f(a_0,a_1)\le u\in\phi,\quad \phi\der u\le v,\quad v\le f(b_0,b_1)\in\phi
+ \quad\Longrightarrow\quad \phi\der a_0\le b_0\ \text{ and }\ \phi\der a_1\le b_1 .
 \end{equation}
-and \emph{right unsafe} if some solution satisfies $\lab{\sigma(y)}(w)=\Bot$ and
-$\lab{\sigma(x)}(w)\ne\Bot$. These are exactly the words that are not \emph{l-safe},
-respectively not \emph{r-safe}, in \cite[Section~4]{NiehrenPriesnitz03}. In
-\cref{ex:running}, the word $01$ is left unsafe and right unsafe.
+It has at most $k^2$ pairs, is computed by saturation, and is sound: $\phi\der u\le v$ implies
+$\sigma(u)\le\sigma(v)$ in every solution. A \emph{label clash} of $\phi$ consists of a
+literal that bounds a variable $u$ from below, a literal that bounds a variable $v$ from
+above, and $\phi\der u\le v$, such that the two root labels are incompatible: $u=\Top$ with
+$v=\Bot$, or $u=\Top$ with $v\le f(\cdot,\cdot)$, or $f(\cdot,\cdot)\le u$ with $v=\Bot$.
+A \emph{cycle clash} consists of variables $a,b$ with $\phi\der a\le b$ and a nonempty word
+$\eta$ along which lower constructor literals lead from $a$ back to $a$ and upper ones from $b$
+back to $b$: $\phi\der\eta(a)\le a$ and $\phi\der b\le\eta(b)$ in the notation
+of \eqref{eq:path-bounds} below. It forces constructors along all powers of $\eta$. Both
+notions are those of \cite[Tables~4 and~6]{NiehrenPriesnitz03}.
 
-\begin{proposition}[{\cite[Proposition~1]{NiehrenPriesnitz03}}]\label{prop:unsafe}
-In each tree class $\Cls$: \ $\phi\not\entails_{\Cls}x\le y$ iff some word is left unsafe or
-right unsafe for $(\phi,x,y)$ in $\Cls$.
-\end{proposition}
-\begin{proof}
-For labels $a,b\in\BFT$ we have $a\not\le b$ iff $a=\Top\ne b$ or $b=\Bot\ne a$. Apply this
-to $\lab{\sigma(x)}(w)$ and $\lab{\sigma(y)}(w)$ and use \cref{lem:labels}.
-\end{proof}
+\begin{theorem}[Satisfiability {\cite[Theorem~3]{NiehrenPriesnitz03}}]\label{thm:sat}
+A flat system is satisfiable in $\Trees$ iff it is satisfiable in $\TreesReg$ iff it has no
+label clash. It is satisfiable in $\TreesFin$ iff it has neither a label clash nor a cycle
+clash. Moreover, every system $\phi$ without a label clash has a solution $\shape^\phi$ in
+regular trees, its \emph{least-shape solution}, which is finite when $\phi$ has no cycle
+clash.
+\end{theorem}
 
-The two kinds of unsafe words are mirror images. The \emph{dual} $\dual t$ of a tree $t$
-exchanges the labels $\Bot$ and $\Top$; then $t\le u$ iff $\dual u\le\dual t$, and
-$\lab{\dual t}(w)=\Top$ iff $\lab t(w)=\Bot$. The \emph{dual system} $\dual\phi$ reverses every
-constructor literal of $\phi$ and exchanges the two kinds of constant literals. An assignment
-$\sigma$ solves $\phi$ iff $\dual\sigma:z\mapsto\dual{\sigma(z)}$ solves $\dual\phi$, and
-duality preserves each tree class. Hence
-\begin{equation}\label{eq:duality}
- w\text{ is right unsafe for }(\phi,x,y)\quad\Longleftrightarrow\quad
- w\text{ is left unsafe for }(\dual\phi,y,x).
-\end{equation}
-We therefore develop the theory for left unsafe words and obtain the other side by duality.
+The least-shape solution has constructors only where every solution has them. Closure
+tests of this kind are classical \cite{KozenPalsbergSchwartzbach94}, for infinite trees
+\cite{PalsbergOKeefe95,Pottier96} and for finite trees and solutions of least shape
+\cite{PalsbergWandOKeefe97}; \cref{app:closure} gives proofs in our notation.

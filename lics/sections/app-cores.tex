@@ -1,11 +1,73 @@
 \section{Proofs for the Two Kinds of Holes and for the Hierarchy}
 \label{app:cores}
 
-This appendix proves \cref{lem:truncation,lem:alignment,lem:cores}.
+This appendix completes the proof of \cref{thm:kinds} and proves
+\cref{lem:alignment,lem:cores}.
 
-\begin{proof}[Proof of \cref{lem:truncation}]
+\subsection{Holes Whose Extension Never Stops}
+\label{app:kinds}
+
+We prove \cref{thm:kinds} in full. Let $\mathcal R=(Q,q_0,\delta,\Rej,\Adm)$ be a reader
+with $N$ states over a finite alphabet $\Gamma$ that has the rejected-path property, and
+let $w_0$ be a hole of $\mathcal R$ and $m_0=\len{w_0}$. Consider the paths that start at
+$q_{m_0}$ and visit rejected states only. If none of them is infinite, then each of them
+visits pairwise distinct states, so a maximal one is finite and ends at a dead end; the
+corresponding extension of $w_0$ is a hole by \cref{lem:extension}. Otherwise, an infinite
+path of rejected states from $q_{m_0}$ visits some state twice. Let $\tau$ spell the path up
+to the first visit of the first state that is repeated, and $\kappa$ the path from there to
+its second visit, so $1\le\nu=\len\kappa\le N$. All cuts of the infinite word
+$\Omega=w_0\,\tau\,\kappa^\omega$ from $m_0$ on are rejected, so every prefix of $\Omega$ of
+length at least $m_0$ is a rejected extension of $w_0$ and hence a hole. Call a pair of
+cuts $s<e$ of an infinite word an \emph{equal-suffix pair} if the suffixes from $s$ and
+from $e$ are equal. An equal-suffix pair $(s,e)$ of $\Omega$ is a comparison of every
+prefix of length at least $e$, with the same states. Hence:
+\begin{equation}\label{eq:no-infinite}
+ \Omega\text{ has no equal-suffix pair }(s,e)\text{ with }\Adm(q_s,q_e).
+\end{equation}
+
+For an infinite word $\Theta$ that is $\nu$-periodic from some cut on, its \emph{least
+preperiod} for the period $\nu$ is the least cut $A$ with $\Theta[h]=\Theta[h+\nu]$ for all
+$h\ge A$; the suffix of $\Theta$ from $A$ is its longest suffix of period $\nu$. If $A>0$,
+minimality gives $\Theta[A-1]\ne\Theta[A-1+\nu]$.
+
+\begin{lemma}[Least preperiod]\label{lem:onset}
+Every equal-suffix pair $(s,e)$ of $\Theta$ has $s\ge A$.
+\end{lemma}
+\begin{proof}
+Let $p=e-s$. Equality of the suffixes gives $\Theta[h]=\Theta[h+jp]$ for all $h\ge s$ and
+$j\ge0$. For $h\ge s$ choose $j$ with $h+jp\ge A$; then
+$\Theta[h+\nu]=\Theta[h+\nu+jp]=\Theta[h+jp]=\Theta[h]$. So $\Theta$ is $\nu$-periodic from
+$s$, and $s\ge A$ by minimality of $A$.
+\end{proof}
+
+\subparagraph*{Replacing the prefix.}
+Let $A$ be the least preperiod of $\Omega$. The part of $\Omega$ before $A$ can be long; we
+replace it by a short word that reaches the same state and keeps the one letter that does
+not fit the period. If $A=0$ let $u=\eps$. Otherwise let $u=v'\,\Omega[A-1]$, where
+$v'$ is a shortest word with $\delta(q_0,v')=q_{A-1}$; then $\len u\le N$ and
+$\delta(q_0,u)=q_A$. Let $\Omega'=u\,\wsuf\Omega A$, with states $q'_j$. Cut $\len u+h$ of
+$\Omega'$ carries the state and the suffix of cut $A+h$ of $\Omega$. The letter before cut
+$A$ is preserved, so the least preperiod of $\Omega'$ is exactly $\len u$. By
+\cref{lem:onset}, every equal-suffix pair of $\Omega'$ therefore starts at or after
+$\len u$, where it is a copy of an equal-suffix pair of $\Omega$ with the same states. With
+\eqref{eq:no-infinite}:
+\begin{equation}\label{eq:no-infinite-prime}
+ \Omega'\text{ has no equal-suffix pair }(s,e)\text{ with }\Adm(q'_s,q'_e).
+\end{equation}
+As in $\Omega$, all cuts of $\Omega'$ from some cut on are rejected. Let $J'$ be its first
+rejected cut; then every cut of $\Omega'$ from $J'$ on is rejected, by betweenness. To
+bound $J'$, consider for $h\ge0$ the state at cut $\len u+h$ together with the residue
+$h\bmod\nu$. This combination determines the combination for $h+1$, because $\Omega'$ has
+period $\nu$ from the cut $\len u$ on. The sequence of combinations is therefore
+eventually periodic, every combination that occurs does so for some $h<N\nu$, and
+$J'<\len u+N\nu$.
+
+\begin{lemma}[Periodic truncation]\label{lem:truncation}
+The prefix $w'$ of $\Omega'$ of length $n=\len u+J'+\nu$ is a hole.
+\end{lemma}
+\begin{proof}
 Since $n\ge J'$, the word $w'$ is rejected and $J(w')=J'$. Suppose $(s,e)$ is an admitted
-comparison of $w'$. By the admission cone, $e\le J'$, so $p=e-s\le J'$, and
+comparison of $w'$. By early admission, $e\le J'$, so $p=e-s\le J'$, and
 $\Omega'[h]=\Omega'[h-p]$ for $e\le h<n$. Put $h_0=\max(e,\len u+p)$. Then $h_0+\nu\le n$, so
 the equality holds at the $\nu$ consecutive positions $h_0,\dots,h_0+\nu-1$, and for these
 both $h$ and $h-p$ lie in the $\nu$-periodic part of $\Omega'$. In a $\nu$-periodic word,
@@ -14,6 +76,16 @@ $\Omega'[h]=\Omega'[h-\nu]=\Omega'[h-\nu-p]=\Omega'[h-p]$ for $h\ge h_0+\nu$, by
 Hence $\Omega'[h]=\Omega'[h-p]$ for all $h\ge e$, that is, $(s,e)$ is an equal-suffix pair of
 $\Omega'$ with $\Adm(q'_s,q'_e)$, contradicting \eqref{eq:no-infinite-prime}.
 \end{proof}
+
+\begin{proof}[Proof of \cref{thm:kinds}]
+A hole either extends to a hole that ends at a dead end, or \cref{lem:truncation} gives a
+hole of length $\len u+J'+\nu<N+(N+N^2)+N$.
+\end{proof}
+
+The essential choice is the \emph{least} preperiod: keeping the letter before it excludes
+equal-suffix pairs that start in the new prefix.
+
+\subsection{Proof of the Alignment Lemma}
 
 \begin{proof}[Proof of \cref{lem:alignment}]
 Let $e'$ be the first marker position at or after $e$; it exists because $u$ ends with

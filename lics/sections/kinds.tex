@@ -1,89 +1,110 @@
 \section{Two Kinds of Holes}
 \label{sec:kinds}
 
-From here on the proof is about words and readers. In this section
-$\mathcal R=(Q,q_0,\delta,\Rej,\Adm)$ is a reader with $N$ states over a finite alphabet
-$\Gamma$ that has the rejected-path property. Call a letter $i$ \emph{rejecting} at a state
-$q\in\Rej$ if $\delta(q,i)\in\Rej$. A \emph{dead end} is a rejected state at which no letter
-is rejecting; by betweenness, no proper extension of a word that ends at a dead end is
-rejected.
+Loop deletion fails for readers in general, so we first ask what the readers of
+$(\phi,x,y)$ have that an arbitrary reader lacks. It is a property of their rejected
+states. It does not let us shorten a hole, but we can extend one, and the extension
+either stops or leads to a short hole.
 
-\begin{theorem}[Two kinds of holes]\label{thm:kinds}
-If $\mathcal R$ has a hole, then it has a hole that ends at a dead end or a hole of length at
-most $N^2+3N$.
-\end{theorem}
+\subparagraph*{The rejected-path property.}
+\label{sec:rpp}
+Look again at the left reader of the running example (\cref{fig:reader}). The rejected cuts of a nonempty word are the cuts $1,2,3,\dots$, so they form an interval. And the only
+admitted pair, $(A,B)$, ends at $B$, so a comparison can be admitted only if it ends at
+cut~$1$, the first rejected cut. Both facts hold for all readers of $(\phi,x,y)$
+(\cref{lem:rpp}), and \cref{thm:kinds} needs nothing else. A cut $j$ is
+rejected if $q_j\in\Rej$; for a rejected word $w$, let $J(w)$ be its \emph{first rejected
+cut}.
 
-A hole can be extended by rejecting letters and remains a hole (\cref{lem:extension}).
-Either every such extension stops, and then it stops at a dead end, or one of them runs
-forever, and then it can be led into a cycle. The resulting infinite word is eventually
-periodic, like the lasso-shaped witnesses of nonemptiness for automata on infinite words
-\cite{Buchi62}, and a hole can be cut out of it after one period.
+\begin{definition}[Rejected-path property]\label{def:rpp}
+A reader has the \emph{rejected-path property} if it satisfies
+\begin{description}[nosep,font=\normalfont\itshape]
+\item[betweenness:] if two prefixes of a word are rejected, then so is every prefix between
+  them;
+\item[early admission:] every admitted comparison $(s,e)$ of a rejected word $w$ has
+  $e\le J(w)$.
+\end{description}
+\end{definition}
 
-Let $w_0$ be a hole and $m_0=\len{w_0}$. If no infinite path of rejecting letters starts at
-$q_{m_0}$, then every path of rejecting letters from $q_{m_0}$ visits pairwise distinct
-states, so a maximal one is finite and ends at a dead end; the corresponding extension of
-$w_0$ is a hole by \cref{lem:extension}. Otherwise, an infinite path of rejecting letters
-from $q_{m_0}$ visits some state twice. Let $\tau$ spell the path up to the first visit of the
-first state that is repeated, and $\kappa$ the path from there to its second visit, so
-$1\le\nu=\len\kappa\le N$. All cuts of the infinite word $\Omega=w_0\,\tau\,\kappa^\omega$ from
-$m_0$ on are rejected, so every prefix of $\Omega$ of length at least $m_0$ is a rejected
-extension of $w_0$ and hence a hole. Call a pair of cuts $s<e$ of an infinite word an
-\emph{equal-suffix pair} if the suffixes from $s$ and from $e$ are equal. An equal-suffix
-pair $(s,e)$ of $\Omega$ is a comparison of every prefix of length at least $e$, with the
-same states. Hence:
-\begin{equation}\label{eq:no-infinite}
- \Omega\text{ has no equal-suffix pair }(s,e)\text{ with }\Adm(q_s,q_e).
-\end{equation}
-
-For an infinite word $\Theta$ that is $\nu$-periodic from some cut on, its \emph{least
-preperiod} for the period $\nu$ is the least cut $A$ with $\Theta[h]=\Theta[h+\nu]$ for all
-$h\ge A$. If $A>0$, minimality gives $\Theta[A-1]\ne\Theta[A-1+\nu]$.
-
-\begin{lemma}[Least preperiod]\label{lem:onset}
-Every equal-suffix pair $(s,e)$ of $\Theta$ has $s\ge A$.
+\begin{lemma}\label{lem:rpp}
+The readers $\mathcal R_{\lside}$ and $\mathcal R_{\rside}$ of $(\phi,x,y)$ have the
+rejected-path property, whether or not $\phi$ is satisfiable.
 \end{lemma}
 \begin{proof}
-Let $p=e-s$. Equality of the suffixes gives $\Theta[h]=\Theta[h+jp]$ for all $h\ge s$ and
-$j\ge0$. For $h\ge s$ choose $j$ with $h+jp\ge A$; then
-$\Theta[h+\nu]=\Theta[h+\nu+jp]=\Theta[h+jp]=\Theta[h]$. So $\Theta$ is $\nu$-periodic from
-$s$, and $s\ge A$ by minimality of $A$.
+Both conditions rest on one fact about $\mathcal R_{\lside}$: after a rejected cut, the set
+$U$ is empty for good. At a rejected cut, no constructor bounds the subtree of $x$ from
+above, and from the next cut on, no variable bounds it at all: if $(U,L,b)$ is rejected,
+then $U\cap\Fup=\emptyset$, so $E_i(U)=\emptyset$ for both letters, and
+$E_i(\emptyset)=\emptyset$. Hence $U_j=\emptyset$ at every cut $j>J(w)$ of a rejected word
+$w$. An admitted comparison $(s,e)$ needs a variable in $U_e$, so $e\le J(w)$. For
+betweenness, suppose that a cut $j>J(w)$ is not rejected. Since $U_j\cap\Fup=\emptyset$,
+either $b_j=1$ or $\ready(U_j,L_j)$; in both cases the bit is set at all later cuts, and
+none of them is rejected. The argument for $\mathcal R_{\rside}$ is symmetric, with $L$,
+$G_i$, and $\Fdn$.
 \end{proof}
 
-\subparagraph*{Replacing the prefix.}
-Let $A$ be the least preperiod of $\Omega$. The part of $\Omega$ before $A$ can be long; we
-replace it by a short word that reaches the same state and keeps the one letter that does
-not fit the period. If $A=0$ let $u=\eps$. Otherwise let $u=v'\,\Omega[A-1]$, where
-$v'$ is a shortest word with $\delta(q_0,v')=q_{A-1}$; then $\len u\le N$ and
-$\delta(q_0,u)=q_A$. Let $\Omega'=u\,\wsuf\Omega A$, with states $q'_j$. Cut $\len u+h$ of
-$\Omega'$ carries the state and the suffix of cut $A+h$ of $\Omega$. The letter before cut
-$A$ is preserved, so the least preperiod of $\Omega'$ is exactly $\len u$. By
-\cref{lem:onset}, every equal-suffix pair of $\Omega'$ therefore starts at or after
-$\len u$, where it is a copy of an equal-suffix pair of $\Omega$ with the same states. With
-\eqref{eq:no-infinite}:
-\begin{equation}\label{eq:no-infinite-prime}
- \Omega'\text{ has no equal-suffix pair }(s,e)\text{ with }\Adm(q'_s,q'_e).
-\end{equation}
-As in $\Omega$, all cuts of $\Omega'$ from some cut on are rejected. Let $J'$ be its first
-rejected cut; by
-betweenness, every cut of $\Omega'$ from $J'$ on is rejected. From cut $\len u$ on, the
-state at cut $\len u+h$ together with $h\bmod\nu$ determines the next such pair. The
-sequence of these pairs is therefore eventually periodic, every pair that occurs does so
-for some $h<N\nu$, and $J'<\len u+N\nu$.
+Both conditions are among the restrictions of the cap automata constructed in
+\cite[Definition~3 and Proposition~14]{NiehrenPriesnitz03}; new is their use in
+\cref{thm:kinds}.
 
-\begin{lemma}[Periodic truncation]\label{lem:truncation}
-The prefix $w'$ of $\Omega'$ of length $n=\len u+J'+\nu$ is a hole.
+\subparagraph*{Extending a hole.}
+A hole stays a hole when it is extended to a longer rejected word.
+
+\begin{lemma}[Rejected extension]\label{lem:extension}
+In a reader with early admission, let $v$ be a hole and $w$ a rejected word with
+$v\pre w$. Then $w$ is a hole.
 \end{lemma}
-The proof (\cref{app:cores}) uses the admission cone: an admitted comparison $(s,e)$ of
-$w'$ has $e\le J'$, so its period $e-s$ holds on $\nu$ consecutive positions of the periodic
-part of $w'$ and hence on all of $\Omega'$ after $e$, against \eqref{eq:no-infinite-prime}.
-
-\begin{proof}[Proof of \cref{thm:kinds}]
-A hole either extends to a hole that ends at a dead end, or \cref{lem:truncation} gives a
-hole of length $\len u+J'+\nu<N+(N+N^2)+N$.
+\begin{proof}
+Extending a word creates no comparison between its old cuts, and no admitted comparison
+ends at a new cut. Indeed, $v$ is rejected, so $J(w)=J(v)\le\len v$, and an admitted
+comparison $(s,e)$ of $w$ has $e\le J(w)$. So it would be an admitted comparison of $v$.
 \end{proof}
 
-The essential choice is the \emph{least} preperiod: keeping the letter before it excludes
-equal-suffix pairs that start in the new prefix. Both lemmas are instances of classical
-reasoning about words with two periods \cite{FineWilf65,Lothaire02}. The theorem says
-nothing about the holes that end at dead ends; the next two sections bound them for the
-readers of $(\phi,x,y)$.
+How far can a hole be extended? In \cref{ex:reader} there is no
+limit, since every extension of $01$ ends in the rejected state $C$. The reader of
+\cref{ex:loop} also has the rejected-path property, but its hole $00101$ cannot be
+extended at all, because every letter leads from $r$ to the sink, which is not rejected.
+We call a rejected state a \emph{dead end} if every letter leads
+from it to a state that is not rejected. A word that ends at a dead end has no rejected
+proper extension: its extensions by one letter are not rejected, and a longer one cannot
+be rejected either, because the rejected prefixes of a word form an interval (betweenness).
+
+\begin{theorem}[Two kinds of holes]\label{thm:kinds}
+Let $\mathcal R$ be a reader with $N$ states that has the rejected-path property. If
+$\mathcal R$ has a hole, then it has a hole that ends at a dead end or a hole of length at
+most $N^2+3N$.
+\end{theorem}
+\begin{proof}[Proof idea (full proof in \cref{app:kinds})]
+Let $w_0$ be a hole. We extend it letter by letter through rejected states; every word on
+the way is a hole (\cref{lem:extension}). If no extension goes on forever, none visits a
+state twice, and one that cannot be continued ends at a dead end.
+
+Otherwise some extension runs into a cycle of rejected states, of length $\nu\le N$.
+Following the cycle forever spells an infinite word $\Omega$, as for the lasso-shaped
+witnesses of automata on infinite words \cite{Buchi62}. Every prefix of $\Omega$ that
+extends $w_0$ is a hole. So no two cuts of $\Omega$ with equal suffixes have an admitted
+pair of states: they would form an admitted comparison of every long prefix. These holes may all be long, and we obtain a short hole in two moves.
+
+First, we shorten the beginning. We replace the part of $\Omega$ before its longest suffix
+of period $\nu$ by a word $u$ of at most $N$ letters that leads to the same state and ends
+with the same letter. This letter breaks the period, so two
+cuts with equal suffixes both lie in the periodic part (\cref{lem:onset}), which has not
+changed. The new word $\Omega'$ thus still has no two cuts with equal suffixes and an
+admitted pair of states.
+
+Second, we cut $\Omega'$ off. Let $J'$ be its first rejected cut; all later cuts are
+rejected too. Let $w'$ be the prefix of $\Omega'$ of length $\len u+J'+\nu$. Suppose that
+it has an admitted comparison $(s,e)$, and let $p=e-s$. Early
+admission gives $e\le J'$, hence $p\le J'$. The comparison says that $w'$ repeats itself
+after a shift by $p$, from the cut $e$ to its end. By the choice of its length, the last
+$\nu$ positions of $w'$ and their shifts by $p$ lie in the periodic part of $\Omega'$. A
+shift that works at $\nu$ consecutive positions of a word of period $\nu$ works at all
+later positions. So $s$ and $e$ have equal suffixes in $\Omega'$, which is excluded
+(\cref{lem:truncation}). Hence $w'$ is a hole. A state and a position in the period determine what follows, so $J'<\len u+N\nu$, and $w'$ has fewer than $N+(N+N^2)+N$
+letters. Both moves are standard for words with two periods
+\cite{FineWilf65,Lothaire02}.
+\end{proof}
+
+\Cref{thm:kinds} does not shorten a given hole, and the holes that end at a dead end
+remain, such as $00101$ in \cref{ex:loop}. \Cref{sec:depth} bounds their depth for the
+readers of $(\phi,x,y)$, and \cref{sec:length} turns this into a bound on the length, for
+every reader.

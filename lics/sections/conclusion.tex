@@ -2,17 +2,17 @@
 \label{sec:conclusion}
 
 Non-structural subtype entailment for one binary covariant constructor with $\Bot$ and
-$\Top$ is decidable and coNEXPTIME-complete over arbitrary, regular, and finite trees: the
-shortest holes of the readers that arise from subtype constraints are exponentially
-bounded, and holes can encode tilings of exponential size. Natural extensions of the judgment studied here are entailment with
-existentially quantified or disjunctive conclusions, larger fragments of the first-order
+$\Top$ is decidable and coNEXPTIME-complete in all three tree classes: the shortest holes
+of the readers of subtype constraints are exponentially bounded, and holes can encode
+tilings of exponential size. Natural extensions are
+entailment with existentially quantified or disjunctive conclusions, larger fragments of the first-order
 theory of non-structural subtyping \cite{SuAikenNiehrenPriesnitzTreinen02}, and signatures
-with several constructors, where labels no longer form a chain. Further directions concern
-the present problem. One is the exact exponent of the length of shortest holes, below the
-bound $2^{O(k^4)}$ of \cref{thm:hole-decision}. Another is the complexity for signatures
-without a greatest type, since the reduction of \cref{thm:hardness} relies on the literal
-$z=\Top$. A third is the hole problem for arbitrary readers, the reader counterpart of the
-universality problem for unrestricted cap automata left open in
+with several constructors, where labels no longer form a chain. Further directions for the
+present problem are the exact exponent of the length of shortest holes, below the bound
+$2^{O(k^4)}$ of \cref{thm:hole-decision}; the complexity for signatures without a greatest
+type, since the reduction of \cref{thm:hardness} relies on the literal $z=\Top$; and the
+hole problem for arbitrary readers, the reader counterpart of the
+universality problem for cap automata left open in
 \cite[Section~10]{NiehrenPriesnitz03}: \cref{thm:search} bounds holes by their depth for
 every reader, whereas \cref{thm:kinds} needs the rejected-path property and
 \cref{thm:depth} the readers of constraints.

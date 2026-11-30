@@ -204,3 +204,17 @@ $(L_j,U_j)$ is $\ready(U_j,L_j)$, the bits agree, the rejection test
 $L_j\cap\Fdn=\emptyset$ is that of $\Rej_{\rside}$, and the admission test for cuts $s<e$ is
 $U_s\cap L_e\ne\emptyset$, that of $\Adm_{\rside}$.
 \end{proof}
+
+\subparagraph*{Relation to cap automata.}
+We compare the readers of \cref{sec:readers} with the automata of Niehren and Priesnitz in
+detail. The left and right automata of \cite[Table~3]{NiehrenPriesnitz03} have pairs of
+variables as states; their transitions follow upper bounds in the first component and
+lower bounds in the second. Our automaton is a factored subset construction on their
+underlying finite automaton, with closure-saturated coordinates: $U_j$ and $L_j$ collect
+the two components reachable on $\wpre wj$. The tests with $\Fup$ and $\Fdn$ are their
+final-state rules, and $\ready$ with the bit implements the rules \emph{bot}, \emph{top},
+and \emph{reflexivity} \cite[Section~6.2]{NiehrenPriesnitz03}. Determinization fails for
+cap automata \cite[Section~10]{NiehrenPriesnitz03}; $\Adm_{\lside}$ and $\Adm_{\rside}$ keep
+the P-edges as relations on the states at two cuts. A reader is thus not a cap automaton,
+and its correctness is \cref{thm:holes}, the reader form of
+\cite[Proposition~3]{NiehrenPriesnitz03}.

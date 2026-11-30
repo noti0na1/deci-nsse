@@ -14,7 +14,7 @@ A reader $\mathcal S=(Q,q_0,\delta,\Rej,\Adm)$ is \emph{stopping} if $q_0\notin\
 relation $\Adm$ is irreflexive, and there is a state $q_\bot\notin\Rej$, the \emph{sink},
 with $\delta(q,a)=q_\bot$ for every letter $a$ and every $q\in\Rej\cup\{q_\bot\}$. A
 rejected word of a stopping reader has no rejected proper prefix. So betweenness holds
-trivially, the admission cone holds because $J(w)=\len w$ for every rejected word $w$, and
+trivially, early admission holds because $J(w)=\len w$ for every rejected word $w$, and
 every rejected state is a dead end.
 
 Let $\mathcal S$ be a stopping reader over $\{0,1\}$ with $M$ states. The system

@@ -4,31 +4,36 @@
   box/.style={draw,rounded corners=2pt,align=center,text width=26.5mm,minimum height=10.5mm,
               inner sep=2.5pt,font=\footnotesize},
   key/.style={box,line width=0.9pt,fill=black!8},
-  lab/.style={font=\scriptsize,align=center,text width=30mm},
+  lab/.style={font=\scriptsize,align=center,text width=32mm},
+  stp/.style={font=\scriptsize\bfseries,inner sep=2.2pt},
   ttl/.style={font=\footnotesize\itshape,anchor=west}]
   \node[box] (a) at (0,0) {$\phi\not\entails x\le y$};
   \node[box] (b) at (34mm,0) {some finite word $w$ is unsafe};
   \node[box] (c) at (68mm,0) {$\phi$ plus spines along $w$, for one side, is satisfiable};
   \node[key] (d) at (102mm,0) {$w$ is a hole of a finite reader};
-  \foreach \u/\v in {a/b,b/c,c/d} \draw[<->,thick] (\u)--(\v);
-  \node[lab,below=0.4mm of b] {\cref{prop:unsafe}};
-  \node[lab,below=0.4mm of c] {\cref{thm:spine}};
-  \node[lab,below=0.4mm of d] {\cref{thm:holes}};
+  \foreach \u/\v/\n in {a/b/1,b/c/2,c/d/3}
+    \draw[<->,thick] (\u)--node[stp,above]{\n}(\v);
+  \node[lab,below=0.4mm of b] {\cref{sec:unsafe}: Prop.~\ref{prop:unsafe}};
+  \node[lab,below=0.4mm of c] {\cref{sec:spines}: Thm.~\ref{thm:spine}};
+  \node[lab,below=0.4mm of d] {\cref{sec:readers}: Thm.~\ref{thm:holes}};
   \node[ttl] at ($(a.north west)+(-1mm,3.2mm)$)
     {From trees to words (equivalences, for a satisfiable $\phi$)};
-  \node[key] (e) at (0,-23mm) {one of two readers has a hole};
-  \node[box] (f) at (34mm,-23mm) {a short hole, or a hole that ends at a dead end};
-  \node[box] (g) at (68mm,-23mm) {a dead-end hole has depth at most $2k+1$};
-  \node[box] (h) at (102mm,-23mm) {some hole has length at most $\Lenb$};
-  \foreach \u/\v in {e/f,f/g,g/h} \draw[->,thick] (\u)--(\v);
-  \node[lab,below=0.4mm of f] {\cref{thm:kinds}};
-  \node[lab,below=0.4mm of g] {\cref{thm:depth}};
-  \node[lab,below=0.4mm of h] {\cref{thm:search,lem:actions}};
+  \node[key] (e) at (0,-21.5mm) {one of two readers has a hole};
+  \node[box] (f) at (34mm,-21.5mm) {a short hole, or a hole that ends at a dead end};
+  \node[box] (g) at (68mm,-21.5mm) {a dead-end hole has depth at most $2k+1$};
+  \node[box] (h) at (102mm,-21.5mm) {some hole has length at most $\Lenb$};
+  \foreach \u/\v/\n in {e/f/4,f/g/5,g/h/6}
+    \draw[->,thick] (\u)--node[stp,above]{\n}(\v);
+  \node[lab,below=0.4mm of e] {with the rejected-path property (Lemma~\ref{lem:rpp})};
+  \node[lab,below=0.4mm of f] {\cref{sec:kinds}: Thm.~\ref{thm:kinds}};
+  \node[lab,below=0.4mm of g] {\cref{sec:depth}: Thm.~\ref{thm:depth}};
+  \node[lab,text width=39mm,below=0.4mm of h] {\cref{sec:length}: Thm.~\ref{thm:search}, Lem.~\ref{lem:actions};\\
+    \cref{sec:decision}: Thm.~\ref{thm:hole-decision}};
   \node[ttl] at ($(e.north west)+(-1mm,3.2mm)$)
     {The hole problem (if a hole exists, a short one exists)};
 \end{tikzpicture}
-\caption{The proof of the upper bound. Top row: for a satisfiable system, non-entailment is
-the existence of a hole of one of two finite readers. Bottom row: such a reader with a hole
-has one of length at most $\Lenb=2^{14(k+1)^4}$.}
+\caption{The six steps of the upper bound, numbered on the arrows. Top row: for a
+satisfiable system, non-entailment is the existence of a hole of one of two finite readers.
+Bottom row: such a reader with a hole has one of length at most $\Lenb=2^{14(k+1)^4}$.}
 \label{fig:overview}
 \end{figure}
