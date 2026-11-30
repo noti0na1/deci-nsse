@@ -13,10 +13,11 @@ import DeciNSSE.RejectedTail.Decision
 namespace DeciNSSE.Shortening
 open Holes RejectedTail
 
-/-- Bound every transformation by counting all functions on the largest core set. -/
+/-- Descent length bound obtained by bounding all level actions by `(N + d) ^ (N + d)`. -/
 def readerBound (N d : ℕ) := descentBound N d ((N + d) ^ (N + d))
 
-/-- The length allowance for an `N`-state rejected-path reader uses its selected depth bound. -/
+/-- Length bound for an `N`-state rejected-path reader, instantiating `readerBound` at
+`holeDepthBound N`. -/
 def rpBound (N : ℕ) := readerBound N (holeDepthBound N)
 
 /-- The length allowance for an `N`-state stopping reader uses depth at most `2 * N - 1`. -/
@@ -103,30 +104,27 @@ def Stopping : Prop := ∀ q ∈ T, ∀ w : List α, w ≠ [] → M.evalFrom q w
 variable [Fintype Q]
 variable [DecidableEq α] [DecidableEq Q]
 
-open CoAlignment LetteredHierarchy HierarchyDepth BoundedDepth
+open CoAlignment LetteredHierarchy HierarchyDepth
 
+omit [DecidableEq Q] in
 private theorem bounded_of_depth [Inhabited α] {w : List α} (hn : w ≠ [])
     (hw : IsReaderHole M R T w) {d : ℕ} (hd : depth w ≤ d) :
     ∃ u, IsReaderHole M R T u ∧ u.length ≤ readerBound (Fintype.card Q) d := by
-  classical
   let N := Fintype.card Q
   let A := N + d
   have hN : 0 < N := Fintype.card_pos_iff.mpr ⟨M.start⟩
   have hK (j : ℕ) (hj : j < depth w) :
       ActionBound (tower (ofReader M R T) (markOf w) j) (A ^ A) := by
-    refine ⟨Finset.univ, ?_, fun _ => Finset.mem_univ _⟩
-    rw [Finset.card_univ, Fintype.card_fun, card_cores]
+    apply (actionBound_card _).mono
+    rw [card_cores]
     have h : Fintype.card Q + j ≤ A := by dsimp [A, N]; omega
     exact (Nat.pow_le_pow_left h _).trans (Nat.pow_le_pow_right (by dsimp [A]; omega) h)
   obtain ⟨u, hu, hlen⟩ := exists_short_hole (ofReader M R T)
     ((isHole_ofReader_iff M R T hn).mpr hw) hK
-  refine ⟨u, (isHole_ofReader_iff M R T hu.ne_nil).mp hu, hlen.trans ?_⟩
-  unfold descentBound readerBound
-  dsimp [descentBound, A, N]
-  gcongr
+  exact ⟨u, (isHole_ofReader_iff M R T hu.ne_nil).mp hu, hlen.trans (descentBound_mono hd le_rfl)⟩
 
-/-- A finite-state rejected-path reader has a hole exactly when it has one of length at most
-`rpBound` of its state count. -/
+/-- A finite-state rejected-path reader has a hole iff it has one of length at most
+`rpBound (Fintype.card Q)`. -/
 theorem hole_iff_rpBound [RejectedPath M R T] :
     (∃ w, IsReaderHole M R T w) ↔
       ∃ w, IsReaderHole M R T w ∧ w.length ≤ rpBound (Fintype.card Q) := by

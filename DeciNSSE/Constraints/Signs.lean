@@ -43,19 +43,9 @@ theorem lowerAt_sign (hψ : SignCoherent c ψ) {π : List (Fin n)} {u v : V (2 *
     (h : LowerAt ψ π u v) : sign v = Bool.xor (sign u) (polarity c π) := by
   induction h with
   | nil hd => simp [derives_sign hψ hd]
-  | @cons a z y x π i hl hd _ ih =>
-    have h1 := hψ.2 _ _ hl i
-    have h2 := derives_sign hψ hd
-    rw [polarity_cons]
-    revert ih h1 h2
-    generalize sign (a i) = A
-    generalize sign z = Z
-    generalize sign y = Y
-    generalize sign x = X
-    generalize c i = C
-    generalize polarity c π = P
-    revert A Z Y X C P
-    decide
+  | cons hl hd _ ih =>
+    rw [polarity_cons, ← derives_sign hψ hd, ← Bool.xor_false (sign _), ← Bool.xor_self (c _),
+      ← Bool.xor_assoc, ← hψ.2 _ _ hl, ih, Bool.xor_assoc, Bool.xor_comm (polarity c _)]
 
 end Coherent
 

@@ -33,12 +33,7 @@ open scoped List
 /-- Matching a letter label `some (b, d)` against the pattern `some (c, a)`. -/
 theorem exists_some_eq_iff {β δ : Type*} (P : β → δ → Prop) (b : β) (d : δ) :
     (∃ c a, some (b, d) = some (c, a) ∧ P c a) ↔ P b d := by
-  constructor
-  · rintro ⟨c, a, h, hp⟩
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact hp
-  · intro h; exact ⟨b, d, rfl, h⟩
+  simp
 
 section Rename
 variable {Γ C Γ' C' : Type*}
@@ -109,9 +104,9 @@ def zlab : Option C → List Γ → ℕ → Lab Γ C
   | none, X, p => labFrom D D.start X p
   | some c, X, p => labFrom D c (ℓ :: X) (p + 1)
 
-/-- `Λ'`: the right-aligned ladder. Some common suffix `y` of `X = x y`, `X' = x' y`
-(the last `t - 1 = |y|` letters agree) has `Λ` at the labels of positions `|x|`, `|x'|`
-(the first mismatch, or the marker/`⊢` column). `S` is in no pair. -/
+/-- `Λ'`: the right-aligned ladder. Holds on `(c, X)` and `(c', X')` when `X = x ++ y` and
+`X' = x' ++ y` share a common suffix `y` whose preceding shifted-block positions `|x|` and
+`|x'|` are `Λ`-related. `none` (`S`) belongs to no pair. -/
 def derΛ : Lab (List Γ) (Option C) → Lab (List Γ) (Option C) → Prop
   | some (c, X), some (c', X') => ∃ x x' y, X = x ++ y ∧ X' = x' ++ y ∧
       D.Λ (zlab D ℓ c X x.length) (zlab D ℓ c' X' x'.length)
@@ -135,6 +130,25 @@ def der : Lettered (List Γ) (Option C) where
   Λ := derΛ D ℓ
   Λf := derΛf D ℓ
   Tf := derTf D ℓ
+
+/-- Appending a letter to a block moves its exit core by `κ`. -/
+theorem fcore_snoc (c : Option C) (X : List Γ) (z : Γ) :
+    fcore D ℓ c (X ++ [z]) = D.κ z (fcore D ℓ c X) := by
+  rcases c with _ | c
+  · simp only [fcore, kst_append]; rfl
+  · simp only [fcore]; rw [← List.cons_append, kst_append]; rfl
+
+/-- The labels of the cuts of a shifted block do not depend on what follows the block. -/
+theorem zlab_append_le (c : Option C) (X Y : List Γ) {p : ℕ} (hp : p ≤ X.length) :
+    zlab D ℓ c (X ++ Y) p = zlab D ℓ c X p := by
+  rcases c with _ | c
+  · exact labFrom_append_le D _ X Y hp
+  · exact labFrom_append_le D _ (ℓ :: X) Y (p := p + 1) (by simp; omega)
+
+/-- The label of an appended letter is read from the old exit core. -/
+theorem zlab_snoc_last (c : Option C) (X : List Γ) (z : Γ) :
+    zlab D ℓ c (X ++ [z]) (X.length + 1) = some (fcore D ℓ c X, z) := by
+  cases c <;> simp [zlab, labFrom, fcore]
 
 /-- The derived run starts at the new start core. -/
 theorem der_core_zero (v : List (List Γ)) : (der D ℓ).core v 0 = none := rfl

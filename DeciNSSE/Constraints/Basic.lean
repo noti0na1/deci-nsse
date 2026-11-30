@@ -93,7 +93,7 @@ variable {n k : ℕ} (ρ : V k → Tree n)
 /-- The empty system is satisfied by every valuation. -/
 theorem sat_nil : Covariant.Sat ρ ([] : Constraint n k) := fun _ h => absurd h List.not_mem_nil
 
-/-- A system with a first literal is satisfied when the literal and the rest are. -/
+/-- Prepending a literal requires satisfying both that literal and the remaining system. -/
 theorem sat_cons (l : Lit n k) (ϕ : Constraint n k) :
     Covariant.Sat ρ (l :: ϕ) ↔ Covariant.holds ρ l ∧ Covariant.Sat ρ ϕ :=
   List.forall_mem_cons

@@ -9,12 +9,12 @@ import DeciNSSE.Complexity.Tiling.Numbering
 -/
 
 namespace DeciNSSE.Complexity.Tiling
-open Holes CoAlignment
+open Holes
 open scoped List
 variable {α β : Type*}
 
-/-- A fixed-width code gives injective spellings of one positive length and a decoder whose
-phases recognize proper prefixes and complete codewords. -/
+/-- A fixed-width code supplies injective codewords of one positive length together with a
+phase-indexed decoder for proper prefixes and complete codewords. -/
 structure FixedCode (α β : Type*) where
   /-- The codeword of a source letter. -/
   spell : α → List β
@@ -43,7 +43,7 @@ structure FixedCode (α β : Type*) where
     match v with
     | .inl j => partialWord (p ++ [b]) j
     | .inr a => spell a = p ++ [b]
-  /-- Every next letter of a genuine codeword takes the corresponding partial or final
+  /-- Every next letter of a codeword takes the corresponding partial or completing
   transition. -/
   complete : ∀ {a p b r i}, partialWord p i → spell a = p ++ b :: r →
     if r = [] then parse i b = some (.inr a)
@@ -182,18 +182,9 @@ private theorem proper_clear {u : List α} (ht : M.dfa.eval u ∈ M.target) {p :
     (hp : p <+: u) (hl : p.length < u.length) : M.dfa.eval p ∉ M.target := by
   intro bad
   obtain ⟨t, rfl⟩ := hp
-  cases t with
-  | nil => simp at hl
-  | cons a t =>
-    change M.dfa.evalFrom M.start _ ∈ M.target at ht
-    rw [DFA.evalFrom_of_append, DFA.evalFrom_cons] at ht
-    change M.dfa.evalFrom (M.step (M.dfa.eval p) a) t ∈ M.target at ht
-    rw [M.stop _ bad] at ht
-    have sink (v : List α) : M.dfa.evalFrom M.sink v = M.sink := by
-      induction v with
-      | nil => rfl
-      | cons a w ih => simpa [DFA.evalFrom_cons, StoppingTable.dfa, M.absorb] using ih
-    rw [sink] at ht; exact M.sink_clear ht
+  have hne : t ≠ [] := by rintro rfl; simp at hl
+  rw [DFA.eval, DFA.evalFrom_of_append] at ht
+  exact M.not_target_after_target bad hne ht
 
 private theorem at_boundary {u : List α} (ht : M.dfa.eval u ∈ M.target)
     (v : List α) (hv : v <+: u) :

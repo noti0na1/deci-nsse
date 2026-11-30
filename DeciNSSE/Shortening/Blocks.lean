@@ -15,7 +15,21 @@ namespace DeciNSSE.Shortening
 open CoAlignment LetteredHierarchy
 variable {Γ C : Type*}
 
-open Path BoundedDepth
+open Path
+
+private def labIn {α Q : Type*} (S : α → Prop) : Lab α Q → Prop
+  | none => True
+  | some (_, a) => S a
+
+private theorem labIn_label {α Q : Type*} (D : Lettered α Q) {S : α → Prop} {v : List α}
+    (hv : ∀ a ∈ v, S a) (x : ℕ) : labIn S (D.label v x) := by
+  cases x with
+  | zero => trivial
+  | succ x =>
+    simp only [Lettered.label]
+    cases hx : v[x]? with
+    | none => trivial
+    | some a => exact hv a (List.mem_of_getElem? hx)
 
 private theorem lift_ladder (D : Lettered Γ C) (ℓ : Γ) {F : Finset (List (Chunk Γ))}
     (hc : Coherent F) (hv : ∀ p ∈ F, ∀ q, Valid D q p) {x y} (hx : x ∈ F) (hy : y ∈ F)
@@ -43,16 +57,16 @@ private theorem lift_position (D : Lettered Γ C) (ℓ : Γ) {x : List (Chunk Γ
   · simpa only [hsplit, hlen] using label_cut ℓ c p r (hsplit.symm ▸ hv)
 
 /-- An injective letter map preserves holes if it preserves transitions,
-preserves true targets and reflects both kinds of admission on the support. -/
-private theorem map_hole {α Q : Type*} (D : Lettered α Q) (f : α → α) (E : List α)
-    (inj : ∀ a ∈ E, ∀ b ∈ E, f a = f b → a = b)
-    (step : ∀ a ∈ E, ∀ c, D.κ (f a) c = D.κ a c)
-    (target : ∀ a ∈ E, ∀ c, D.Tf c a → D.Tf c (f a))
-    (adm : ∀ l r, LabIn E l → LabIn E r → D.Λ (mapLab f id l) (mapLab f id r) → D.Λ l r)
-    (final : ∀ l r, LabIn E l → LabIn E r →
+preserves true targets, and reflects both kinds of admission on the support. -/
+private theorem map_hole {α Q : Type*} (D : Lettered α Q) (f : α → α) (S : α → Prop)
+    (inj : ∀ a, S a → ∀ b, S b → f a = f b → a = b)
+    (step : ∀ a, S a → ∀ c, D.κ (f a) c = D.κ a c)
+    (target : ∀ a, S a → ∀ c, D.Tf c a → D.Tf c (f a))
+    (adm : ∀ l r, labIn S l → labIn S r → D.Λ (mapLab f id l) (mapLab f id r) → D.Λ l r)
+    (final : ∀ l r, labIn S l → labIn S r →
       D.Λf (mapLab f id l) (mapLab f id r) → D.Λf l r)
-    (v : List α) (sub : ∀ a ∈ v, a ∈ E) (h : D.IsHole v) : D.IsHole (v.map f) := by
-  have run (w : List α) (hw : ∀ a ∈ w, a ∈ E) (q : Q) : kst D q (w.map f) = kst D q w := by
+    (v : List α) (sub : ∀ a ∈ v, S a) (h : D.IsHole v) : D.IsHole (v.map f) := by
+  have run (w : List α) (hw : ∀ a ∈ w, S a) (q : Q) : kst D q (w.map f) = kst D q w := by
     induction w generalizing q with
     | nil => rfl
     | cons a w ih =>
@@ -78,8 +92,9 @@ private theorem map_hole {α Q : Type*} (D : Lettered α Q) (f : α → α) (E :
       inj _ (sub _ (List.getElem_mem _)) _ (sub _ (List.getElem_mem _)) eq) s e
     exact hI s e (refl.mp hc) he (adm _ _ (inside s) (inside e) hadm)
 
-/-- A single injective renaming to subsequences preserves every hole over the
-dictionary. The total length of its compressed trie edges is at most `2 |B| K`. -/
+/-- There is an injective map sending each block in `B` to a subsequence while preserving all
+derived holes over `B`, such that the suffix trie of the shortened dictionary has at most
+`2 * B.card * K` edges. -/
 theorem exists_shortening [DecidableEq Γ] (D : Lettered Γ C) (ℓ : Γ)
     (B : Finset (List Γ)) {K : ℕ} (hK : ActionBound D K) :
     ∃ f : List Γ → List Γ, Set.InjOn f (↑B) ∧
@@ -113,35 +128,31 @@ theorem exists_shortening [DecidableEq Γ] (D : Lettered Γ C) (ℓ : Γ)
       have h := lift_ladder D ℓ hc hv (spec x hx).1 (spec y hy).1 c d
       rwa [(spec x hx).2, (spec y hy).2] at h
     refine ⟨f, inj, fun x hx => by simpa only [(spec x hx).2] using sublist (path x), ?_, ?_⟩
-    · apply (Finset.card_le_card (t := trieEdges (F.image letters)) ?_).trans (by omega)
-      intro s hs
-      obtain ⟨hn, y, hy, hs⟩ := mem_trieEdges.mp hs
-      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
-      exact mem_trieEdges.mpr ⟨hn, f x, Finset.mem_image_of_mem _ (spec x hx).1, hs⟩
+    · have hsub : B.image f ⊆ F.image letters := by
+        intro y hy
+        obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
+        exact Finset.mem_image_of_mem _ (spec x hx).1
+      exact (Finset.card_le_card (Finset.biUnion_subset_biUnion_of_subset_left _ hsub) :
+          (trieEdges (B.image f)).card ≤ (trieEdges (F.image letters)).card).trans (by omega)
     · intro v hsub hh
-      apply map_hole (der D ℓ) f B.toList
-        (fun _ hx _ hy => inj (by simpa using hx) (by simpa using hy))
-        _ _ _ _ v (by simpa using hsub) hh
-      · exact fun x hx q => congrArg some (ex x (by simpa using hx) q)
+      apply map_hole (der D ℓ) f (· ∈ B) inj
+        (fun x hx q => congrArg some (ex x hx q)) _ _ _ v hsub hh
       · intro x hx c ht
-        have hxB : x ∈ B := by simpa using hx
-        refine ⟨(ex x hxB c).symm ▸ ht.1, ?_⟩
+        refine ⟨(ex x hx c).symm ▸ ht.1, ?_⟩
         rintro ⟨i, hi, hr⟩
-        obtain ⟨j, hj, he⟩ := pos x hxB c i hi
-        rw [he, ex x hxB c] at hr
+        obtain ⟨j, hj, he⟩ := pos x hx c i hi
+        rw [he, ex x hx c] at hr
         exact ht.2 ⟨j, hj, hr⟩
-      · rintro (_ | ⟨c,x⟩) (_ | ⟨d,y⟩) hx hy hr
+      · rintro (_ | ⟨c, x⟩) (_ | ⟨d, y⟩) hx hy hr
         all_goals try exact hr
-        exact ladder x (by simpa [LabIn] using hx) y (by simpa [LabIn] using hy) c d hr
-      · rintro (_ | ⟨c,x⟩) (_ | ⟨d,y⟩) hx hy hr
+        exact ladder x hx y hy c d hr
+      · rintro (_ | ⟨c, x⟩) (_ | ⟨d, y⟩) hx hy hr
         all_goals try exact hr
-        have hxB : x ∈ B := by simpa [LabIn] using hx
-        have hyB : y ∈ B := by simpa [LabIn] using hy
         rcases hr with hr | ⟨i, hi, hr⟩
-        · exact Or.inl (ladder x hxB y hyB c d hr)
-        · obtain ⟨j, hj, he⟩ := pos x hxB c i hi
+        · exact Or.inl (ladder x hx y hy c d hr)
+        · obtain ⟨j, hj, he⟩ := pos x hx c i hi
           simp only [id_eq] at hr
-          rw [he, ex y hyB d] at hr
+          rw [he, ex y hy d] at hr
           exact Or.inr ⟨j, hj, hr⟩
   · rw [Finset.not_nonempty_iff_eq_empty.mp hne]
     exact ⟨id, Function.injective_id.injOn, by simp, by simp [trieEdges], by simp⟩

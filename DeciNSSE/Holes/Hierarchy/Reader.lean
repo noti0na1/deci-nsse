@@ -76,7 +76,6 @@ theorem isHole_ofReader_iff (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q) {w
     have := hst _ le_rfl
     rw [hlab] at this
     exact this
-  have hfin' : stOf M (some (runPrefix M w j, w[j])) = runPrefix M w w.length := hfin
   have hrel (s e : ℕ) (hs : s ≤ w.length) (he : 0 < e) (hen : e ≤ w.length) :
       readerΛ M R ((ofReader M R T).label w s) ((ofReader M R T).label w e) ↔
         R (runPrefix M w s) (runPrefix M w e) := by
@@ -86,26 +85,19 @@ theorem isHole_ofReader_iff (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q) {w
       (stOf M (some ((ofReader M R T).core w e', w[e']))) ↔ _
     rw [← Lettered.label_succ _ _ (by omega), hst s hs, hst _ hen]
   unfold Lettered.IsHole IsReaderHole
-  rw [hlab, exists_some_eq_iff]
-  refine and_congr (by rw [ofReader_Tf, hfin]) ?_
+  refine and_congr (by rw [hlab, exists_some_eq_iff, ofReader_Tf, hfin]) ?_
   constructor
-  · rintro ⟨hE, hI⟩ s e hc
+  · rintro ⟨hE, hI⟩ s e hc hr
+    have hR := (hrel s e (by have := hc.1; have := hc.2.1; omega)
+      (by have := hc.1; omega) hc.2.1).mpr hr
     rcases lt_or_eq_of_le hc.2.1 with he | rfl
-    · exact fun hr => hI s e hc he ((hrel s e (by have := hc.1; omega)
-        (by have := hc.1; omega) hc.2.1).mpr hr)
-    · intro hr
-      apply hE s hc.1
-      change R (stOf M ((ofReader M R T).label w s))
-        (stOf M (some (runPrefix M w j, w[j])))
-      rwa [hst s hc.1.le, hfin']
+    · exact hI s e hc he hR
+    · exact hE s hc.1 hR
   · intro h
-    refine ⟨?_, fun s e hc _ hr => h s e hc ((hrel s e (by have := hc.1; omega)
-      (by have := hc.1; omega) hc.2.1).mp hr)⟩
-    intro s hs hr
-    apply h s w.length ⟨hs, le_rfl, by simp⟩
-    change R (stOf M ((ofReader M R T).label w s))
-      (stOf M (some (runPrefix M w j, w[j]))) at hr
-    rwa [hst s hs.le, hfin'] at hr
+    refine ⟨fun s hs hr => h s w.length ⟨hs, le_rfl, by simp⟩
+        ((hrel s w.length hs.le (by rw [hlen]; omega) le_rfl).mp hr),
+      fun s e hc _ hr => h s e hc ((hrel s e (by have := hc.1; have := hc.2.1; omega)
+        (by have := hc.1; omega) hc.2.1).mp hr)⟩
 
 end Reader
 

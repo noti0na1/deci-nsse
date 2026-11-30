@@ -55,7 +55,7 @@ structure Agree (D : Lettered Γ C) (D' : Lettered Γ' C) (φ : Γ → Γ') (E :
 @[simp] theorem mapLab_some (φ : Γ → Γ') (c : C) (a : Γ) :
     mapLab φ id (some (c, a)) = some (c, φ a) := rfl
 
-/-- Renaming by identities is the identity. -/
+/-- `mapLab id id` is the identity on labels. -/
 theorem mapLab_id (L : Lab Γ C) : mapLab (id : Γ → Γ) (id : C → C) L = L := by
   rcases L with _ | ⟨c, a⟩ <;> rfl
 
@@ -106,7 +106,7 @@ theorem Agree.kst_map (h : Agree D D' φ E) :
       rw [List.map_cons, kst_cons, kst_cons, h.κ a (hw a List.mem_cons_self)]
       exact h.kst_map w (fun b hb => hw b (List.mem_cons_of_mem _ hb)) _
 
-/-- The labels of a word over `E` are labels over `E`. -/
+/-- Every label of `labFrom D c w` has its letter in `E` when `w` is over `E`. -/
 theorem labIn_labFrom (D : Lettered Γ C) {w : List Γ} (hw : ∀ a ∈ w, a ∈ E) (c : C) :
     ∀ p, LabIn E (labFrom D c w p)
   | 0 => trivial
@@ -125,7 +125,7 @@ theorem Agree.labFrom_map (h : Agree D D' φ E) {w : List Γ} (hw : ∀ a ∈ w,
         h.kst_map _ (fun a ha => hw a (List.mem_of_mem_take ha))]
       rcases w[x]? with _ | a <;> rfl
 
-/-- The labels of a word over `E` are labels over `E`. -/
+/-- Every label of `D.label v` has its letter in `E` when `v` is over `E`. -/
 theorem labIn_label (D : Lettered Γ C) {v : List Γ} (hv : ∀ a ∈ v, a ∈ E) (x : ℕ) :
     LabIn E (D.label v x) := by
   rw [label_eq_labFrom]; exact labIn_labFrom D hv _ x
@@ -235,9 +235,8 @@ theorem Agree.blockΛf_map {X : List Γ} (hX : ∀ a ∈ X, a ∈ E) (c : Option
   rw [h.zlab_map hℓ hX, show (some (d, φ ℓ) : Lab Γ' C) = mapLab φ id (some (d, ℓ)) from rfl]
   exact h.Λf _ _ (labIn_zlab hℓ D hX c p) hℓ
 
-/-- Agreement passes through `Der(·, ℓ)`. If `φ` agrees on a support `E ∋ ℓ`, then the
-letterwise map agrees on every list of level-`(j+1)` letters over `E`, between `Der(D, ℓ)` and
-`Der(D', φ ℓ)`. -/
+/-- Agreement passes through `Der(·, ℓ)`: if `φ` agrees on a support `E ∋ ℓ`, then `List.map φ`
+gives an agreement between `Der(D, ℓ)` and `Der(D', φ ℓ)` on any list of blocks over `E`. -/
 theorem Agree.derive (F : List (List Γ)) (hF : ∀ X ∈ F, ∀ a ∈ X, a ∈ E) :
     Agree (der D ℓ) (der D' (φ ℓ)) (List.map φ) F where
   start := rfl
@@ -247,19 +246,15 @@ theorem Agree.derive (F : List (List Γ)) (hF : ∀ X ∈ F, ∀ a ∈ X, a ∈ 
     simp only [der_Tf, derTf]
     rw [h.fcore_map hℓ (hF X hX), h.tf ℓ hℓ, h.blockΛf_map hℓ (hF X hX)]
   Λ L L' hL hL' := by
-    rcases L with _ | ⟨c, X⟩ <;> rcases L' with _ | ⟨c', Y⟩
-    · simp [derΛ]
-    · simp [derΛ]
-    · simp [derΛ]
-    · exact h.derΛ_map hℓ (hF X hL) (hF Y hL') c c'
+    rcases L with _ | ⟨c, X⟩ <;> rcases L' with _ | ⟨c', Y⟩ <;>
+      first | exact Iff.rfl | exact h.derΛ_map hℓ (hF X hL) (hF Y hL') c c'
   Λf L L' hL hL' := by
-    rcases L with _ | ⟨c, X⟩ <;> rcases L' with _ | ⟨c', Y⟩
-    · simp [derΛf]
-    · simp [derΛf]
-    · simp [derΛf]
-    · simp only [mapLab_some, der_Λf, derΛf]
-      rw [h.derΛ_map hℓ (hF X hL) (hF Y hL') c c', h.fcore_map hℓ (hF Y hL'),
-        h.blockΛf_map hℓ (hF X hL)]
+    rcases L with _ | ⟨c, X⟩ <;> rcases L' with _ | ⟨c', Y⟩ <;>
+      first
+      | exact Iff.rfl
+      | (simp only [mapLab_some, der_Λf, derΛf]
+         rw [h.derΛ_map hℓ (hF X hL) (hF Y hL') c c', h.fcore_map hℓ (hF Y hL'),
+           h.blockΛf_map hℓ (hF X hL)])
 
 end DerAgree
 

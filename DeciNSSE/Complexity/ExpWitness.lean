@@ -14,8 +14,8 @@ Its unsafe words are exactly the binary words that extend `counterWord k`, all o
 the right side. So entailment fails over finite, regular and arbitrary trees,
 and every counterexample word has length at least `2 (k + 1) 2^k`: every hole of
 a side reader, every word passing `refutesB`, and the word of every refutation
-accepted by the solver's packed checker, in particular of every answer of the
-solver. The word `counterWord k` attains the bound. With `K = 9 k + 31`
+accepted by the solver's packed checker (and in particular every refutation
+produced by the solver). The word `counterWord k` attains the bound. With `K = 9 k + 31`
 variables, the shortest holes thus have length at least `2^((K - 22) / 9)`,
 exponential in `K`, for every fixed arity `n ≥ 2`
 (`two_pow_le_length_counterWord`).

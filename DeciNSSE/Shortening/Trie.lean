@@ -8,7 +8,7 @@ it. An endpoint at a fork has the empty remaining path.
 
 ## Main declarations
 
-- `trieEdges` counts the distinct nonempty suffixes.
+- `trieEdges` collects the distinct nonempty suffixes of the dictionary.
 - `Path.Coherent` says that a retained suffix determines its decorated path.
 - `Path.exists_dictionary` constructs simultaneously valid paths for a dictionary.
 -/
@@ -76,21 +76,9 @@ private theorem suffix_induction [DecidableEq Γ] (P : Finset (List Γ) → Prop
     obtain ⟨a, rfl⟩ := hcommon y hy
     simp [strip]
   let G := F.image strip
-  have hG (a) : a ∈ G ↔ a ++ s ∈ F := by
-    constructor
-    · rintro ha
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp ha
-      rwa [restore _ hy]
-    · intro ha
-      exact Finset.mem_image.mpr ⟨_, ha, by simp [strip]⟩
   have hF : G.image (· ++ s) = F := by
-    ext y
-    constructor
-    · rintro hy
-      obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hy
-      exact (hG _).mp ha
-    · intro hy
-      exact Finset.mem_image.mpr ⟨strip y, Finset.mem_image_of_mem _ hy, restore y hy⟩
+    simp only [G, Finset.image_image, Function.comp_def]
+    simpa using Finset.image_congr (g := id) fun y hy => restore y hy
   have diff : ∃ a ∈ G, ∃ b ∈ G, a.getLast? ≠ b.getLast? := by
     by_contra! same
     have hxg : strip x ∈ G := Finset.mem_image_of_mem _ hx
@@ -177,8 +165,8 @@ private theorem coherent_union [DecidableEq Γ] {F G : Finset (List (Chunk Γ))}
   · exact (cross hy hx hq hp he.symm).symm
   · exact hg _ hx _ hy _ _ hp hq he
 
-/-- A dictionary of decorated paths with coherent suffixes. The extra `K` on
-the left reserves the single segment above a binary fork. -/
+/-- Construct a dictionary of valid, suffix-coherent decorated paths. The extra `K` on the
+left strengthens the induction hypothesis to absorb the common suffix above each binary fork. -/
 theorem exists_dictionary [DecidableEq Γ] (D : Lettered Γ C) {K : ℕ} (hK : ActionBound D K)
     (B : Finset (List Γ)) (hne : B.Nonempty) :
     ∃ F : Finset (List (Chunk Γ)), F.image original = B ∧ Coherent F ∧
@@ -208,9 +196,7 @@ theorem exists_dictionary [DecidableEq Γ] (D : Lettered Γ C) {K : ℕ} (hK : A
         ← hG, ← Finset.image_union]
     · intro x hx y hy
       rw [last_eq, last_eq]
-      apply sep
-      · rw [← hF]; exact Finset.mem_image_of_mem _ hx
-      · rw [← hG]; exact Finset.mem_image_of_mem _ hy
+      exact sep _ (hF ▸ Finset.mem_image_of_mem _ hx) _ (hG ▸ Finset.mem_image_of_mem _ hy)
     · intro p hp q
       obtain ⟨p, hpF, rfl⟩ := Finset.mem_image.mp hp
       exact valid_append.mpr ⟨(Finset.mem_union.mp hpF).elim
@@ -224,8 +210,7 @@ theorem exists_dictionary [DecidableEq Γ] (D : Lettered Γ C) {K : ℕ} (hK : A
           ((F.image letters ∪ G.image letters).image (· ++ letters z)) := by
         simp only [← Finset.image_union, Finset.image_image, Function.comp_def, letters_append]
       have hu : trieEdges (F.image letters ∪ G.image letters) =
-          trieEdges (F.image letters) ∪ trieEdges (G.image letters) := by
-        ext p; simp [mem_trieEdges]; grind
+          trieEdges (F.image letters) ∪ trieEdges (G.image letters) := Finset.union_biUnion ..
       rw [hadd, hmap, Nat.mul_add, Nat.add_mul]
       have h := card_edges_append (F.image letters ∪ G.image letters) (letters z)
       rw [hu, length_letters] at h

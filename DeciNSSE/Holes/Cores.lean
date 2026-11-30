@@ -2,8 +2,9 @@ import DeciNSSE.Holes.Supports
 
 /-! # Persistent cores and support plateaus
 
-Prefix decoding follows cores through admissible expansions. Equal nonempty
-supports at two levels force a repeated original reader core.
+Prefix decoding follows cores through admissible expansions, mapping each live core
+of a hierarchy level back to its position in the original word and relating level
+supports to live core positions.
 
 ## Main declarations
 
@@ -58,12 +59,13 @@ def corePos (w : List α) : ℕ → ℕ → Option ℕ
   | h + 1, x + 1 =>
       corePos w h (cutP (markOf w h) (hierOf w (h + 1)) (x + 1) - 1)
 
-/-- The hierarchy form is partial: an undefined final core does not give a chain word. -/
+/-- The chain word at level `h`: the suffix of `w` starting at the last core position of
+level `h`, or `none` if `w` is empty or that core is a start core. -/
 def rho (w : List α) (h : ℕ) : Option (List α) :=
   if w = [] then none else
     (corePos w h ((hierOf w h).length - 1)).map (w.drop ·)
 
-/-- A live core really is a position in the original word. -/
+/-- Every live core position of level `h` is a valid index `< w.length`. -/
 theorem corePos_lt {w : List α} (hw : w ≠ []) :
     ∀ h x, x < (hierOf w h).length → ∀ p, corePos w h x = some p → p < w.length
   | 0, x, hx, p, hp => by
@@ -102,8 +104,8 @@ theorem orig_core_eq (D0 : Lettered α Q) {w : List α} (hw : w ≠ []) :
 
 variable [DecidableEq Q]
 
-/-- Support as the states at all live positional cores. This does not yet identify
-those positions with occurrences of `rho`. -/
+/-- A core `q` belongs to `supp D0 w h` iff `q` is the `D0`-core at some live core position
+of level `h`. -/
 theorem mem_supp_iff_corePos (D0 : Lettered α Q) {w : List α} (hw : w ≠ [])
     (h : ℕ) (q : Q) :
     q ∈ supp D0 w h ↔ ∃ x < (hierOf w h).length,

@@ -1,4 +1,5 @@
-import DeciNSSE.RejectedTail.Decision
+import DeciNSSE.RejectedTail.Forced
+import DeciNSSE.Holes.Hierarchy.Unary
 
 /-! # Periodic continuations and rejected dead ends
 
@@ -93,8 +94,9 @@ private theorem closed_lasso [RejectedPath M R T] {v : List α} (hv : IsReaderHo
   rw [spliceStream_eval M he]
   exact ev _ (by omega)
 
-/-- Period boundaries follow one transition on the state set. An eventual
-target can thus be reached at a boundary within one state count of periods. -/
+/-- Period boundaries evolve by a single state transformation, so an eventually rejected
+periodic stream reaches `T` at a period boundary within at most `Fintype.card Q` periods
+after the onset. -/
 private theorem early_periodic_hit (W : ℕ → α) {A d : ℕ} (hd : 0 < d)
     (per : PeriodicFrom W A d) (ev : ∃ j, ∀ k ≥ j, M.eval (streamPrefix W k) ∈ T) :
     ∃ j ≤ A + Fintype.card Q * d, M.eval (streamPrefix W j) ∈ T := by

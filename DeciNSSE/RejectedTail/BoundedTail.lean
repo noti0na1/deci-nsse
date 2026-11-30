@@ -3,9 +3,10 @@ import DeciNSSE.Words
 
 /-! # A linear bound on rejected tails
 
-For a finite-alphabet reader satisfying the rejected-path invariant, a hole
-can be chosen with rejected tail at most `4 * N - 2`. A branching rejected
-cycle breaks periods; otherwise a forced periodic continuation gives the bound.
+For a finite-state reader satisfying the rejected-path invariant (over an
+arbitrary alphabet), any nonempty hole language contains a hole with rejected
+tail at most `4 * N - 2`. A branching rejected cycle breaks periods; otherwise
+a forced periodic continuation gives the bound.
 
 ## Main declarations
 
@@ -75,8 +76,8 @@ theorem branching_boundedRejectedTail [Fintype Q] (M : DFA α Q)
   dsimp [K] at hlen
   omega
 
-/-- With forced cycles, a hole through a rejected cycle extends to an eventually periodic infinite
-word with no infinite admission that stays in the target. -/
+/-- Under `ForcedCycles`, a hole passing through a rejected cycle extends to an eventually
+periodic infinite word that remains in `T` and has no infinite admission. -/
 theorem forced_infinite_extension [Fintype Q] (M : DFA α Q)
     (R : Q → Q → Prop) (T : Set Q) [h : RejectedPath M R T]
     (hf : ForcedCycles M T) {v c : List α} (hv : RejectedCycle M T (M.eval v))
@@ -88,9 +89,7 @@ theorem forced_infinite_extension [Fintype Q] (M : DFA α Q)
     if hs : ∃ a, M.step q a ∈ T then hs.choose else (cycle_safe_letter M R T hv).choose
   have ha (q : Q) (hq : RejectedCycle M T q) : M.step q (a q) ∈ T := by
     have hs := cycle_safe_letter M R T hq
-    dsimp [a]
-    rw [dite_eq_left hs]
-    exact hs.choose_spec
+    simpa [a, hs] using hs.choose_spec
   let f : Q → Q := fun q => M.step q (a q)
   let q : ℕ → Q := fun k => f^[k] (M.eval v)
   have hqstep (i : ℕ) : q (i + 1) = f (q i) := Function.iterate_succ_apply' _ _ _
@@ -104,14 +103,10 @@ theorem forced_infinite_extension [Fintype Q] (M : DFA α Q)
   let W := spliceStream v Z 0
   have hrun (k : ℕ) : M.eval (streamPrefix W (v.length + k)) = q k := by
     induction k with
-    | zero =>
-      change M.eval (streamPrefix (spliceStream v Z 0) v.length) = M.eval v
-      rw [spliceStream_prefix]
+    | zero => simpa [W, q] using congrArg M.eval (spliceStream_prefix v Z 0)
     | succ k ih =>
-      rw [show v.length + (k + 1) = v.length + k + 1 by omega,
-        streamPrefix_succ, DFA.eval_append_singleton, ih, hqstep]
-      congr 1
-      simpa only [Nat.zero_add] using spliceStream_after v Z 0 k
+      rw [← Nat.add_assoc, streamPrefix_succ, DFA.eval_append_singleton, ih, hqstep]
+      simp [W, Z, f]
   have htar (k : ℕ) (hk : v.length ≤ k) : M.eval (streamPrefix W k) ∈ T := by
     obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hk
     rw [hrun]
@@ -169,17 +164,14 @@ theorem boundedRejectedTail_of_rejectedPath [Fintype Q] (M : DFA α Q)
     BoundedRejectedTail M R T (4 * Fintype.card Q - 2) := by
   classical
   have hQ : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨M.start⟩
-  by_cases hb : ∃ q, RejectedCycle M T q ∧
-      ∃ a b, a ≠ b ∧ M.step q a ∈ T ∧ M.step q b ∈ T
-  · obtain ⟨q, hq, hn⟩ := hb
-    intro _
-    exact branching_boundedRejectedTail M R T hq hn
-  · have hf : ForcedCycles M T := by
-      intro q hq a b ha hb'
-      by_contra hab
-      exact hb ⟨q, hq, a, b, hab, ha, hb'⟩
-    intro hh
+  by_cases hf : ForcedCycles M T
+  · intro hh
     obtain ⟨w, J, hw, hJ, hl⟩ := forced_boundedRejectedTail M R T hf hh
     exact ⟨w, J, hw, hJ, by omega⟩
+  · unfold ForcedCycles at hf
+    push Not at hf
+    obtain ⟨q, hq, a, b, ha, hb, hab⟩ := hf
+    intro _
+    exact branching_boundedRejectedTail M R T hq ⟨a, b, hab, ha, hb⟩
 
 end DeciNSSE.RejectedTail

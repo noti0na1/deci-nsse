@@ -1,4 +1,4 @@
-import DeciNSSE.Constraints.Basic
+import Mathlib.Data.Fintype.Prod
 
 /-! # Torus tilings and open squares with a boundary
 
@@ -33,7 +33,7 @@ abbrev Grid (D : Type*) (s t : ℕ) := Fin s → Fin t → D
 
 variable {D : Type*}
 
-/-- The modular successor on a nonempty coordinate, including at side one. -/
+/-- The modular successor on a nonempty coordinate, fixing `0` when `s = 1`. -/
 def next {s : ℕ} (x : Fin s) : Fin s :=
   ⟨(x.val + 1) % s, Nat.mod_lt _ (by have := x.isLt; omega)⟩
 
@@ -113,6 +113,14 @@ private theorem next_interior {s : ℕ} (x : Fin s) (hx : x.val + 1 < s) :
 private theorem next_last {s : ℕ} (hs : 0 < s) (x : Fin s) (hx : x.val + 1 = s) :
     next x = ⟨0, hs⟩ := Fin.ext (by simp [next, hx])
 
+private theorem next_cases {s : ℕ} (hs : 0 < s) (x : Fin s) :
+    (∃ hx : x.val + 1 < s, next x = ⟨x.val + 1, hx⟩) ∨
+    (x.val + 1 = s ∧ next x = ⟨0, hs⟩) := by
+  by_cases hx : x.val + 1 < s
+  · exact Or.inl ⟨hx, Fin.ext (Nat.mod_eq_of_lt hx)⟩
+  · have he : x.val + 1 = s := by omega
+    exact Or.inr ⟨he, Fin.ext (by simp [next, he])⟩
+
 /-- For an initial word that fits on row zero, the square torus has a tiling exactly when the
 open square on triple tiles has a valid grid. -/
 theorem bridge_iff [Fintype D] [DecidableEq D] (A : Domino D) (p : ℕ) (w : List D)
@@ -123,53 +131,33 @@ theorem bridge_iff [Fintype D] [DecidableEq D] (A : Domino D) (p : ℕ) (w : Lis
   let zero : Fin s := ⟨0, hs⟩
   constructor
   · rintro ⟨g, _, _, _, adj, ini⟩
-    refine ⟨fun x y => (g x y, g zero y, g x zero), ?_⟩
-    intro x y
+    refine ⟨fun x y => (g x y, g zero y, g x zero), fun x y => ?_⟩
     refine ⟨fun hx => ?_, fun hy => ?_, fun hy => ?_, fun hx => ?_, fun hx => ?_, fun hy => ?_⟩
-    · have ha := (adj x y).1
-      rw [next_interior (s := 2 ^ p) x hx] at ha
-      simpa [bridge] using ha
-    · have ha := (adj x y).2
-      rw [next_interior (s := 2 ^ p) y hy] at ha
-      simpa [bridge] using ha
-    · have ey : y = zero := Fin.ext hy
-      subst y
+    · simpa [bridge, next_interior (s := 2 ^ p) x hx] using (adj x y).1
+    · simpa [bridge, next_interior (s := 2 ^ p) y hy] using (adj x y).2
+    · cases (Fin.ext hy : y = zero)
       exact (initial_mem A p w x _).mpr ⟨rfl, fun hi => ini ⟨x, hi⟩ x.isLt⟩
-    · have ex : x = zero := Fin.ext hx
-      simp [bridge, ex]
+    · simp [bridge, (Fin.ext hx : x = zero)]
     · simpa [bridge, next_last hs x hx, zero] using (adj x y).1
     · simpa [bridge, next_last hs y hy, zero] using (adj x y).2
   · rintro ⟨g, valid⟩
-    have row (x y : Fin s) : (g x y).2.1 = (g zero y).1 := by
-      have h := constant_from_zero hs (fun i => (g i y).2.1) (fun i hi =>
-        (Finset.mem_filter.mp ((valid i y).1 hi)).2.2) x
-      have h0 := (Finset.mem_filter.mp ((valid zero y).2.2.2.1 rfl)).2
-      exact h.trans h0.symm
-    have col (x y : Fin s) : (g x y).2.2 = (g x zero).1 := by
-      have h := constant_from_zero hs (fun i => (g x i).2.2) (fun i hi =>
-        (Finset.mem_filter.mp ((valid x i).2.1 hi)).2.2) y
-      have h0 := ((initial_mem A p w x _).mp ((valid x zero).2.2.1 rfl)).1
-      exact h.trans h0.symm
-    refine ⟨fun x y => (g x y).1, hs, hs, hw, ?_, ?_⟩
-    · intro x y
-      constructor
-      · by_cases hx : x.val + 1 < s
-        · rw [next_interior x hx]
-          exact (Finset.mem_filter.mp ((valid x y).1 hx)).2.1
-        · have he : x.val + 1 = s := by omega
-          rw [next_last hs x he]
-          change ((g x y).1, (g zero y).1) ∈ A.horizontal
-          rw [← row x y]
-          exact (Finset.mem_filter.mp ((valid x y).2.2.2.2.1 he)).2
-      · by_cases hy : y.val + 1 < s
-        · rw [next_interior y hy]
-          exact (Finset.mem_filter.mp ((valid x y).2.1 hy)).2.1
-        · have he : y.val + 1 = s := by omega
-          rw [next_last hs y he]
-          change ((g x y).1, (g x zero).1) ∈ A.vertical
-          rw [← col x y]
-          exact (Finset.mem_filter.mp ((valid x y).2.2.2.2.2 he)).2
-    · intro i hi
-      exact ((initial_mem A p w i _).mp ((valid ⟨i, hi⟩ zero).2.2.1 rfl)).2 i.isLt
+    simp only [Square.Valid, initial_mem] at valid
+    simp only [bridge, Finset.mem_filter, Finset.mem_univ, true_and] at valid
+    have row (x y : Fin s) : (g x y).2.1 = (g zero y).1 :=
+      (constant_from_zero hs (fun i => (g i y).2.1) (fun i hi => ((valid i y).1 hi).2) x).trans
+        ((valid zero y).2.2.2.1 rfl).symm
+    have col (x y : Fin s) : (g x y).2.2 = (g x zero).1 :=
+      (constant_from_zero hs (fun i => (g x i).2.2) (fun i hi => ((valid x i).2.1 hi).2) y).trans
+        ((valid x zero).2.2.1 rfl).1.symm
+    refine ⟨fun x y => (g x y).1, hs, hs, hw, fun x y => ⟨?_, ?_⟩,
+      fun i hi => ((valid ⟨i, hi⟩ zero).2.2.1 rfl).2 i.isLt⟩
+    · rcases next_cases hs x with ⟨hx, he⟩ | ⟨he, hnext⟩
+      · rw [he]; exact ((valid x y).1 hx).1
+      · rw [hnext]; change ((g x y).1, (g zero y).1) ∈ A.horizontal
+        rw [← row x y]; exact (valid x y).2.2.2.2.1 he
+    · rcases next_cases hs y with ⟨hy, he⟩ | ⟨he, hnext⟩
+      · rw [he]; exact ((valid x y).2.1 hy).1
+      · rw [hnext]; change ((g x y).1, (g x zero).1) ∈ A.vertical
+        rw [← col x y]; exact (valid x y).2.2.2.2.2 he
 
 end DeciNSSE.Complexity.Tiling

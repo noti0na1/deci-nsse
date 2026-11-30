@@ -2,21 +2,18 @@ import DeciNSSE.Complexity.Tiling.Spatial
 import DeciNSSE.Complexity.Tiling.Authentication
 import DeciNSSE.Complexity.Tiling.GridAuth
 import DeciNSSE.Complexity.Tiling.Bits
-import DeciNSSE.Complexity.Tiling.Packets
 
 /-! # Reading a tiling in two orders
 
 ## Main declarations
 
 - `checks_iff` specifies the regular tests on a repeated packet.
-- `tokenReader_hole_iff` identifies the target words that encode valid grids.
-- `binary_hole_iff` specifies fixed-width coding on all binary words.
+- `tokenReader_hole_iff` characterizes the holes of the token reader as repeated packets of valid grids.
+- `binary_hole_iff` characterizes fixed-width binary encoding on all binary words.
 - `tilingReader_hole_iff`, `tilingReader_size` specify the binary reduction.
 -/
 
 namespace DeciNSSE.Complexity.Tiling
-open CoAlignment Holes
-open scoped List
 
 variable {D : Type*} {t : ℕ}
 
@@ -80,8 +77,8 @@ private def tokenOfNumber (e : D ≃ Fin t) : ℕ → Option (Token (CellLetter 
   | 4 => some .bang
   | i + 5 => if hi : i < t then some (.data (.tile (e.symm ⟨i, hi⟩))) else none
 
-/-- Number proper bit prefixes in breadth-first order, with the empty prefix
-at zero. The next layer holds all complete codewords in numerical order. -/
+/-- Compile a token stopping table to binary by numbering proper bit prefixes in breadth-first
+order (with the empty prefix at `0`), decoding complete codewords at the leaves. -/
 def binaryTable (e : D ≃ Fin t) (M : StoppingTable (Token (CellLetter D))) :
     StoppingTable (Fin 2) :=
   let phases := 2 ^ (Nat.log2 (t + 4) + 1) - 1
@@ -131,8 +128,8 @@ numbering. -/
 def tilingReader [DecidableEq D] (I : Square D) (e : D ≃ Fin t) :=
   binaryTable e (tokenReader I e)
 
-/-- This polynomial bounds the binary state count in the unary exponent `p`, the number `t` of
-tiles and the boundary-prefix length `r`. -/
+/-- Polynomial upper bound on the binary state count in the unary exponent `p`, the number `t` of
+tiles, and the boundary-prefix length `r`. -/
 def stateBound (p t r : ℕ) := 65536 * (p + 1) ^ 2 * (t + 6) ^ 3 * (r + 1)
 
 /-- The binary reader's holes are precisely the fixed-width encodings of repeated packets for

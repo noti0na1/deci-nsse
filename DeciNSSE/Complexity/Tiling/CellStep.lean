@@ -5,7 +5,8 @@ import DeciNSSE.Complexity.Tiling.RecordRun
 ## Main declarations
 
 - `Frame` describes the registers of one checker at a record boundary.
-- `read_cell` computes one complete authenticated-address record including its probe payload.
+- `read_cell` evaluates a complete cell record with its expected address,
+  including the probe payload when `m = false`.
 - `next_frame` propagates the boundary invariant to the successor address.
 -/
 
@@ -28,12 +29,12 @@ def Frame (r : Registers D) (j : Guard I.p) (m : Bool) (i : ℕ) (prev : Option 
     r.count = (if m then min (min i I.side) I.initial.length else 0)
 
 omit [DecidableEq D] in
-/-- Fresh registers satisfy the boundary conditions at traversal index zero. -/
+/-- Fresh registers satisfy the record-boundary invariant at traversal index zero. -/
 theorem initial_frame (j : Guard I.p) (m) : Frame I {copy := j, master := m} j m 0 none := by
   simp [Frame]
 
-/-- A tile at the given address satisfies every applicable side condition, including the
-initial-row prefix. -/
+/-- A tile at the given address satisfies every applicable square boundary condition, including
+the initial-row prefix. -/
 def Boundary (a : Addr I.p) (d : D) : Prop :=
   (a.2.val=0 → d ∈ I.initial[a.1.val]?.getD I.rest) ∧
   (a.1.val=0 → d ∈ I.left) ∧ (a.1.val+1=I.side → d ∈ I.right) ∧
@@ -195,14 +196,13 @@ private theorem tile_eq {r : Registers D} {j : Guard I.p} {m i prev} (fr : Frame
     · simp [last,bnd]
 
 open Classical in
-/-- Reading a whole cell reaches the next boundary exactly when that checker's boundary and
-adjacency tests pass. -/
+/-- Reading a complete cell record reaches the next record boundary exactly when that checker's
+boundary and adjacency tests pass. -/
 theorem read_cell {r : Registers D} {j : Guard I.p} {m i prev} (fr : Frame I r j m i prev)
     (a : Addr I.p) (index : Addr.index m a=i) (d payload) :
     run I (some r) (cellText I m a d payload) =
       if (m=true → Boundary I a d) ∧ (j.val=2*I.p → Neighbor I m prev a d)
       then some (some (nextState I r a d)) else none := by
-  classical
   rw [cellText,encoded_record,List.append_assoc,run_append,slot_success I fr a index le_rfl]
   simp only [Option.bind_some, List.singleton_append, run, tile_step]
   by_cases ok : tileOK I (slots I r a (2*I.p)) d = true
@@ -223,7 +223,6 @@ theorem next_frame {r : Registers D} {j : Guard I.p} {m i prev} (fr : Frame I r 
     (a : Addr I.p) (index : Addr.index m a=i) (d : D) :
     Frame I (nextState I r a d) j m (i+1) (some d) := by
   obtain ⟨copy,master,_,_,_,_,_,count⟩ := fr
-  let s := slots I r a (2*I.p)
   obtain ⟨cz,cl,rz,rl⟩ := bits_flags I r a
   refine ⟨copy,master,rfl,by simp [nextState,tileState],?_,?_,?_,?_⟩
   · intro _

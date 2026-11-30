@@ -12,7 +12,7 @@ trees, so neither answer is vacuous. For contravariant `f` the first system
 still entails `x ≤ y`, while `x ≤ f(y), y ≤ f(x)` does not.
 
 The label readers have `2 * 4^4 = 512` states. In the covariant positive case
-neither side reaches its target, so both scans read all 512 states. The checks
+neither side reaches its target, so both scans explore all 512 steps. The checks
 are `example`s, so they run on every build and export no declarations.
 -/
 
@@ -27,10 +27,10 @@ private def lowerLower : Constraint 1 2 := [.leF 0 ![0], .leF 1 ![1]]
 /-- `x ≤ f(y)` and `y ≤ f(x)`. -/
 private def crossed : Constraint 1 2 := [.leF 0 ![1], .leF 1 ![0]]
 
-/-- The covariant variance at arity one. -/
+/-- Covariant variance at arity one. -/
 private def covariant : Fin 1 → Bool := fun _ => false
 
-/-- The contravariant variance at arity one. -/
+/-- Contravariant variance at arity one. -/
 private def contravariant : Fin 1 → Bool := fun _ => true
 
 /-- The first system has a finite solution. -/

@@ -1,5 +1,4 @@
 import DeciNSSE.Holes.BoundedDepth
-import DeciNSSE.Holes.StartCores
 
 /-! # Protected-letter exchange and finite types
 
@@ -14,9 +13,9 @@ Equal closed types permit identifying a letter whose co-alignment partners are p
 - `Isolated`, `isolated_merge`: an isolated letter merges with a letter of the
   same type.
 
-The monitor-level part (`SameType`, `rowsOf`, `closedType` and their lemmas) is in
-the namespace `DeciNSSE.CoAlignment.Lettered`, for dot notation on monitors; the
-rest is in `DeciNSSE.Exchange`.
+The monitor-level part (`PairRows`, `SameType`, `rowsOf`, and their lemmas) is in
+the namespace `DeciNSSE.CoAlignment.Lettered` for dot notation on monitors;
+`closedType` and the rest are in `DeciNSSE.Exchange`.
 -/
 
 namespace DeciNSSE.CoAlignment
@@ -255,12 +254,6 @@ end Closed
 
 section CoresSets
 variable {Q : Type v}
-
-/-- The cores of every level have decidable equality. -/
-instance instDecEqCores [DecidableEq Q] : ∀ i, DecidableEq (Cores Q i)
-  | 0 => (inferInstance : DecidableEq Q)
-  | i + 1 => by haveI := instDecEqCores i; exact (inferInstance : DecidableEq (Option (Cores Q i)))
-
 variable [Fintype Q] [DecidableEq Q]
 
 variable (Q) in

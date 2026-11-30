@@ -70,7 +70,8 @@ theorem equalSuffix_periodicFrom {W : ℕ → α} {n d s e : ℕ}
     _ = W (k + (n + 1) * (e - s)) := hper _ hb
     _ = W k := periodicFrom_mul hp hk _
 
-/-- Earliest onset and the preceding mismatch. -/
+/-- Every eventually `d`-periodic stream has a least period onset `A ≤ n`, which precedes
+every equal-suffix pair and mismatches at `A - 1` when `A ≠ 0`. -/
 theorem exists_periodicOnset {W : ℕ → α} {n d : ℕ}
     (h : PeriodicFrom W n d) :
     ∃ A, A ≤ n ∧ PeriodicFrom W A d ∧
@@ -126,11 +127,8 @@ theorem rejected_extension (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
   have hc := comparison_take hse.le hev hvw.length_le hp
   rw [htake] at hc
   apply ((isReaderHole_iff M R T v).mp hv).2 s e hse hev hc
-  have hs : (w.take v.length).take s = w.take s := by
-    simp only [List.take_take, min_eq_left (show s ≤ v.length by omega)]
-  have heq : (w.take v.length).take e = w.take e := by simp only [List.take_take, min_eq_left hev]
-  rw [htake] at hs heq
-  simpa only [hs, heq] using hr
+  rw [← htake, List.take_take, List.take_take, min_eq_left (by omega), min_eq_left hev]
+  exact hr
 
 /-- A rejected infinite extension of a hole has no infinite admission. -/
 theorem extension_noInfiniteAdmission (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
@@ -147,19 +145,10 @@ theorem extension_noInfiniteAdmission (M : DFA α Q) (R : Q → Q → Prop) (T :
     exact List.take_prefix _ _
   have hh := rejected_extension M R T hv hvp (ht n hn)
   apply ((isReaderHole_iff M R T _).mp hh).2 s e hse (by simpa using he) ?_ ?_
-  · apply List.prefix_iff_eq_take.mpr
-    apply List.ext_getElem
-    · simp only [List.length_drop, streamPrefix_length, List.length_take]
-      omega
-    · intro i hi hi'
-      have hiN : e + i < n := by
-        simp only [List.length_drop, streamPrefix_length] at hi
-        omega
-      have hsN : s + i < n := by omega
-      have hletter := heq (e + i) (by omega)
-      have hid : e + i - (e - s) = s + i := by omega
-      simp only [hid] at hletter
-      simp [streamPrefix, hletter]
+  · refine List.prefix_iff_eq_take.mpr (List.ext_getElem (by simp; omega) fun i hi _ => ?_)
+    have hletter := heq (e + i) (by omega)
+    rw [show e + i - (e - s) = s + i by omega] at hletter
+    simp [streamPrefix, hletter]
   · simpa only [streamPrefix_take W (show s ≤ n by omega), streamPrefix_take W he] using hr
 
 /-- Replace the prefix, retaining the entire infinite suffix. -/
@@ -245,30 +234,22 @@ theorem compress_periodic_prefix [Fintype Q] (M : DFA α Q) (R : Q → Q → Pro
       M.eval u = M.eval (streamPrefix W A) ∧
       PeriodicFrom (spliceStream u W A) u.length d ∧
       NoInfiniteAdmission M R (spliceStream u W A) := by
-  by_cases hA : A = 0
-  · subst A
-    refine ⟨[], by simp, rfl, spliceStream_periodic hp, ?_⟩
-    exact spliceStream_noInfiniteAdmission M R hp hc rfl (by simp)
-  · obtain ⟨v, _, hv, hve⟩ := Packets.exists_short_evalFrom M M.start
-      (streamPrefix W (A - 1))
-    let u := v ++ [W (A - 1)]
-    have he : M.eval u = M.eval (streamPrefix W A) := by
-      have hAA : A = A - 1 + 1 := by omega
-      rw [hAA, streamPrefix_succ]
-      simp only [u, DFA.eval_append_singleton]
-      change M.step (M.eval v) (W (A - 1)) = _
-      simpa only [DFA.eval, show A - 1 + 1 - 1 = A - 1 by omega] using
-        congrArg (fun q => M.step q (W (A - 1))) hve
+  rcases A with _ | B
+  · exact ⟨[], by simp, rfl, spliceStream_periodic hp,
+      spliceStream_noInfiniteAdmission M R hp hc rfl (by simp)⟩
+  · obtain ⟨v, _, hv, hve⟩ := Packets.exists_short_evalFrom M M.start (streamPrefix W B)
+    let u := v ++ [W B]
+    have he : M.eval u = M.eval (streamPrefix W (B + 1)) := by
+      simp [u, streamPrefix_succ, DFA.eval, hve]
     have hmm : u.length ≠ 0 →
-        spliceStream u W A (u.length - 1 + d) ≠ spliceStream u W A (u.length - 1) := by
+        spliceStream u W (B + 1) (u.length - 1 + d) ≠ spliceStream u W (B + 1) (u.length - 1) := by
       intro _
       have hlen : u.length = v.length + 1 := by simp [u]
-      have hidx : u.length - 1 + d = u.length + (d - 1) := by omega
-      rw [hidx, spliceStream_after]
-      have hlast : spliceStream u W A (u.length - 1) = W (A - 1) := by
+      rw [show u.length - 1 + d = u.length + (d - 1) by omega, spliceStream_after]
+      have hlast : spliceStream u W (B + 1) (u.length - 1) = W B := by
         simp [spliceStream, hlen, u]
-      rw [hlast, show A + (d - 1) = A - 1 + d by omega]
-      exact hm hA
+      rw [hlast, show B + 1 + (d - 1) = B + d by omega]
+      simpa using hm (Nat.succ_ne_zero B)
     exact ⟨u, by simp [u]; omega, he, spliceStream_periodic hp,
       spliceStream_noInfiniteAdmission M R hp hc he hmm⟩
 
@@ -278,10 +259,10 @@ theorem streamPrefix_prefix (W : ℕ → α) {k n : ℕ} (hk : k ≤ n) :
   rw [← streamPrefix_take W hk]
   exact List.take_prefix _ _
 
-/-- Any eventually periodic rejected extension without infinite
-admissions can be truncated to a linear rejected-tail bound. Rejection
-between rejected prefixes makes every cut after the first rejection rejected,
-so the truncation needs no wait for the original phase. -/
+/-- Truncating an eventually periodic rejected stream without infinite admissions yields a
+hole with rejected tail at most `2 * Fintype.card Q`. Because rejection persists between
+rejected prefixes, every prefix from the first rejected cut onward stays in `T`, so truncation
+need not wait for the original periodic onset. -/
 theorem periodic_witness_brt [Fintype Q] (M : DFA α Q)
     (R : Q → Q → Prop) (T : Set Q) [h : RejectedPath M R T]
     {W : ℕ → α} {n d : ℕ} (hd : 0 < d) (hdN : d ≤ Fintype.card Q)
@@ -322,6 +303,17 @@ This bounds the number of such letters, not of successor states. -/
 def ForcedCycles (M : DFA α Q) (T : Set Q) : Prop :=
   ∀ q, RejectedCycle M T q → ∀ a b, M.step q a ∈ T → M.step q b ∈ T → a = b
 
+private theorem step_mem_of_cycle (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
+    [h : RejectedPath M R T] {q : Q} {v c : List α} {a : α}
+    (hv : M.eval v = q) (hqt : q ∈ T) (hr : M.evalFrom q (a :: c) = q) :
+    M.step q a ∈ T := by
+  have ht : M.eval (v ++ a :: c) ∈ T := by
+    simpa only [DFA.eval, DFA.evalFrom_of_append, show M.evalFrom M.start v = q from hv,
+      hr] using hqt
+  have hh := h.between v (v ++ [a]) (v ++ a :: c) (List.prefix_append _ _)
+    ⟨c, by simp⟩ (hv ▸ hqt) ht
+  simpa only [DFA.eval_append_singleton, hv] using hh
+
 /-- Every state of a rejected cycle has a letter that stays in the target. -/
 theorem cycle_safe_letter (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
     [h : RejectedPath M R T] {q : Q} (hq : RejectedCycle M T q) :
@@ -329,14 +321,7 @@ theorem cycle_safe_letter (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
   obtain ⟨⟨v, hv⟩, hqt, ⟨c, hc, hr⟩⟩ := hq
   cases c with
   | nil => exact (hc rfl).elim
-  | cons a c =>
-    refine ⟨a, ?_⟩
-    have ht : M.eval (v ++ a :: c) ∈ T := by
-      simpa only [DFA.eval, DFA.evalFrom_of_append, show M.evalFrom M.start v = q from hv,
-        hr] using hqt
-    have hh := h.between v (v ++ [a]) (v ++ a :: c) (List.prefix_append _ _)
-      (by exact ⟨c, by simp⟩) (hv ▸ hqt) ht
-    simpa only [DFA.eval_append_singleton, hv] using hh
+  | cons a c => exact ⟨a, step_mem_of_cycle M R T hv hqt hr⟩
 
 /-- With forced cycles, the target letter of a rejected-cycle state leads to a rejected-cycle state.
 -/
@@ -348,13 +333,7 @@ theorem forced_cycle_step (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
   cases c with
   | nil => exact (hc rfl).elim
   | cons b c =>
-    have hb : M.step q b ∈ T := by
-      have ht : M.eval (v ++ b :: c) ∈ T := by
-        simpa only [DFA.eval, DFA.evalFrom_of_append, show M.evalFrom M.start v = q from hv,
-          hr] using hqt
-      have hh := h.between v (v ++ [b]) (v ++ b :: c) (List.prefix_append _ _)
-        (by exact ⟨c, by simp⟩) (hv ▸ hqt) ht
-      simpa only [DFA.eval_append_singleton, hv] using hh
+    have hb := step_mem_of_cycle M R T hv hqt hr
     have hab := hf q ⟨⟨v, hv⟩, hqt, ⟨b :: c, hc, hr⟩⟩ a b ha hb
     subst b
     refine ⟨⟨v ++ [a], by simp [hv]⟩, ha, c ++ [a], by simp, ?_⟩
@@ -395,29 +374,22 @@ theorem forced_path_tracks (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
   have hprefix (k : ℕ) : M.eval (v ++ z.take k) ∈ T := by
     apply h.between v (v ++ z.take k) (v ++ z) (List.prefix_append _ _)
       ((List.prefix_append_right_inj v).mpr (List.take_prefix _ _)) (hv ▸ (hq 0).2.1) hc
-  have hrun : ∀ k, k ≤ z.length → M.eval (v ++ z.take k) = q k := by
+  have hkey : ∀ k ≤ z.length, M.eval (v ++ z.take k) = q k ∧ z.take k = streamPrefix a k := by
     intro k
     induction k with
-    | zero => simpa using hv
+    | zero => intro _; exact ⟨by simpa using hv, rfl⟩
     | succ k ih =>
       intro hk
       have hk' : k < z.length := by omega
-      have he := ih (by omega)
+      obtain ⟨he, hp⟩ := ih (by omega)
       have hsafe : M.step (q k) z[k] ∈ T := by
-        have hh := hprefix (k + 1)
         simpa only [List.take_succ_eq_append_getElem hk', ← List.append_assoc,
-          DFA.eval_append_singleton, he] using hh
+          DFA.eval_append_singleton, he] using hprefix (k + 1)
       have ha := hf (q k) (hq k) z[k] (a k) hsafe (hs k)
-      rw [List.take_succ_eq_append_getElem hk', ← List.append_assoc,
-        DFA.eval_append_singleton, he, ha, ← hstep]
-  apply List.ext_getElem
-  · simp
-  · intro k hk hk'
-    have he := hrun k (by omega)
-    have hsafe : M.step (q k) z[k] ∈ T := by
-      have hh := hprefix (k + 1)
-      simpa only [List.take_succ_eq_append_getElem hk, ← List.append_assoc,
-        DFA.eval_append_singleton, he] using hh
-    simpa [streamPrefix] using hf (q k) (hq k) z[k] (a k) hsafe (hs k)
+      refine ⟨?_, ?_⟩
+      · rw [List.take_succ_eq_append_getElem hk', ← List.append_assoc,
+          DFA.eval_append_singleton, he, ha, ← hstep]
+      · rw [List.take_succ_eq_append_getElem hk', hp, ha, streamPrefix_succ]
+  simpa using (hkey z.length le_rfl).2
 
 end DeciNSSE.RejectedTail

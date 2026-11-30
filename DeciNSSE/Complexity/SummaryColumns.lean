@@ -120,39 +120,17 @@ the derived table agrees with `Der(T, ℓ)` along `Ys`. -/
 theorem derivedTable_agree {s : ColumnSummary C k} {Ys : Fin k → List Γ}
     (hs : s = summ T.toLettered ℓ k Ys) (hd : ∀ a b, s.equalTracks a b = true → a = b) :
     Agree (derivedTable T ℓ s).toLettered (der T.toLettered ℓ) Ys (List.finRange k) := by
-  have h1 : ∀ a c, s.exit a c = fcore T.toLettered ℓ c (Ys a) := fun a c =>
-    congrArg (fun s => s.exit a c) hs
-  have h2 : ∀ a c d, s.terminalAdmission a c d = true ↔
-      ∃ p ≤ (Ys a).length, T.toLettered.Λf (zlab T.toLettered ℓ c (Ys a) p) (some (d, ℓ)) :=
-    fun a c d => by
-      simpa only [summ, decide_eq_true_eq] using
-        Bool.eq_iff_iff.mp (congrArg (fun s => s.terminalAdmission a c d) hs)
-  have h3 : ∀ a b, s.equalTracks a b = true ↔ Ys a = Ys b := fun a b => by
-    simpa only [summ, decide_eq_true_eq] using
-      Bool.eq_iff_iff.mp (congrArg (fun s => s.equalTracks a b) hs)
-  have h4 : ∀ a b c c', s.ladderAdmission a b c c' = true ↔
-      derΛ T.toLettered ℓ (some (c, Ys a)) (some (c', Ys b)) := fun a b c c' => by
-    simpa only [summ, decide_eq_true_eq] using
-      Bool.eq_iff_iff.mp (congrArg (fun s => s.ladderAdmission a b c c') hs)
-  refine ⟨rfl, fun a _ b _ hab => hd a b ((h3 a b).mpr hab), fun a _ c => ?_, fun a _ c => ?_,
+  subst hs
+  refine ⟨rfl, fun a _ b _ hab => hd a b (by simpa [summ] using hab),
+    fun a _ c => by simp [der_κ, derivedTable, summ],
+    fun a _ c => by simp [der_Tf, derTf, derivedTable, summ],
     fun L L' _ _ => ?_, fun L L' _ _ => ?_⟩
-  · simp [der_κ, derivedTable, h1]
-  · simp only [der_Tf, derTf, Table.toLettered_Tf, derivedTable, Bool.and_eq_true,
-      Bool.not_eq_true', ← h1, ← h2, Bool.not_eq_true]
-  · rcases L with _ | ⟨c, a⟩ <;> rcases L' with _ | ⟨c', b⟩
-    · simp [derΛ, derivedTable]
-    · simp [derΛ, derivedTable]
-    · simp [derΛ, derivedTable]
-    · simp only [mapLab_some, der_Λ, Table.toLettered_Λ, derivedTable]
-      exact (h4 a b c c').symm
-  · rcases L with _ | ⟨c, a⟩ <;> rcases L' with _ | ⟨c', b⟩
-    · simp [derΛf, derivedTable]
-    · simp [derΛf, derivedTable]
-    · simp [derΛf, derivedTable]
-    · simp only [mapLab_some, der_Λf, derΛf, Table.toLettered_Λf, derivedTable,
-        Bool.or_eq_true, ← h4, ← h1, h2]
+  · rcases L with _ | ⟨c, a⟩ <;> rcases L' with _ | ⟨c', b⟩ <;>
+      simp [derivedTable, summ]
+    simp [derΛ]
+  · rcases L with _ | ⟨c, a⟩ <;> rcases L' with _ | ⟨c', b⟩ <;>
+      simp [derΛf, derivedTable, summ]
 
 end Derived
-
 
 end DeciNSSE.Complexity.Summary

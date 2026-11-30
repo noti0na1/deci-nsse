@@ -67,7 +67,8 @@ theorem le_top (t : FTree n) : t ≤ top := Tree.le_top t.toTree
     Safety.descend (node a).toTree i = (a i).toTree := by
   simp
 
-/-- Flip each leaf by its polarity `p ⊕ pol(π)` along the finite tree. -/
+/-- Normalize a finite tree by flipping each leaf according to `p` XOR the polarity of its
+path. -/
 def normalize (c : Fin n → Bool) (p : Bool) : FTree n → FTree n
   | .bot => if p then .top else .bot
   | .top => if p then .bot else .top

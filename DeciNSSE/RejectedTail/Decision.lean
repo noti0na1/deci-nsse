@@ -31,7 +31,8 @@ variable {α Q : Type*}
 def holeDepthBound (N : ℕ) : ℕ :=
   2 * N * (4 * N - 1) - 1
 
-/-- An elementary witness-length bound, including epsilon. -/
+/-- Elementary witness-length bound obtained by instantiating `ElementaryBound.lengthBound`
+at `holeDepthBound N`. -/
 def holeLengthBound (N : ℕ) : ℕ :=
   ElementaryBound.lengthBound N (holeDepthBound N)
 

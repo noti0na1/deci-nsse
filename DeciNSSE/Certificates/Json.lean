@@ -7,9 +7,9 @@ The parser and verifier behind the command `nsse-check` (`Certificates/Command`)
 The problem has `k`, `variance` (or `arity`), `lits`, `x`, and `y`, as
 described in the README. Certificates are `{"kind":"unsat"}`,
 `{"kind":"refutation","side":"l"|"r","word":[...]}`, or
-`{"kind":"entailment","left":C,"right":C}`. Each cover C has natural
-`window`, `rays` as pairs `[access, period]` of words, and `access` as a list
-of words. Letters and variable indices are checked against their bounds.
+`{"kind":"entailment","left":C,"right":C}`. Each cover `C` specifies a natural
+number `window`, a list `rays` of `[access, period]` word pairs, and a list
+`access` of access words. Letters and variable indices are checked against their bounds.
 -/
 
 namespace DeciNSSE.Certificates.Json

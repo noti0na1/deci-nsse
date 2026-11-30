@@ -1,4 +1,3 @@
-import DeciNSSE.Holes.Exchange
 import DeciNSSE.Holes.Depth
 
 /-! # Shape preservation under level maps
@@ -15,8 +14,7 @@ canonical depth and cannot increase any dictionary.
 The declarations are in the namespace `DeciNSSE.LevelMaps`.
 -/
 namespace DeciNSSE.LevelMaps
-open DeciNSSE.Holes DeciNSSE.CoAlignment DeciNSSE.LetteredHierarchy
-open DeciNSSE.BoundedDepth DeciNSSE.HierarchyDepth DeciNSSE.Exchange
+open DeciNSSE.Holes DeciNSSE.CoAlignment DeciNSSE.LetteredHierarchy DeciNSSE.HierarchyDepth
 open scoped List
 universe u v
 section NoCollapse
@@ -149,7 +147,7 @@ theorem isUnary_hierOf_succ {w : List α} {k : ℕ} (h : IsUnary (hierOf w k)) :
     intro a ha b hb
     rw [List.eq_of_mem_replicate ha, List.eq_of_mem_replicate hb]
 
-/-- Unary levels stay unary above. -/
+/-- If level `k` is unary, then every level `k' ≥ k` is also unary. -/
 theorem isUnary_hierOf_of_le {w : List α} {k : ℕ} (h : IsUnary (hierOf w k)) :
     ∀ k', k ≤ k' → IsUnary (hierOf w k') := by
   intro k' hk
@@ -158,7 +156,7 @@ theorem isUnary_hierOf_of_le {w : List α} {k : ℕ} (h : IsUnary (hierOf w k)) 
   | zero => exact h
   | succ d ih => exact isUnary_hierOf_succ (ih (by omega))
 
-/-- Part of the API: a level is unary exactly from the canonical depth on. -/
+/-- Level `k` of the canonical hierarchy of `w` is unary iff `depth w ≤ k`. -/
 theorem isUnary_iff_depth_le (w : List α) (k : ℕ) : IsUnary (hierOf w k) ↔ depth w ≤ k :=
   ⟨depth_le_of_isUnary, fun h => isUnary_hierOf_of_le (isUnary_depth w) k h⟩
 

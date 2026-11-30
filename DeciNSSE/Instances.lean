@@ -1,4 +1,4 @@
-import DeciNSSE.Semantics.Normalization
+import Mathlib.Data.Fin.VecNotation
 
 /-! # Product and arrow variance
 

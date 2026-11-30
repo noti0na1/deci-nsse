@@ -5,8 +5,8 @@ import Mathlib.Data.Fintype.BigOperators
 
 ## Main declarations
 
-- `StoppingTable.ofStates_size` and `StoppingTable.decode_size` count the permanent sink.
-- `discover_spec` gives distinctness and preservation of a state invariant under enumeration.
+- `StoppingTable.ofStates_size` and `StoppingTable.decode_size` count states including the absorbing sink.
+- `discover_spec` and `discover_closed` give distinctness, invariant preservation, and transition closure under enumeration.
 -/
 
 namespace DeciNSSE.Complexity.Tiling
@@ -47,6 +47,52 @@ private theorem nodup_eraseDups [DecidableEq σ] (l : List σ) : l.eraseDups.Nod
         simp_all [beq_iff_eq]; exact fun hm => hx _ hm rfl
   exact go l [] (by simp)
 
+private theorem visit_spec [DecidableEq σ] (alphabet : List α)
+    (go : σ → α → Option σ) (P : σ → Prop)
+    (step : ∀ s, P s → ∀ a ∈ alphabet, ∀ r, go s a = some r → P r) :
+    ∀ (k : ℕ) (todo seen : List σ), todo ⊆ seen → seen.Nodup → (∀ s ∈ seen, P s) →
+      let xs := discover.visit alphabet go k todo seen
+      (seen ⊆ xs ∧ xs.Nodup ∧ ∀ s ∈ xs, P s) ∧
+      ∀ fuel, (∀ ys : List σ, ys.Nodup → (∀ x ∈ ys, P x) → ys.length ≤ fuel) →
+        seen.length + k = fuel + todo.length →
+        (∀ q ∈ seen, q ∉ todo → ∀ a ∈ alphabet, ∀ r, go q a = some r → r ∈ seen) →
+        ∀ q ∈ xs, ∀ a ∈ alphabet, ∀ r, go q a = some r → r ∈ xs
+  | 0, todo, seen, _, hn, hP =>
+      ⟨⟨List.Subset.refl _, hn, hP⟩, fun fuel bound len done => by
+        have hl := bound seen hn hP
+        have he : todo = [] := List.length_eq_zero_iff.mp (by omega)
+        exact fun q hq => done q hq (by simp [he])⟩
+  | _ + 1, [], seen, _, hn, hP =>
+      ⟨⟨List.Subset.refl _, hn, hP⟩, fun _ _ _ done q hq => done q hq (by simp)⟩
+  | k + 1, q :: qs, seen, hsub, hn, hP => by
+      let fresh := ((alphabet.filterMap (go q)).eraseDups).filter (· ∉ seen)
+      have hmem (r) : r ∈ fresh ↔ (∃ a ∈ alphabet, go q a = some r) ∧ r ∉ seen := by
+        simp [fresh, List.mem_filterMap]
+      have hsub' : qs ++ fresh ⊆ fresh ++ seen := fun r h =>
+        (List.mem_append.mp h).elim
+          (fun h => List.mem_append_right _ (hsub (List.mem_cons_of_mem q h)))
+          (List.mem_append_left _)
+      have hn' : (fresh ++ seen).Nodup := List.nodup_append.mpr
+        ⟨(nodup_eraseDups _).filter _, hn, fun _ hx _ hy e => ((hmem _).mp hx).2 (e ▸ hy)⟩
+      have hP' : ∀ r ∈ fresh ++ seen, P r := fun r hr =>
+        (List.mem_append.mp hr).elim
+          (fun h => let ⟨a, ha, he⟩ := ((hmem _).mp h).1
+            step q (hP _ (hsub List.mem_cons_self)) a ha r he)
+          (hP r)
+      obtain ⟨⟨hinc, hnd, hinv⟩, hcl⟩ :=
+        visit_spec alphabet go P step k (qs ++ fresh) (fresh ++ seen) hsub' hn' hP'
+      refine ⟨⟨fun x hx => hinc (List.mem_append_right _ hx), hnd, hinv⟩,
+        fun fuel bound len done => hcl fuel bound ?_ ?_⟩
+      · simp only [List.length_append, List.length_cons] at len ⊢; omega
+      · intro r hr notTodo a ha t hgo
+        by_cases ht : t ∈ seen
+        · exact List.mem_append_right _ ht
+        by_cases eq : r = q
+        · subst r; exact List.mem_append_left _ ((hmem _).mpr ⟨⟨a, ha, hgo⟩, ht⟩)
+        · simp only [List.mem_append, not_or] at notTodo
+          have hr' := (List.mem_append.mp hr).resolve_left notTodo.2
+          exact List.mem_append_right _ (done r hr' (by simp [eq, notTodo.1]) a ha t hgo)
+
 /-- The discovered list contains the start, has distinct entries, and preserves every invariant
 closed under successful transitions. -/
 theorem discover_spec [DecidableEq σ] (alphabet : List α)
@@ -54,86 +100,21 @@ theorem discover_spec [DecidableEq σ] (alphabet : List α)
     (start : σ) (P : σ → Prop) (hi : P start)
     (step : ∀ s, P s → ∀ a ∈ alphabet, ∀ r, go s a = some r → P r) :
     let xs := discover alphabet go fuel start
-    start ∈ xs ∧ xs.Nodup ∧ ∀ s ∈ xs, P s := by
-  have run (k) (todo seen : List σ) (ht : todo ⊆ seen) (hs : start ∈ seen)
-      (hn : seen.Nodup) (hP : ∀ s ∈ seen, P s) :
-      let xs := discover.visit alphabet go k todo seen
-      start ∈ xs ∧ xs.Nodup ∧ ∀ s ∈ xs, P s := by
-    induction k generalizing todo seen with
-    | zero => exact ⟨hs, hn, hP⟩
-    | succ k ih =>
-      cases todo with
-      | nil => exact ⟨hs, hn, hP⟩
-      | cons s todo =>
-        let fresh := ((alphabet.filterMap (go s)).eraseDups).filter (· ∉ seen)
-        change let xs := discover.visit alphabet go k (todo ++ fresh) (fresh ++ seen); _
-        apply ih
-        · intro q h
-          rcases List.mem_append.mp h with h | h
-          · exact List.mem_append_right _ (ht (List.mem_cons_of_mem s h))
-          · exact List.mem_append_left _ h
-        · exact List.mem_append_right _ hs
-        · apply List.nodup_append.mpr
-          exact ⟨(nodup_eraseDups _).filter _, hn,
-            fun x hx y hy he => of_decide_eq_true (List.mem_filter.mp hx).2 (he ▸ hy)⟩
-        · intro r hr
-          rcases List.mem_append.mp hr with h | h
-          · obtain ⟨a, ha, he⟩ :=
-              List.mem_filterMap.mp (List.mem_eraseDups.mp (List.mem_filter.mp h).1)
-            exact step s (hP s (ht List.mem_cons_self)) a ha r he
-          · exact hP r h
-  exact run fuel [start] [start] (fun _ h => h) (by simp) (by simp) (by simpa using hi)
+    start ∈ xs ∧ xs.Nodup ∧ ∀ s ∈ xs, P s :=
+  let ⟨hinc, hnd, hinv⟩ := (visit_spec alphabet go P step fuel [start] [start]
+    (fun _ h => h) (by simp) (by simpa using hi)).1
+  ⟨hinc List.mem_cons_self, hnd, hinv⟩
 
-/-- Once the processing allowance covers all distinct invariant states, every
-successful successor of a discovered state has a number. -/
+/-- Once the processing allowance covers all distinct invariant states, the discovered list is
+closed under all transitions on `alphabet`. -/
 theorem discover_closed [DecidableEq σ] (alphabet : List α)
     (go : σ → α → Option σ) (fuel : ℕ)
     (start : σ) (P : σ → Prop) (hi : P start)
     (step : ∀ q, P q → ∀ a ∈ alphabet, ∀ r, go q a = some r → P r)
     (bound : ∀ xs : List σ, xs.Nodup → (∀ x ∈ xs, P x) → xs.length ≤ fuel) :
     let xs := discover alphabet go fuel start
-    ∀ q ∈ xs, ∀ a ∈ alphabet, ∀ r, go q a = some r → r ∈ xs := by
-  have run (k : ℕ) (todo seen : List σ) (sub : todo ⊆ seen) (nd : seen.Nodup)
-      (inv : ∀ q ∈ seen, P q) (len : seen.length + k = fuel + todo.length)
-      (done : ∀ q ∈ seen, q ∉ todo →
-        ∀ a ∈ alphabet, ∀ r, go q a = some r → r ∈ seen) :
-      let xs := discover.visit alphabet go k todo seen
-      ∀ q ∈ xs, ∀ a ∈ alphabet, ∀ r, go q a = some r → r ∈ xs := by
-    induction k generalizing todo seen with
-    | zero =>
-      have hl := bound seen nd inv
-      have he : todo = [] := List.length_eq_zero_iff.mp (by omega)
-      exact fun q hq => done q hq (by simp [he])
-    | succ k ih =>
-      cases todo with
-      | nil => exact fun q hq => done q hq (by simp)
-      | cons q qs =>
-        let fresh := ((alphabet.filterMap (go q)).eraseDups).filter (· ∉ seen)
-        have mem (r) : r ∈ fresh ↔ (∃ a ∈ alphabet, go q a = some r) ∧ r ∉ seen := by
-          simp [fresh,List.mem_filterMap]
-        refine ih (qs ++ fresh) (fresh ++ seen) ?_ ?_ ?_ ?_ ?_
-        · intro r h
-          rcases List.mem_append.mp h with h | h
-          · exact List.mem_append_right _ (sub (List.mem_cons_of_mem q h))
-          · exact List.mem_append_left _ h
-        · exact List.nodup_append.mpr ⟨(nodup_eraseDups _).filter _,nd,
-            fun _ hx _ hy e => ((mem _).mp hx).2 (e ▸ hy)⟩
-        · intro r hr
-          rcases List.mem_append.mp hr with h | h
-          · obtain ⟨a,ha,he⟩ := ((mem _).mp h).1
-            exact step q (inv _ (sub List.mem_cons_self)) a ha r he
-          · exact inv _ h
-        · simp only [List.length_append, List.length_cons] at len ⊢; omega
-        · intro r hr notTodo a ha t hgo
-          by_cases ht : t ∈ seen
-          · exact List.mem_append_right _ ht
-          by_cases eq : r = q
-          · subst r; exact List.mem_append_left _ ((mem _).mpr ⟨⟨a,ha,hgo⟩,ht⟩)
-          · simp only [List.mem_append, not_or] at notTodo
-            have hr' := (List.mem_append.mp hr).resolve_left notTodo.2
-            exact List.mem_append_right _ (done r hr' (by simp [eq,notTodo.1]) a ha t hgo)
-  exact run fuel [start] [start] (fun _ h => h) (by simp) (by simpa using hi)
-    (by simp [Nat.add_comm])
-    (by simp)
+    ∀ q ∈ xs, ∀ a ∈ alphabet, ∀ r, go q a = some r → r ∈ xs :=
+  (visit_spec alphabet go P step fuel [start] [start]
+    (fun _ h => h) (by simp) (by simpa using hi)).2 fuel bound (by simp [Nat.add_comm]) (by simp)
 
 end DeciNSSE.Complexity.Tiling

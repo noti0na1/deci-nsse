@@ -1,18 +1,16 @@
-import Mathlib.Algebra.Order.BigOperators.Group.List
-import Mathlib.Algebra.Order.Group.Nat
 import Mathlib.Data.List.FinRange
 
 /-! # Binary automata
 
 The hardness reduction starts from universality of nondeterministic automata
-over the alphabet `Fin 2`. A `BinNFA m` has the states `Fin m`, Boolean
+over the alphabet `Fin 2`. A `BinNFA m` has state set `Fin m`, Boolean
 predicates for initial and final states, and a list of transitions; `Accepts`
 is its language.
 
-Automata with structured states are given by step functions. `Runs next p w`
-says that some run of the step function `next` from `p` reads `w`, all states
-being final. Through an injective index into `Fin m`, a step function on finitely
-many listed states becomes a `BinNFA` (`BinNFA.ofStep`) with the same language
+Automata with structured states are specified by step functions. `Runs next p w`
+holds when some run of `next` from `p` reads `w`, with all states final. Given
+an injective encoding into `Fin m`, a step function on finitely many listed
+states compiles to a `BinNFA` (`BinNFA.ofStep`) with the same language
 (`BinNFA.accepts_ofStep`).
 
 ## Main declarations
@@ -24,7 +22,7 @@ many listed states becomes a `BinNFA` (`BinNFA.ofStep`) with the same language
 
 namespace DeciNSSE.Complexity
 
-/-- A nondeterministic automaton over the letters `Fin 2` with the states `Fin m`. -/
+/-- A nondeterministic finite automaton over `Fin 2` with state set `Fin m`. -/
 structure BinNFA (m : ℕ) where
   /-- The initial states. -/
   init : Fin m → Bool
@@ -100,8 +98,8 @@ namespace BinNFA
 
 variable {S : Type*} {m : ℕ}
 
-/-- The binary automaton, all of whose states are final, of the step function `next` on
-the listed states, with the initial states `starts`, through the index `idx`. -/
+/-- Compile a step function `next` on listed states into an all-final `BinNFA m` using initial
+states `starts` and state encoding `idx`. -/
 def ofStep (states starts : List S) (next : S → Fin 2 → List S) (idx : S → Fin m) :
     BinNFA m where
   init i := starts.any fun p => idx p == i
@@ -111,7 +109,8 @@ def ofStep (states starts : List S) (next : S → Fin 2 → List S) (idx : S →
 
 variable {states starts : List S} {next : S → Fin 2 → List S} {idx : S → Fin m}
 
-/-- With an injective index, the transitions from the index of `p` are those of `p`. -/
+/-- When `idx` is injective, the transitions out of `idx p` are precisely the images of
+`next p`. -/
 theorem mem_trans_ofStep (hidx : Function.Injective idx) (hall : ∀ p, p ∈ states) (p : S)
     (a : Fin 2) (j : Fin m) :
     (idx p, a, j) ∈ (ofStep states starts next idx).trans ↔ ∃ q ∈ next p a, idx q = j := by
@@ -124,7 +123,7 @@ theorem mem_trans_ofStep (hidx : Function.Injective idx) (hall : ∀ p, p ∈ st
   · rintro ⟨q, hq, rfl⟩
     exact ⟨p, hall p, a, q, hq, rfl, rfl, rfl⟩
 
-/-- With an injective index, runs from the index of `p` are the runs of `p`. -/
+/-- When `idx` is injective, paths from `idx p` correspond to runs of `next` from `p`. -/
 theorem exists_path_ofStep (hidx : Function.Injective idx) (hall : ∀ p, p ∈ states)
     (p : S) (u : List (Fin 2)) :
     (∃ j, (ofStep states starts next idx).Path (idx p) u j) ↔ Runs next p u := by
@@ -139,8 +138,8 @@ theorem exists_path_ofStep (hidx : Function.Injective idx) (hall : ∀ p, p ∈ 
       obtain ⟨j, hpath⟩ := (ih q).2 hrun
       exact ⟨j, idx q, ⟨q, hq, rfl⟩, hpath⟩
 
-/-- **Structured automata as binary automata.** With an injective index, the automaton
-accepts a word iff some initial state has a run on it. -/
+/-- When `idx` is injective, the compiled automaton accepts `u` iff some initial state has a run
+on `u`. -/
 theorem accepts_ofStep (hidx : Function.Injective idx) (hall : ∀ p, p ∈ states)
     (u : List (Fin 2)) :
     (ofStep states starts next idx).Accepts u ↔ ∃ p ∈ starts, Runs next p u := by
@@ -157,16 +156,17 @@ theorem accepts_ofStep (hidx : Function.Injective idx) (hall : ∀ p, p ∈ stat
 transitions per listed state. -/
 theorem length_trans_ofStep_le {c : ℕ} (h : ∀ p a, (next p a).length ≤ c) :
     (ofStep states starts next idx).trans.length ≤ states.length * (2 * c) := by
-  have hp (p : S) : ((List.finRange 2).flatMap fun a =>
-      (next p a).map fun q => (idx p, a, idx q)).length ≤ 2 * c := by
-    rw [List.length_flatMap]
-    refine (List.sum_le_length_nsmul _ c fun x hx => ?_).trans (by simp)
-    obtain ⟨a, -, rfl⟩ := List.mem_map.mp hx
-    simpa using h p a
-  rw [ofStep, List.length_flatMap]
-  refine (List.sum_le_length_nsmul _ (2 * c) fun x hx => ?_).trans (by simp [mul_comm])
-  obtain ⟨p, -, rfl⟩ := List.mem_map.mp hx
-  exact hp p
+  change (states.flatMap fun p =>
+    (List.finRange 2).flatMap fun a => (next p a).map fun q => (idx p, a, idx q)).length ≤ _
+  have h2 : List.finRange 2 = [0, 1] := by decide
+  induction states with
+  | nil => simp
+  | cons p states ih =>
+    have h0 := h p 0
+    have h1 := h p 1
+    simp only [List.flatMap_cons, h2, List.flatMap_nil, List.append_nil,
+      List.length_append, List.length_map, List.length_cons, Nat.succ_mul] at ih ⊢
+    omega
 
 end BinNFA
 

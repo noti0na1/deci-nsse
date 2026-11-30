@@ -13,8 +13,8 @@ namespace DeciNSSE.Complexity.Rejection
 
 open Directions
 
-/-- The binary words without the prefix `00`: the initial state `0` reads `0` to `1` and `1`
-to `2`, the state `1` reads `1` to `2`, and the state `2` loops; all states are final. -/
+/-- All-final binary automaton accepting the words without the prefix `00`: state `0` (initial)
+moves to `1` on `0` and to `2` on `1`, state `1` moves to `2` on `1`, and state `2` loops. -/
 private def noZeroZero : BinNFA 3 :=
   ⟨fun q => q = 0, fun _ => true, [(0, 0, 1), (0, 1, 2), (1, 1, 2), (2, 0, 2), (2, 1, 2)]⟩
 
@@ -35,19 +35,17 @@ private theorem noZeroZero_accepts_iff (u : List (Fin 2)) :
     obtain rfl : p₁ = 1 := by simpa [noZeroZero] using h₁
     simp [noZeroZero] at h₂
   · intro h
-    have two := noZeroZero_acceptsFrom_two
     refine ⟨0, rfl, ?_⟩
-    rcases u with _ | ⟨a, _ | ⟨b, v⟩⟩
+    rcases u with _ | ⟨a, v⟩
     · exact ⟨0, rfl, rfl⟩
     · fin_cases a
-      · exact ⟨1, rfl, 1, by simp [noZeroZero], rfl⟩
-      · exact noZeroZero.acceptsFrom_cons (by simp [noZeroZero]) (two [])
-    · fin_cases a
-      · fin_cases b
-        · exact absurd ⟨v, rfl⟩ h
-        · exact noZeroZero.acceptsFrom_cons (q := 1) (by simp [noZeroZero])
-            (noZeroZero.acceptsFrom_cons (by simp [noZeroZero]) (two v))
-      · exact noZeroZero.acceptsFrom_cons (by simp [noZeroZero]) (two (b :: v))
+      · rcases v with _ | ⟨b, v⟩
+        · exact ⟨1, rfl, 1, by simp [noZeroZero], rfl⟩
+        · fin_cases b
+          · exact absurd ⟨v, rfl⟩ h
+          · exact noZeroZero.acceptsFrom_cons (q := 1) (by simp [noZeroZero])
+              (noZeroZero.acceptsFrom_cons (by simp [noZeroZero]) (noZeroZero_acceptsFrom_two v))
+      · exact noZeroZero.acceptsFrom_cons (by simp [noZeroZero]) (noZeroZero_acceptsFrom_two v)
 
 /-- For `W = 00` at arity three, the unsafe words are the binary words that extend `00`. -/
 example (θ : Side) (w : List (Fin 3)) :

@@ -1,5 +1,4 @@
 import DeciNSSE.Complexity.Tiling.Packets
-import DeciNSSE.Complexity.Tiling.Bits
 
 /-! # Address bits and grid order
 
@@ -62,7 +61,8 @@ theorem index_inj (master : Bool) : Function.Injective (index (p := p) master) :
     Nat.div_eq_of_lt, x.1.isLt, x.2.isLt, y.1.isLt, y.2.isLt] at hm hd <;>
     apply Prod.ext <;> apply Fin.ext <;> assumption
 
-/-- Carry into bit `i` is present exactly when all less significant bits are one. -/
+/-- Bit `i` of `v + 1` flips bit `i` of `v` exactly when all less significant bits of `v` are
+`1`. -/
 theorem increment_testBit (v i : ℕ) :
     (v+1).testBit i = (v.testBit i ^^ decide (∀ j : Fin i, v.testBit j = true)) := by
   induction i generalizing v with
@@ -118,8 +118,8 @@ theorem last_bits {x : Fin (2^p)} : (∀ j < p, x.val.testBit j = true) ↔ x.va
 
 end Addr
 
-/-- List the addresses in traversal order, with the master advancing through rows and the probes
-through columns. -/
+/-- List the addresses in traversal order: row-major for the master (`master = true`) and
+column-major for the probes (`master = false`). -/
 def order (s : ℕ) (master : Bool) := if master then rowOrder s else colOrder s
 
 /-- The traversal indices of the ordered cells are the consecutive integers starting at zero. -/

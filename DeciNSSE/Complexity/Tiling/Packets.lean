@@ -1,4 +1,3 @@
-import DeciNSSE.Holes.Hierarchy.Canonical
 import DeciNSSE.Complexity.Tiling.Fields
 import DeciNSSE.Complexity.Tiling.Controller
 
@@ -12,7 +11,6 @@ import DeciNSSE.Complexity.Tiling.Controller
 -/
 
 namespace DeciNSSE.Complexity.Tiling
-open CoAlignment Holes
 open scoped List
 
 /-- A packet contains a list of probe words followed by a master word over the same data
@@ -50,19 +48,22 @@ private theorem data_inj : Function.Injective (Token.data : α → Token α) :=
   fun _ _ h => Token.data.inj h
 
 private theorem probes_inj : Function.Injective (probeText (α := α)) := by
-  classical
   intro ps qs he
-  have parse (v : List (List α)) :
-      LetteredHierarchy.cutAt .stop (probeText v) = v.map (List.map Token.data) := by
-    have he : probeText v = LetteredHierarchy.expand .stop (v.map (List.map Token.data)) := by
-      simp [probeText, LetteredHierarchy.expand, List.flatMap_map]
-    rw [he]
-    apply LetteredHierarchy.cutAt_expand
-    rintro _ hx
-    obtain ⟨x, _, rfl⟩ := List.mem_map.mp hx
+  have expand_eq (v : List (List α)) :
+      probeText v = LetteredHierarchy.expand .stop (v.map (List.map Token.data)) := by
+    simp [probeText, LetteredHierarchy.expand, List.flatMap_map]
+  have noStop (v : List (List α)) : ∀ X ∈ v.map (List.map Token.data), Token.stop ∉ X := by
+    rintro _ hX
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp hX
     simp
+  have hp : ps.map (List.map Token.data) <+: qs.map (List.map Token.data) :=
+    (LetteredHierarchy.expand_prefix_iff (noStop ps) (noStop qs)).mp
+      (by rw [← expand_eq ps, ← expand_eq qs, he])
+  have hq : qs.map (List.map Token.data) <+: ps.map (List.map Token.data) :=
+    (LetteredHierarchy.expand_prefix_iff (noStop qs) (noStop ps)).mp
+      (by rw [← expand_eq qs, ← expand_eq ps, he])
   exact List.map_injective_iff.mpr (List.map_injective_iff.mpr data_inj)
-    ((parse ps).symm.trans (he ▸ parse qs))
+    (hp.eq_of_length (le_antisymm hp.length_le hq.length_le))
 
 private theorem no_bang (v : List (List α)) : .bang ∉ probeText v := by simp [probeText]
 
@@ -99,8 +100,8 @@ theorem suffix_test_iff (P : Packet α) :
   · intro h i
     exact (one i).mpr (h _ (List.getElem_mem _))
 
-/-- Every earlier probe field and master field passes the mismatched-color comparison test
-against its counterpart in the last packet. -/
+/-- Every earlier probe field and master field has no color-mismatched comparison against its
+counterpart in the last packet. -/
 def CopyClear (ps : List (Packet α)) (P : Packet α) : Prop :=
   let w := ps.flatMap Packet.render ++ P.render
   let e := (ps.flatMap Packet.render).length
@@ -118,13 +119,12 @@ theorem copy_test_iff (ps : List (Packet α)) (P : Packet α) :
   let all := ps.flatMap Packet.render
   let w := all ++ P.render
   have tests (i : Fin ps.length) :
-      let u := (ps.take i).flatMap Packet.render
-      let Q := ps[i]
-      (¬ mismatch w u.length all.length (probeText Q.probes) (probeText P.probes) false ∧
-       ¬ mismatch w (u.length + (probeText Q.probes).length + 1)
+      (¬ mismatch w ((ps.take i).flatMap Packet.render).length all.length
+          (probeText ps[i].probes) (probeText P.probes) false ∧
+       ¬ mismatch w (((ps.take i).flatMap Packet.render).length + (probeText ps[i].probes).length + 1)
          (all.length + (probeText P.probes).length + 1)
-           (Q.master.map Token.data) (P.master.map Token.data) false)
-        ↔ Q = P := by
+           (ps[i].master.map Token.data) (P.master.map Token.data) false)
+        ↔ ps[i] = P := by
     let u := (ps.take i).flatMap Packet.render
     let Q := ps[i]
     let mid := (ps.drop (i.val + 1)).flatMap Packet.render
@@ -155,21 +155,10 @@ theorem copy_test_iff (ps : List (Packet α)) (P : Packet α) :
         clear_fields_iff h₃ h₄ horder (no_bang _) (no_bang _)
           (by rw [hm]; exact List.prefix_append ..) false
     change (_ ∧ _) ↔ Q = P
-    rw [master]
-    constructor
-    · rintro ⟨hp, hm⟩
-      have he := (probes hm).mp hp
-      exact (show ∀ a b : Packet α, a.probes = b.probes → a.master = b.master → a = b by
-        rintro ⟨_, _⟩ ⟨_, _⟩ rfl rfl; rfl) Q P he hm
-    · intro he
-      exact ⟨(probes (congrArg Packet.master he)).mpr (congrArg Packet.probes he),
-        congrArg Packet.master he⟩
-  constructor
-  · intro h Q hQ
-    obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.mp hQ
-    exact (tests ⟨i,hi⟩).mp (h _)
-  · intro h i
-    exact (tests i).mpr (h _ (List.getElem_mem _))
+    rw [master, and_congr_left probes]
+    cases Q; cases P; simp
+  exact ⟨fun h Q hQ => let ⟨i, hi, he⟩ := List.mem_iff_getElem.mp hQ; he ▸ (tests ⟨i, hi⟩).mp (h _),
+    fun h i => (tests i).mpr (h _ (List.getElem_mem _))⟩
 
 variable {D : Type*} {t : ℕ}
 

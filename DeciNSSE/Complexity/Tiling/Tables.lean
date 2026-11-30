@@ -12,7 +12,7 @@ namespace DeciNSSE.Complexity.Tiling
 open Holes
 variable {α σ : Type*}
 
-/-- Finite tables with an absorbing nontarget sink and irreflexive admissions. -/
+/-- Finite stopping tables with an absorbing nontarget sink and irreflexive admissions. -/
 structure StoppingTable (α : Type*) where
   /-- The number of states in the table. -/
   size : ℕ
@@ -41,12 +41,30 @@ structure StoppingTable (α : Type*) where
 def StoppingTable.dfa (M : StoppingTable α) : DFA α (Fin M.size) :=
   ⟨M.step, M.start, ↑M.target⟩
 
+/-- Every word keeps the absorbing sink at the sink. -/
+theorem StoppingTable.evalFrom_sink (M : StoppingTable α) (w : List α) :
+    M.dfa.evalFrom M.sink w = M.sink := by
+  induction w with
+  | nil => rfl
+  | cons a w ih => simpa [DFA.evalFrom_cons, StoppingTable.dfa, M.absorb] using ih
+
+/-- No nonempty continuation from a target state reaches a target state again. -/
+theorem StoppingTable.not_target_after_target (M : StoppingTable α) {q : Fin M.size}
+    (hq : q ∈ M.target) {w : List α} (hw : w ≠ []) :
+    M.dfa.evalFrom q w ∉ M.target := by
+  cases w with
+  | nil => exact (hw rfl).elim
+  | cons a w =>
+    change M.dfa.evalFrom (M.step q a) w ∉ M.target
+    rw [M.stop q hq, M.evalFrom_sink]
+    exact M.sink_clear
+
 /-- A table hole is a word reaching a target without an admitted comparison of suffixes. -/
 def StoppingTable.Hole (M : StoppingTable α) :=
   IsReaderHole M.dfa (fun q r => (q, r) ∈ M.pairs) (↑M.target)
 
-/-- Number the start first. The index just past the list is the permanent sink.
-Missing transitions, including transitions to unlisted states, go to the sink. -/
+/-- Number the start state first, placing the absorbing sink at the index just past the listed
+states. Missing transitions, including transitions to unlisted states, go to the sink. -/
 def StoppingTable.ofStates [DecidableEq σ] (states : List σ) (initial : σ)
     (go : σ → α → Option σ) (final : σ → Bool) (rel : σ → σ → Bool)
     (hi : final initial = false) : StoppingTable α :=

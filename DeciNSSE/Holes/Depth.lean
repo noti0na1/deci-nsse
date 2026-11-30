@@ -1,4 +1,5 @@
-import DeciNSSE.Holes.BoundedDepth
+import DeciNSSE.Holes.Hierarchy.Starts
+import DeciNSSE.Holes.Hierarchy.Unary
 
 /-! # Canonical hierarchy depth
 
@@ -15,7 +16,7 @@ The declarations are in the namespace `DeciNSSE.HierarchyDepth`.
 -/
 
 namespace DeciNSSE.HierarchyDepth
-open DeciNSSE.LetteredHierarchy DeciNSSE.BoundedDepth
+open DeciNSSE.LetteredHierarchy
 open scoped List
 
 universe u v
@@ -61,8 +62,13 @@ theorem exists_isUnary_hierOf (w : List α) : ∃ k, IsUnary (hierOf w k) := by
   have := key (w.length + 1)
   omega
 
+private local instance instDecidableIsUnary {Γ : Type*} [DecidableEq Γ] (w : List Γ) :
+    Decidable (IsUnary w) :=
+  inferInstanceAs (Decidable (∀ a ∈ w, ∀ b ∈ w, a = b))
+
 /-- The canonical depth `D(w)`: the first unary level of the canonical hierarchy. -/
-def depth (w : List α) : ℕ := Nat.find (exists_isUnary_hierOf w)
+def depth (w : List α) : ℕ :=
+  Nat.find (exists_isUnary_hierOf w)
 
 /-- The level at the canonical depth is unary. -/
 theorem isUnary_depth (w : List α) : IsUnary (hierOf w (depth w)) :=

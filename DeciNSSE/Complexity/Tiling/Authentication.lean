@@ -4,8 +4,8 @@ import DeciNSSE.Complexity.Tiling.CutGeometry
 
 ## Main declarations
 
-- `hole_packets_iff` characterizes holes reaching the final state by packet
-  equality and authentication of the probes in the last packet.
+- `hole_packets_iff` characterizes target-reaching holes by packet equality and
+  suffix authentication of the probes in the last packet.
 -/
 
 namespace DeciNSSE.Complexity.Tiling
@@ -88,7 +88,6 @@ private theorem clear_fields [DecidableEq D] (I : Square D) (e : D ≃ Fin t)
     let w := ps.flatMap Packet.render
     (tokenReader I e).Hole w ↔ ∀ A B : FieldCut ps,
       IsComp w A.pos B.pos → ¬FieldCut.related (2*I.p) A B := by
-  let w := ps.flatMap Packet.render
   dsimp only
   rw [StoppingTable.Hole, isReaderHole_iff]
   have target := (final_iff I e _).mpr final
@@ -132,14 +131,25 @@ private theorem earlier_color (qs : List (Packet α)) (P : Packet α) (i : Fin q
 private theorem last_color (qs : List (Packet α)) (P : Packet α) (m j h) :
     (lastCut qs P m j h).color = cutColor (P.field m) j := by simp [FieldCut.color,lastCut]
 
-private theorem split_cut (qs : List (Packet α)) (P : Packet α) (C : FieldCut (qs++[P])) :
-    (∃ i : Fin qs.length, ∃ h, C = earlier qs P i C.master C.offset h) ∨
-      ∃ h, C = lastCut qs P C.master C.offset h := by
-  obtain ⟨⟨i,hi⟩,m,j,hj⟩ := C
-  by_cases lt : i < qs.length
-  · exact Or.inl ⟨⟨i,lt⟩,by simpa [List.getElem_append_left lt] using hj,rfl⟩
-  · have eq : i = qs.length := by simp at hi; omega
-    subst i; exact Or.inr ⟨by simpa using hj,rfl⟩
+private theorem cut_before_last (qs : List (Packet α)) (P : Packet α) (C : FieldCut (qs ++ [P]))
+    (hlt : C.copy.val < qs.length) :
+    ∃ i : Fin qs.length, C.offset ≤ (qs[i].field C.master).length ∧
+      C.pos = ((qs.take i).flatMap Packet.render).length + (qs[i].lead C.master).length + C.offset ∧
+      C.color = cutColor (qs[i].field C.master) C.offset := by
+  let i : Fin qs.length := ⟨C.copy.val, hlt⟩
+  refine ⟨i, by simpa [i, List.getElem_append_left hlt] using C.bound, ?_, ?_⟩
+  · simp [FieldCut.pos, i, List.take_append_of_le_length hlt.le, List.getElem_append_left hlt]
+  · simp [FieldCut.color, i, List.getElem_append_left hlt]
+
+private theorem cut_at_last (qs : List (Packet α)) (P : Packet α) (C : FieldCut (qs ++ [P]))
+    (heq : C.copy.val = qs.length) :
+    C.offset ≤ (P.field C.master).length ∧
+      C.pos = (qs.flatMap Packet.render).length + (P.lead C.master).length + C.offset ∧
+      C.color = cutColor (P.field C.master) C.offset := by
+  obtain ⟨⟨i, hi⟩, m, j, hj⟩ := C
+  dsimp only at heq
+  subst heq
+  exact ⟨by simpa using hj, by simp [FieldCut.pos], by simp [FieldCut.color]⟩
 
 private theorem copyClear_iff_fields (qs : List (Packet α)) (P : Packet α) :
     CopyClear qs P ↔ ∀ (i : Fin qs.length) (m : Bool),
@@ -152,8 +162,8 @@ private theorem copyClear_iff_fields (qs : List (Packet α)) (P : Packet α) :
     CopyClear, Packet.lead, Packet.field, Bool.false_eq_true, ite_false, ite_true,
     List.length_append, List.length_nil, List.length_singleton, Nat.add_zero, Nat.add_assoc]
 
-/-- A word reaching the final state is a hole exactly when every earlier packet equals the last
-and every probe of the last packet is a suffix of its master. -/
+/-- A rendered packet sequence reaching the final control is a hole exactly when every earlier
+packet equals the last and every probe of the last packet is a suffix of its master. -/
 theorem hole_packets_iff [DecidableEq D] (I : Square D) (e : D ≃ Fin t)
     (qs : List (Packet (CellLetter D))) (P : Packet (CellLetter D)) (hl : qs.length = 2*I.p)
     (final : run I (beginPhase D 0 false) ((qs++[P]).flatMap Packet.render) = some none) :
@@ -163,78 +173,55 @@ theorem hole_packets_iff [DecidableEq D] (I : Square D) (e : D ≃ Fin t)
   rw [← copy_test_iff, copyClear_iff_fields, ← suffix_test_iff]
   let pre := qs.flatMap Packet.render
   let w := (qs++[P]).flatMap Packet.render
-  have he : w = pre ++ P.render := by simp [w,pre]
+  have he : w = pre ++ P.render := by simp [w, pre]
+  rw [show (∀ i : Fin P.probes.length, ¬ mismatch P.render (probeText (P.probes.take i)).length
+      ((probeText P.probes).length + 1) (P.probes[i].map Token.data) (P.master.map Token.data) true) ↔
+      (∀ i : Fin P.probes.length, ¬ mismatch (pre ++ P.render)
+        (pre.length + (probeText (P.probes.take i)).length)
+        (pre.length + ((probeText P.probes).length + 1))
+        (P.probes[i].map Token.data) (P.master.map Token.data) true) from
+    forall_congr' fun _ => not_congr (mismatch_shift pre ..).symm]
   constructor
   · intro clear
     constructor
-    · rintro i m ⟨j,hj,k,hk,_,comp,ne⟩
+    · rintro i m ⟨j, hj, k, hk, _, comp, ne⟩
       let A := earlier qs P i m j hj
       let B := lastCut qs P m k hk
-      apply clear A B (by simpa only [A,B,earlier_pos,last_pos] using comp)
-      exact ⟨hl,by rwa [earlier_color,last_color],Or.inl ⟨hl ▸ i.isLt,rfl⟩⟩
-    · rintro i ⟨j,hj,k,hk,positive,comp,ne⟩
-      obtain ⟨le,col,dat⟩ := probe_offset P.probes i (positive rfl) hj
+      apply clear A B (by simpa only [A, B, earlier_pos, last_pos] using comp)
+      exact ⟨hl, by rwa [earlier_color, last_color], Or.inl ⟨hl ▸ i.isLt, rfl⟩⟩
+    · rintro i ⟨j, hj, k, hk, positive, comp, ne⟩
+      obtain ⟨le, col, dat⟩ := probe_offset P.probes i (positive rfl) hj
       let A := lastCut qs P false _ le
       let B := lastCut qs P true k hk
       have cmp : IsComp w A.pos B.pos := by
         rw [he, show A.pos = _ from last_pos qs P false _ le,
           show B.pos = _ from last_pos qs P true k hk]
-        have shift (x y : ℕ) :
-            IsComp (pre ++ P.render) (pre.length + x) (pre.length + y) ↔ IsComp P.render x y := by
-          simp only [IsComp, List.length_append, Nat.add_lt_add_iff_left,
-            Nat.add_le_add_iff_left, List.drop_length_add_append]
-        simpa only [pre,Packet.lead,ite_true,Bool.false_eq_true,ite_false,
-            List.length_nil,Nat.add_zero,
-          List.length_append,List.length_singleton,Nat.add_assoc] using (shift _ _).mpr comp
+        simpa only [pre, Packet.lead, ite_true, Bool.false_eq_true, ite_false,
+          List.length_nil, Nat.add_zero, List.length_append, List.length_singleton,
+          Nat.add_assoc] using comp
       apply clear A B cmp
       have co : A.color = cutColor (P.probes[i].map Token.data) j := (last_color ..).trans col
       have cb : B.color = cutColor (P.master.map Token.data) k := last_color qs P true k hk
-      exact ⟨hl,by rwa [co,cb],Or.inr ⟨hl,rfl,rfl,co ▸ dat⟩⟩
-  · rintro ⟨copies,suf⟩ A B comp ⟨last,ne,rel⟩
-    obtain ⟨hb,eqB⟩ : ∃ h, B = lastCut qs P B.master B.offset h := by
-      rcases split_cut qs P B with ⟨i,_,he⟩ | right
-      · have eq := congrArg (fun c : FieldCut (qs++[P]) => c.copy.val) he
-        change B.copy.val = i.val at eq; omega
-      · exact right
-    rcases rel with ⟨before,same⟩ | ⟨atLast,probe,master,dat⟩
-    · obtain ⟨i,ha,eqA⟩ :
-          ∃ i : Fin qs.length, ∃ h, A = earlier qs P i A.master A.offset h := by
-        rcases split_cut qs P A with left | ⟨_,he⟩
-        · exact left
-        · have eq := congrArg (fun c : FieldCut (qs++[P]) => c.copy.val) he
-          change A.copy.val = qs.length at eq; omega
-      have aPos := congrArg FieldCut.pos eqA
-      have bPos := congrArg FieldCut.pos eqB
-      rw [earlier_pos] at aPos; rw [last_pos,← same] at bPos
-      have ca := congrArg FieldCut.color eqA
-      have cb := congrArg FieldCut.color eqB
-      rw [earlier_color] at ca; rw [last_color,← same] at cb
+      exact ⟨hl, by rwa [co, cb], Or.inr ⟨hl, rfl, rfl, co ▸ dat⟩⟩
+  · rintro ⟨copies, suf⟩ A B comp ⟨last, ne, rel⟩
+    obtain ⟨hb, bPos, cb⟩ := cut_at_last qs P B (last.trans hl.symm)
+    rcases rel with ⟨before, same⟩ | ⟨atLast, probe, master, dat⟩
+    · obtain ⟨i, ha, aPos, ca⟩ := cut_before_last qs P A (hl ▸ before)
+      rw [← same] at hb bPos cb
       exact copies i A.master
-        ⟨A.offset,ha,B.offset,same ▸ hb,by simp,
-        by rwa [← aPos,← bPos],by rwa [← ca,← cb]⟩
-    · obtain ⟨ha,eqA⟩ : ∃ h, A = lastCut qs P A.master A.offset h := by
-        rcases split_cut qs P A with ⟨i,_,he⟩ | right
-        · have eq := congrArg (fun c : FieldCut (qs++[P]) => c.copy.val) he
-          change A.copy.val = i.val at eq; omega
-        · exact right
-      have ca := congrArg FieldCut.color eqA
-      have cb := congrArg FieldCut.color eqB
-      rw [last_color,probe] at ca; rw [last_color,master] at cb
-      have bound : A.offset ≤ (probeText P.probes).length := by
-        simpa [probe,Packet.field] using ha
-      obtain ⟨i,j,hpos,hj,heq⟩ := data_offset _ _ bound (ca ▸ dat)
-      obtain ⟨_,co,_⟩ := probe_offset P.probes i hpos hj
-      have aPos := congrArg FieldCut.pos eqA
-      have bPos := congrArg FieldCut.pos eqB
-      rw [last_pos,probe] at aPos; rw [last_pos,master] at bPos
+        ⟨A.offset, ha, B.offset, hb, by simp,
+          by rwa [← aPos, ← bPos], by rwa [← ca, ← cb]⟩
+    · obtain ⟨ha, aPos, ca⟩ := cut_at_last qs P A (atLast.trans hl.symm)
+      rw [probe] at ha aPos ca
+      rw [master] at hb bPos cb
+      obtain ⟨i, j, hpos, hj, heq⟩ := data_offset _ _ ha (ca ▸ dat)
+      obtain ⟨_, co, _⟩ := probe_offset P.probes i hpos hj
       apply suf i
-      apply (mismatch_shift pre ..).mp
-      refine ⟨j,hj,B.offset,by simpa [master,Packet.field] using hb,fun _ => hpos,?_,?_⟩
+      refine ⟨j, hj, B.offset, hb, fun _ => hpos, ?_, ?_⟩
       · change IsComp w A.pos B.pos at comp
-        rw [he,aPos,bPos,heq] at comp
-        simpa [pre,Packet.lead,Nat.add_assoc] using comp
-      · change A.color = cutColor (probeText P.probes) A.offset at ca
-        change B.color = cutColor (P.master.map Token.data) B.offset at cb
+        rw [he, aPos, bPos, heq] at comp
+        simpa [pre, Packet.lead, Nat.add_assoc] using comp
+      · simp only [Packet.field, Bool.false_eq_true, ite_false, ite_true] at ca cb
         rw [← co, ← heq, ← ca, ← cb]; exact ne
 
 end DeciNSSE.Complexity.Tiling

@@ -88,7 +88,8 @@ theorem UpperLabel.cons_leF {π : List (Fin n)} {g : Sym} {x : V k} {b : Fin n �
     UpperLabel ϕ [] .f x ↔ UpperF ϕ x := by
   simp [UpperLabel, UpperF]
 
-/-- The three clauses of the paper's least-shape label assignment. -/
+/-- Syntactic least-shape label of `x` at path `π`: `f` if supported both below and above
+by `f`, `⊥` if bounded above by `⊥` or `f` without lower `f`-support, and `⊤` otherwise. -/
 noncomputable def shapeLabel (ϕ : Constraint n k) (x : V k) (π : List (Fin n)) : Sym := by
   classical
   exact if LowerLabel ϕ π .f x ∧ UpperLabel ϕ π .f x then .f
@@ -184,9 +185,7 @@ noncomputable def leastShape (ϕ : Constraint n k) (x : V k) : Tree n := by
 open Classical in
 theorem leastShape_fn (ϕ : Constraint n k) (x : V k) (π : List (Fin n)) :
     (leastShape ϕ x).fn π =
-      if Active (shapeLabel ϕ x) π then some (shapeLabel ϕ x π) else none := by
-  classical
-  rfl
+      if Active (shapeLabel ϕ x) π then some (shapeLabel ϕ x π) else none := rfl
 
 @[simp] theorem leastShape_fn_nil (ϕ : Constraint n k) (x : V k) :
     (leastShape ϕ x).fn [] = some (shapeLabel ϕ x []) := by

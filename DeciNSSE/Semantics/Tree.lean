@@ -11,7 +11,7 @@ namespace DeciNSSE
 
 /-- A finite or infinite tree represented by a well-formed partial labeling of paths. -/
 structure Tree (n : ℕ) where
-  /-- The optional label at each constructor path. -/
+  /-- The optional label at each path from the root. -/
   fn : List (Fin n) → Option Sym
   /-- The root exists, and exactly constructor-labeled paths have children. -/
   wf : fn [] ≠ none ∧ ∀ π i, (fn (π ++ [i])).isSome ↔ fn π = some Sym.f
@@ -131,29 +131,22 @@ theorem fn_cons_eq_none_of_root_ne_f (t : Tree n) (h : t.fn [] ≠ some Sym.f)
   apply (t.child_isSome_iff [] i).mp
   exact t.domain_append_left [i] π (Option.isSome_iff_ne_none.mpr hsome)
 
-@[simp] theorem root_eq_bot_iff (t : Tree n) : t.fn [] = some Sym.bot ↔ t = bot := by
-  constructor
-  · intro h
-    apply ext
-    funext π
-    cases π with
-    | nil => exact h
-    | cons i π =>
-      exact t.fn_cons_eq_none_of_root_ne_f (by simp [h]) i π
-  · rintro rfl
-    rfl
+/-- Two trees with the same leaf symbol at the root are equal: neither has children. -/
+private theorem eq_of_root_leaf {t u : Tree n} {s : Sym} (hs : s ≠ Sym.f)
+    (ht : t.fn [] = some s) (hu : u.fn [] = some s) : t = u := by
+  apply ext
+  funext π
+  cases π with
+  | nil => rw [ht, hu]
+  | cons i π =>
+    rw [t.fn_cons_eq_none_of_root_ne_f (by simp [ht, hs]) i π,
+      u.fn_cons_eq_none_of_root_ne_f (by simp [hu, hs]) i π]
 
-@[simp] theorem root_eq_top_iff (t : Tree n) : t.fn [] = some Sym.top ↔ t = top := by
-  constructor
-  · intro h
-    apply ext
-    funext π
-    cases π with
-    | nil => exact h
-    | cons i π =>
-      exact t.fn_cons_eq_none_of_root_ne_f (by simp [h]) i π
-  · rintro rfl
-    rfl
+@[simp] theorem root_eq_bot_iff (t : Tree n) : t.fn [] = some Sym.bot ↔ t = bot :=
+  ⟨fun h => eq_of_root_leaf (by decide) h rfl, by rintro rfl; rfl⟩
+
+@[simp] theorem root_eq_top_iff (t : Tree n) : t.fn [] = some Sym.top ↔ t = top :=
+  ⟨fun h => eq_of_root_leaf (by decide) h rfl, by rintro rfl; rfl⟩
 
 /-- A child of a tree whose root is the constructor. -/
 def branch (t : Tree n) (i : Fin n) (h : t.fn [] = some Sym.f) : Tree n where
@@ -190,20 +183,14 @@ theorem eq_bot_or_eq_top_or_node (t : Tree n) :
     exact congrArg (fun t : Tree n => t.fn (i :: w)) h
   · rintro rfl; rfl
 
-@[simp] theorem bot_ne_top : (bot : Tree n) ≠ top := by
-  intro h
-  have := congrArg (fun t : Tree n => t.fn []) h
-  simp at this
+@[simp] theorem bot_ne_top : (bot : Tree n) ≠ top :=
+  fun h => by simpa using congrArg (fun t : Tree n => t.fn []) h
 
-@[simp] theorem node_ne_bot (a : Fin n → Tree n) : node a ≠ bot := by
-  intro h
-  have := congrArg (fun t : Tree n => t.fn []) h
-  simp at this
+@[simp] theorem node_ne_bot (a : Fin n → Tree n) : node a ≠ bot :=
+  fun h => by simpa using congrArg (fun t : Tree n => t.fn []) h
 
-@[simp] theorem node_ne_top (a : Fin n → Tree n) : node a ≠ top := by
-  intro h
-  have := congrArg (fun t : Tree n => t.fn []) h
-  simp at this
+@[simp] theorem node_ne_top (a : Fin n → Tree n) : node a ≠ top :=
+  fun h => by simpa using congrArg (fun t : Tree n => t.fn []) h
 
 @[simp] theorem top_ne_bot : (top : Tree n) ≠ bot := bot_ne_top.symm
 @[simp] theorem bot_ne_node (a : Fin n → Tree n) : bot ≠ node a := (node_ne_bot a).symm

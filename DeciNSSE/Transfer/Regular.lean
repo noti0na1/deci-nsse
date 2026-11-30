@@ -3,8 +3,8 @@ import DeciNSSE.Satisfiability.ShapeGraph
 
 /-! # Regular countermodel transfer
 
-An unsafe word of a side leaves the four-spine extension of that side without
-label clash. The variance shape of the variance extension is then a solution,
+An unsafe word on a side leaves the corresponding four-spine extension free of
+label clashes. The variance shape of the variance extension is then a solution,
 presented by a finite graph; restricted to the old variables it is a regular
 countermodel that fails the query at the same word. Regular entailment therefore
 coincides with unrestricted entailment.

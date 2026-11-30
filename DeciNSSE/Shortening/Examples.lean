@@ -1,3 +1,4 @@
+import DeciNSSE.Shortening.Readers
 import DeciNSSE.Shortening.Side
 
 /-! # Checks on block shortening and bounded decisions
@@ -28,6 +29,7 @@ private def holeB {α Q : Type*} [DecidableEq α] (D : Lettered α Q)
       decide (s < e → e < w.length → w.drop e <+: w.drop s →
         ¬ D.Λ (D.label w s) (D.label w e))))
 
+/-- Sanity check: the executable predicate `holeB` agrees with `Lettered.IsHole`. -/
 private theorem holeB_iff {α Q : Type*} [DecidableEq α] (D : Lettered α Q)
     [DecidableRel D.Λ] [DecidableRel D.Λf] [∀ q a, Decidable (D.Tf q a)] (w : List α) :
     holeB D w = true ↔ D.IsHole w := by

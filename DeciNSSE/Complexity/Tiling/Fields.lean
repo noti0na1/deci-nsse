@@ -1,6 +1,4 @@
 import DeciNSSE.Holes.Hierarchy.Expansion
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.List.Infix
 
 /-! # Comparisons between delimited fields
 
@@ -21,8 +19,8 @@ def cutColor (w : List α) : ℕ → Option α
   | 0 => none
   | j + 1 => w[j]?
 
-/-- A comparison between cuts in two specified fields with different preceding
-colors. At cut zero of either field the color is the start sentinel. -/
+/-- A comparison between cuts in two specified fields whose preceding colors differ. Cut zero of
+either field carries the field-start sentinel `none`. -/
 def mismatch (w : List α) (s e : ℕ) (a b : List α) (skipStart : Bool) : Prop :=
   ∃ i ≤ a.length, ∃ j ≤ b.length, (skipStart = true → 0 < i) ∧
     IsComp w (s + i) (e + j) ∧ cutColor a i ≠ cutColor b j
@@ -32,51 +30,51 @@ private def Aligned (a b : List α) (skip : Bool) : Prop :=
 
 private theorem aligned_iff (a b : List α) (skip : Bool) :
     Aligned a b skip ↔ if skip then a <:+ b else a = b := by
-  classical
   constructor
   · intro clear
-    let S := a.tails.toFinset.filter fun z => z <:+ b
-    have hn : [] ∈ S := by simp [S, List.mem_tails]
-    obtain ⟨z, hz, hm⟩ := Finset.exists_max_image S List.length ⟨_, hn⟩
-    obtain ⟨sa, sb⟩ : z <:+ a ∧ z <:+ b := by simpa [S, List.mem_tails] using hz
-    obtain ⟨x, hx⟩ := sa
-    obtain ⟨y, hy⟩ := sb
-    have empty : x = [] := by
-      by_contra ne
-      have he := clear x y z hx hy (fun _ => ne)
-      obtain ⟨c, hc⟩ := Option.ne_none_iff_exists'.mp (by simpa using ne : x.getLast? ≠ none)
-      obtain ⟨l, hl⟩ := List.getLast?_eq_some_iff.mp hc
-      obtain ⟨r, hr⟩ := List.getLast?_eq_some_iff.mp (he ▸ hc)
-      have ha' : c :: z <:+ a := ⟨l, by simpa [hl, List.append_assoc] using hx⟩
-      have hb' : c :: z <:+ b := ⟨r, by simpa [hr, List.append_assoc] using hy⟩
-      have hz' : c :: z ∈ S := by simpa [S, List.mem_tails] using And.intro ha' hb'
-      have := hm _ hz'; simp at this
-    subst x
-    cases skip with
-    | true => simpa using (show a <:+ b by simpa using hx ▸ (show [] ++ z <:+ b from ⟨y,hy⟩))
-    | false =>
-      have he := clear [] y z hx hy (by simp)
-      have ey : y = [] := List.getLast?_eq_none_iff.mp he.symm
-      simpa [ey] using hx.symm.trans (ey ▸ hy)
+    induction a using List.reverseRecOn generalizing b with
+    | nil =>
+      cases skip with
+      | true => exact List.nil_suffix
+      | false =>
+        have he := clear [] b [] rfl (by simp) (by simp)
+        exact (List.getLast?_eq_none_iff.mp he.symm).symm
+    | append_singleton a c ih =>
+      have hlast := clear (a ++ [c]) b [] (by simp) (by simp) (by simp)
+      rw [List.getLast?_append_of_ne_nil _ (by simp), List.getLast?_singleton] at hlast
+      obtain ⟨b', rfl⟩ := List.getLast?_eq_some_iff.mp hlast.symm
+      have clear' : Aligned a b' skip := fun x y z hx hy hne =>
+        clear x y (z ++ [c]) (by simp [← List.append_assoc, hx])
+          (by simp [← List.append_assoc, hy]) hne
+      have hrec := ih b' clear'
+      cases skip with
+      | true =>
+        obtain ⟨p, hp⟩ := hrec
+        exact ⟨p, by simp [← List.append_assoc, hp]⟩
+      | false => exact congrArg (· ++ [c]) hrec
   · cases skip with
     | false =>
       intro he; simp only [Bool.false_eq_true, ite_false] at he
       rintro x y z hx hy _
       exact congrArg _ (List.append_cancel_right ((hx.trans he).trans hy.symm))
     | true =>
-      intro he
-      obtain ⟨p, hp⟩ : a <:+ b := he
-      intro x y z hx hy nonempty
+      rintro ⟨p, hp⟩ x y z hx hy nonempty
       have hxy : p ++ x = y := List.append_cancel_right (by rw [List.append_assoc, hx, hp, hy])
       rw [← hxy, List.getLast?_append_of_ne_nil _ (nonempty rfl)]
 
 private theorem cutColor_append (p s : List α) : cutColor (p ++ s) p.length = p.getLast? := by
-  obtain rfl | ⟨q,a,rfl⟩ := List.eq_nil_or_concat' p
+  obtain rfl | ⟨q, a, rfl⟩ := List.eq_nil_or_concat' p
   · rfl
   · simp [cutColor, List.append_assoc]
 
-/-- Clear comparisons authenticate a suffix when the earlier start cut is
-excluded, and equality when both starts carry a sentinel. -/
+/-- The color at cut `j` equals the last letter of the prefix of length `j`. -/
+theorem cutColor_eq_getLast?_take (w : List α) {j : ℕ} (hj : j ≤ w.length) :
+    cutColor w j = (w.take j).getLast? := by
+  have h := cutColor_append (w.take j) (w.drop j)
+  rwa [List.take_append_drop, List.length_take_of_le hj] at h
+
+/-- Absence of color mismatches authenticates a suffix when the earlier field's start cut is
+skipped, and equality when both start cuts carry the sentinel. -/
 theorem clear_fields_iff {w u v a b tail rest : List α} {d : α}
     (h₁ : w = u ++ (a ++ d :: rest)) (h₂ : w = v ++ (b ++ d :: tail))
     (order : u.length + a.length < v.length) (ha : d ∉ a) (hb : d ∉ b) (ht : tail <+: rest)

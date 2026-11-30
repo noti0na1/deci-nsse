@@ -1,6 +1,7 @@
 import Mathlib.Data.Finset.Max
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.List.Infix
-import DeciNSSE.Holes.Columns
+import DeciNSSE.Holes.Hierarchy.Derived
 
 /-! # Erasing loops on a shared path
 
@@ -16,7 +17,7 @@ gaps that are valid for every entry at once.
 -/
 
 namespace DeciNSSE.Shortening
-open CoAlignment LetteredHierarchy BoundedDepth
+open CoAlignment LetteredHierarchy
 variable {Γ C : Type*}
 
 /-- At most `K` distinct functions on the cores are induced by words. -/
@@ -100,8 +101,8 @@ theorem eval_eq {p : List (Chunk Γ)} {q : C} (h : Valid D q p) :
       kst_append, h.1, kst_cons, letters, List.map_cons]
     exact ih h.2
 
-/-- Remove the longest initial loop on the current action. The remaining
-proper prefix actions avoid that action, so recursion spends one fewer state. -/
+/-- Remove the longest initial loop fixing the current action `F`. Every proper prefix of the
+remainder avoids `F`, so the recursive call has strictly fewer available actions. -/
 private theorem compress_to_last (D : Lettered Γ C) (A : Finset (C → C))
     (F : C → C) (u : List Γ) (z : Γ)
     (visit : ∀ v, v <+: u → (fun q => kst D (F q) v) ∈ A) :
@@ -169,31 +170,23 @@ theorem exit_eq (ℓ : Γ) (q : Option C) {p : List (Chunk Γ)} (h : ∀ c, Vali
     fcore D ℓ q (letters p) = fcore D ℓ q (original p) := by
   rw [fcore_eq, fcore_eq, eval_eq (h _)]
 
-private theorem zlab_prefix (D : Lettered Γ C) (ℓ : Γ) (q : Option C) (p r : List Γ) :
-    zlab D ℓ q (p ++ r) p.length = zlab D ℓ q p p.length := by
-  cases q with
-  | none => exact labFrom_append_le D _ _ _ le_rfl
-  | some q => exact labFrom_append_le D _ (ℓ :: p) r (p := p.length + 1) (by simp)
-
 /-- At a cut between chunks the retained block and the original block carry the same shifted
 label, including at the initial cut. -/
 theorem label_cut (ℓ : Γ) (q : Option C) (p r : List (Chunk Γ))
     (h : ∀ c, Valid D c (p ++ r)) :
     zlab D ℓ q (letters (p ++ r)) (letters p).length =
       zlab D ℓ q (original (p ++ r)) (original p).length := by
-  rw [letters_append, original_append, zlab_prefix, zlab_prefix]
-  obtain rfl | ⟨p, ⟨g,a⟩, rfl⟩ := List.eq_nil_or_concat p
+  rw [letters_append, original_append, zlab_append_le D ℓ q _ _ le_rfl,
+    zlab_append_le D ℓ q _ _ le_rfl]
+  obtain rfl | ⟨p, ⟨g, a⟩, rfl⟩ := List.eq_nil_or_concat p
   · rfl
   · have hv := (valid_append.mp (h (entry D ℓ q))).1
     rw [List.concat_eq_append] at hv
     obtain ⟨hv, hg, _⟩ := valid_append.mp hv
     simp only [List.concat_eq_append, letters_append, original_append]
-    change zlab D ℓ q (letters p ++ [a]) (letters p ++ [a]).length =
-      zlab D ℓ q (original p ++ (g ++ [a] ++ [])) (original p ++ (g ++ [a] ++ [])).length
-    simp only [List.append_nil, ← List.append_assoc]
-    rw [List.length_append (as := letters p), List.length_append (as := original p ++ g)]
-    simp only [List.length_singleton]
-    rw [zlab_snoc_last, zlab_snoc_last, fcore_eq, fcore_eq, kst_append, eval_eq hv, hg]
+    rw [show letters [(g, a)] = [a] from rfl, show original [(g, a)] = g ++ [a] by simp [original],
+      ← List.append_assoc, List.length_append, List.length_append, List.length_singleton,
+      zlab_snoc_last, zlab_snoc_last, fcore_eq, fcore_eq, kst_append, eval_eq hv, hg]
 
 end Path
 end DeciNSSE.Shortening

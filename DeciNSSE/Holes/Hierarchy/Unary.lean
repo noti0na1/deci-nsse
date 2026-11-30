@@ -46,7 +46,8 @@ theorem core_replicate {Γ C : Type*} (D : Lettered Γ C) (x : Γ) (m : ℕ) :
     rw [List.replicate_succ', kst_append, ih m (by omega), Function.iterate_succ_apply']
     rfl
 
-/-- Orbits in a finite set: every iterate is an iterate of index `< |C|` and not larger. -/
+/-- Every iterate `f^[n] c` in a finite set `C` equals `f^[t] c` for some `t ≤ n` with
+`t < Fintype.card C`. -/
 theorem iterate_small {C : Type*} [Fintype C] (f : C → C) (c : C) :
     ∀ n, ∃ t, t ≤ n ∧ t < Fintype.card C ∧ f^[t] c = f^[n] c := by
   intro n

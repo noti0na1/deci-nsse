@@ -1,4 +1,4 @@
-import DeciNSSE.Countermodels
+import DeciNSSE.Semantics.Regular
 
 /-! # Restricting graphs to reachable states
 

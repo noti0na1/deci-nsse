@@ -5,7 +5,7 @@ import DeciNSSE.Complexity.Tiling.PhaseRuns
 
 ## Main declarations
 
-- `slot_run` evaluates each address slot for every bit checker.
+- `slot_run` evaluates the address bit slots for every checker.
 - `at_bit_forced` and `at_tile_forced` constrain the symbols in a successful run.
 - `bits_flags` and `bits_next` recover the four boundary flags and the next expected bit.
 -/
@@ -60,8 +60,8 @@ private theorem slot_bit (r : Registers D) (a : Addr I.p) {n : ℕ} (hn : n < 2*
   · simp only [ite_eq_left h]
   · simp only [ite_eq_right h]; rfl
 
-/-- A prefix through `n` address bits succeeds if a record may start and the selected bit, when
-already read, matches its expected value. -/
+/-- Reading the record marker and `n` address bits succeeds exactly when another record may start
+and the checker's assigned bit, if already read, matches its expected value. -/
 theorem slot_run (r : Registers D) (hr : r.slot=0) (a : Addr I.p) {n : ℕ} (hn : n ≤ 2*I.p) :
     run I (some r) (slotText I a n) =
       if canStart I r && (r.copy ≥ n || a.bits r.copy == r.expected)

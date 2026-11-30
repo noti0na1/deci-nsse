@@ -5,11 +5,10 @@ import DeciNSSE.Complexity.Tiling.CutGeometry
 ## Main declarations
 
 - `copies_final` expresses a target run on repeated packets as one probe
-  traversal and one master traversal for each physical checker.
+  traversal and one master traversal for each checker copy.
 -/
 
 namespace DeciNSSE.Complexity.Tiling.Controller
-open scoped List
 variable {D : Type*} [DecidableEq D] (I : Square D)
 
 /-- Render the selected packet field together with the delimiter that ends its traversal. -/

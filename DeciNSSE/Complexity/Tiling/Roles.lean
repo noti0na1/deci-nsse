@@ -11,10 +11,9 @@ import DeciNSSE.Complexity.Tiling.ControlRun
 
 namespace DeciNSSE.Complexity.Tiling.Controller
 variable {D : Type*} [DecidableEq D] (I : Square D)
-open scoped List
 
-/-- Completing the last master gives the final control. Any earlier master gives way to the
-probes of the next copy. -/
+/-- Completing the last master reaches the final control `none`; any earlier master advances to
+the probes of the next copy. -/
 def afterMaster (j : ℕ) : Control D :=
   if j = 2*I.p then none else beginPhase D (j+1) false
 
@@ -22,6 +21,29 @@ def afterMaster (j : ℕ) : Control D :=
 def WellPhased : Control D → Prop
   | none => True
   | some r => r.slot = 2*I.p+2 → r.master = false
+
+private theorem step_spec {r : Registers D} {q : Control D} {a : Letter D}
+    (phase : WellPhased I (some r)) (h : tokenStep I (some r) a = some q) :
+    WellPhased I q ∧
+    match a with
+    | .data x => ∃ v, q = some v ∧ v.copy = r.copy ∧ v.master = r.master ∧
+        v.color = some (.data x) ∧ (v.master = false → v.slot ≠ 0)
+    | .bang => r.master = false ∧ r.slot = 0 ∧ q = beginPhase D r.copy true
+    | .stop => (r.master = false ∧ q = some {r with color := some .stop, slot := 0}) ∨
+        (r.master = true ∧ q = afterMaster I r.copy) := by
+  change (r.slot = 2 * I.p + 2 → r.master = false) at phase
+  by_cases tail : r.slot = 2 * I.p + 2
+  · rcases a with x | _ | _ <;> simp [tokenStep, tail] at h <;>
+      subst_vars <;> simp_all [WellPhased, afterMaster]
+  by_cases start : r.slot = 0
+  · rcases a with (b | _ | d) | _ | _ <;>
+      simp [tokenStep, start, afterMaster, beginPhase] at h ⊢ <;>
+      grind [WellPhased, afterMaster, beginPhase]
+  · by_cases bit : r.slot ≤ 2 * I.p
+    · rcases a with (b | _ | d) | _ | _ <;> simp [tokenStep, tail, start, bit, readBit] at h ⊢
+      split_ifs at h <;> simp_all [WellPhased] <;> grind [WellPhased]
+    · rcases a with (b | _ | d) | _ | _ <;> simp [tokenStep, tail, start, bit, readTile] at h ⊢
+      split_ifs at h <;> simp_all [WellPhased] <;> grind [WellPhased]
 
 /-- A successful transition in a well-phased control updates the cut color on data and changes
 or closes the appropriate field on a delimiter. -/
@@ -32,19 +54,8 @@ theorem step_shape {r : Registers D} {q : Control D} {a : Letter D}
         v.color = some (.data x) ∧ (v.master = false → v.slot ≠ 0)
     | .bang => r.master = false ∧ r.slot = 0 ∧ q = beginPhase D r.copy true
     | .stop => (r.master = false ∧ q = some {r with color := some .stop, slot := 0}) ∨
-        (r.master = true ∧ q = afterMaster I r.copy) := by
-  change (r.slot = 2*I.p+2 → r.master = false) at phase
-  by_cases tail : r.slot = 2*I.p+2
-  · rcases a with x | _ | _ <;> simp [tokenStep,tail] at h <;>
-      subst_vars <;> simp_all [afterMaster]
-  by_cases start : r.slot = 0
-  · rcases a with (b | _ | d) | _ | _ <;> simp [tokenStep,start,afterMaster] at h ⊢ <;>
-      grind [afterMaster]
-  · by_cases bit : r.slot ≤ 2*I.p
-    · rcases a with (b | _ | d) | _ | _ <;> simp [tokenStep,tail,start,bit,readBit] at h ⊢
-      split_ifs at h <;> simp_all <;> grind
-    · rcases a with (b | _ | d) | _ | _ <;> simp [tokenStep,tail,start,bit,readTile] at h ⊢
-      split_ifs at h <;> simp_all <;> grind
+        (r.master = true ∧ q = afterMaster I r.copy) :=
+  (step_spec I phase h).2
 
 /-- A successful token transition preserves the restriction of payload slots to probes. -/
 theorem phased_step {s q : Control D} {a : Letter D}
@@ -52,18 +63,7 @@ theorem phased_step {s q : Control D} {a : Letter D}
     WellPhased I q := by
   cases s with
   | none => cases h
-  | some r =>
-    change r.slot = 2*I.p+2 → r.master = false at hs
-    by_cases tail : r.slot = 2*I.p+2
-    · cases a <;> simp_all [tokenStep, WellPhased] <;> grind [WellPhased]
-    by_cases start : r.slot = 0
-    · rcases a with (b | _ | d) | _ | _ <;> simp_all [tokenStep, WellPhased,beginPhase] <;>
-        grind [WellPhased]
-    · by_cases bit : r.slot ≤ 2*I.p
-      · rcases a with (b | _ | d) | _ | _ <;> simp [tokenStep,tail,start,bit,readBit] at h
-        split_ifs at h <;> simp_all [WellPhased] <;> grind [WellPhased]
-      · rcases a with (b | _ | d) | _ | _ <;> simp [tokenStep,tail,start,bit,readTile] at h
-        split_ifs at h <;> simp_all [WellPhased] <;> grind [WellPhased]
+  | some r => exact (step_spec I hs h).1
 
 /-- Successful execution of a word preserves the restriction of payload slots to probes. -/
 theorem phased_run {s q : Control D}

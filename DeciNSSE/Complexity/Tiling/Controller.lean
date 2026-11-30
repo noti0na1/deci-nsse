@@ -9,7 +9,7 @@ exposed records. The four boundary flags describe the record being read.
 
 ## Main declarations
 
-- `Token`, `CellLetter` distinguish field delimiters, bits and tiles.
+- `Token`, `CellLetter` distinguish field delimiters, record markers, address bits, and tiles.
 - `tokenReader` compiles the reachable register states of these checkers.
 -/
 
@@ -46,8 +46,8 @@ variable {D : Type*} {t : ℕ}
 
 namespace Controller
 
-/-- One copy's controller records its field, progress through the current record, bit-checking
-data and boundary information. -/
+/-- One copy's controller records its traversal field, progress through the current record,
+bit-checking registers, and boundary flags. -/
 structure Registers (D : Type*) where
   /-- The index of the checker reading this packet. -/
   copy : ℕ
@@ -79,7 +79,7 @@ structure Registers (D : Type*) where
   count : ℕ := 0
   deriving DecidableEq
 
-/-- Two live controls are equal exactly when all of their registers agree. -/
+/-- Two register records are equal exactly when all of their fields agree. -/
 add_decl_doc instDecidableEqRegisters
 
 /-- Live controls hold the checker registers, and `none` denotes the completed input. A
@@ -172,12 +172,13 @@ def tokenAdmission [DecidableEq D] (last : ℕ) : Control D → Control D → Bo
         (r.copy == last && !r.master && s.master && afterData))
   | _, _ => false
 
-/-- The alphabet lists every tile once under the supplied numbering. -/
+/-- The token alphabet lists the bits, record marker, delimiters, and every tile once under the
+supplied numbering. -/
 def alphabet (e : D ≃ Fin t) : List (Token (CellLetter D)) :=
   [.data (.bit false), .data (.bit true), .data .record, .stop, .bang] ++
     (List.finRange t).map (fun i => .data (.tile (e.symm i)))
 
-/-- This polynomial bounds the number of token controls processed for a square with `t` tile
+/-- Polynomial upper bound on the number of token controls enumerated for a square with `t` tile
 types. -/
 def allowance (I : Square D) (t : ℕ) :=
   4096 * (I.p + 1) ^ 2 * (t + 6) ^ 2 * (I.initial.length + 1)
@@ -287,8 +288,7 @@ theorem mem_alphabet (e : D ≃ Fin t) (a : Token (CellLetter D)) : a ∈ alphab
   rcases a with ((_ | _) | _ | d) | _ | _ <;> simp [alphabet]
   exact ⟨e d,e.symm_apply_apply d⟩
 
-/-- Every successful successor of an enumerated reachable control is also present in the
-numbering. -/
+/-- Every successful successor of a listed control is also present in the enumeration. -/
 theorem names_closed [DecidableEq D] (I : Square D) (e : D ≃ Fin t) {s a q}
     (hs : s ∈ (numbering I e).states)
     (h : tokenStep I s a = some q) : q ∈ (numbering I e).states := by

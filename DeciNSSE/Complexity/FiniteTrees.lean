@@ -8,12 +8,12 @@ trees over a constructor of arity `n`:
 
 - `pathTree σ`, whose constructor positions are the prefixes of the path `σ`;
 - `fullBinary h`, the full binary tree of depth `h`;
-- `trunc L h`, the truncation of `L` at depth `h`: constructors at the paths shorter
-  than `h` all of whose prefixes lie in `L`, top at such paths of length `h`, and
-  bottom elsewhere.
+- `trunc L h`, the depth-`h` truncation of a set `L` of paths: a constructor
+  node at each path shorter than `h` whose prefixes all lie in `L`, `⊤` at such
+  paths of length `h`, and `⊥` elsewhere.
 
-They compare with constructors whose children are given by `binaryChildren` and
-`letterChildren`.
+The lemmas below relate these trees to constructors whose children are formed
+with `binaryChildren` and `letterChildren`.
 
 ## Main declarations
 - `FiniteTrees.pathTree`, `FiniteTrees.trace_pathTree`, `FiniteTrees.pathTree_le_fullBinary`
@@ -121,9 +121,8 @@ end FullBinary
 section Truncation
 
 open Classical in
-/-- The truncation at depth `h` of a set `L` of paths: constructors at the paths shorter
-than `h` all of whose prefixes lie in `L`, top at such paths of length `h`, and bottom
-elsewhere. -/
+/-- The depth-`h` truncation of a set `L` of paths: a constructor node at each path shorter
+than `h` whose prefixes all lie in `L`, `⊤` at such paths of length `h`, and `⊥` elsewhere. -/
 noncomputable def trunc (L : List (Fin n) → Prop) : ℕ → FTree n
   | 0 => if L [] then .top else .bot
   | h + 1 => if L [] then .node fun i => trunc (fun σ => L (i :: σ)) h else .bot
@@ -138,7 +137,7 @@ theorem trunc_succ {L : List (Fin n) → Prop} (hL : L []) (h : ℕ) :
     trunc L (h + 1) = .node fun i => trunc (fun σ => L (i :: σ)) h := by
   simp [trunc, hL]
 
-/-- A larger set of paths and a smaller depth give a larger truncation. -/
+/-- Monotonicity of `trunc`: enlarging `L` or decreasing the depth `h` yields a larger tree. -/
 theorem trunc_mono : ∀ {L L' : List (Fin n) → Prop} {h h' : ℕ},
     (∀ σ, L σ → L' σ) → h' ≤ h → trunc L h ≤ trunc L' h'
   | L, L', h, 0, hL, _ => by

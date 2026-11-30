@@ -1,5 +1,4 @@
 import Mathlib.Data.Fin.Basic
-import Mathlib.Logic.Function.Basic
 
 /-! # Binary letters as constructor directions
 
@@ -26,7 +25,7 @@ variable {n : ℕ} (hn : 2 ≤ n)
 /-- A binary letter as a constructor direction. -/
 def embedDir (a : Fin 2) : Fin n := ⟨a.val, by omega⟩
 
-/-- The direction of a letter has the letter's value. -/
+/-- Embedding a binary letter preserves its numeric value. -/
 @[simp] theorem embedDir_val (a : Fin 2) : (embedDir hn a).val = a.val := rfl
 
 /-- Distinct letters give distinct directions. -/
@@ -59,8 +58,8 @@ theorem comp_binaryChildren {α β : Type*} (g : α → β) (u v w : α) :
 @[simp] theorem binaryChildren_embedDir_one {α : Type*} (u v w : α) :
     binaryChildren u v w (embedDir hn 1) = v := by simp [binaryChildren, embedDir]
 
-/-- The children `(u @ a, v, …, v)` of a constructor, variables in a flat literal or their
-values: `u` in the direction of the binary letter `a`, and `v` in every other direction. -/
+/-- Child vector `(u @ a, v, …, v)` placing `u` in direction `a` and `v` in every other
+direction. -/
 def letterChildren {α : Type*} (a : Fin 2) (u v : α) : Fin n → α :=
   fun i => if i.val = a.val then u else v
 

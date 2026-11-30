@@ -65,13 +65,13 @@ theorem lowerSet_append (ϕ : Constraint n k) (z : V k) (π : List (Fin n)) (i :
     lowerSet ϕ z (π ++ [i]) = lowerStep ϕ (derivedPairs ϕ) i (lowerSet ϕ z π) := by
   ext v
   simp only [mem_lowerSet, mem_lowerStep]
-  exact ⟨fun h => (LowerAt.factor h).imp fun _ h => h, fun ⟨_, hu, hi⟩ => hi.comp hu⟩
+  exact ⟨LowerAt.factor, fun ⟨_, hu, hi⟩ => hi.comp hu⟩
 
 /-- Reading one more letter applies the upper step. -/
 theorem upperSet_append (ϕ : Constraint n k) (z : V k) (π : List (Fin n)) (i : Fin n) :
     upperSet ϕ z (π ++ [i]) = upperStep ϕ (derivedPairs ϕ) i (upperSet ϕ z π) := by
   ext v
   simp only [mem_upperSet, mem_upperStep]
-  exact ⟨fun h => (UpperAt.factor h).imp fun _ h => h, fun ⟨_, hu, hi⟩ => hu.comp hi⟩
+  exact ⟨UpperAt.factor, fun ⟨_, hu, hi⟩ => hu.comp hi⟩
 
 end DeciNSSE

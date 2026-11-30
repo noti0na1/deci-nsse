@@ -7,15 +7,15 @@ import DeciNSSE.Words
 Let `A` be a binary automaton and `ρ` a solution of `rejectionSystem n A`, for
 `n ≥ 2` and the covariant constructor.
 
-- `x` and `g` lie below `f(g, g, ⊥, …)`, so `x` is top at no path and bottom
-  along every path that leaves the binary directions (`trace_confined`). So no
-  word is left unsafe.
-- Along a run of `A` from `q` on `u`, the tree of `Y_q` is not bottom at `u`, and
-  along every word accepted by `A`, the tree of `y` is not bottom.
+- `x` and `g` lie below `f(g, g, ⊥, …)`, so `x` never reaches `⊤` and evaluates
+  to `⊥` along every path that leaves the binary directions (`trace_confined`);
+  in particular, no word is left unsafe.
+- Along a run of `A` from `q` on `u`, the tree of `Y_q` is not `⊥` at `u`, and
+  along every word accepted by `A`, the tree of `y` is not `⊥`.
 
-So every unsafe word is right unsafe and is the image of a binary word that `A`
-rejects (`exists_of_unsafe`). If `A` accepts every word without the prefix `W`,
-every unsafe word extends `W` (`prefix_of_unsafe`).
+Consequently, every unsafe word is right unsafe and is the image of a binary word
+rejected by `A` (`exists_of_unsafe`). If `A` accepts every word without the prefix
+`W`, every unsafe word extends `W` (`prefix_of_unsafe`).
 
 ## Main declarations
 - `Rejection.trace_confined`
@@ -28,8 +28,8 @@ open Safety Directions
 
 variable {n m : ℕ}
 
-/-- Below `f(g, g, ⊥, …)`, for `g` itself below `f(g, g, ⊥, …)`, a tree is top at no path,
-and bottom along every path with a direction other than `0` and `1`. -/
+/-- If `g ≤ f(g, g, ⊥, …)` and `t ≤ f(g, g, ⊥, …)`, then `t` never reaches `⊤` and evaluates
+to `⊥` along every path containing a non-binary direction. -/
 theorem trace_confined {g t : Tree n} (hg : g ≤ Tree.node (binaryChildren g g Tree.bot))
     (ht : t ≤ Tree.node (binaryChildren g g Tree.bot)) (π : List (Fin n)) :
     trace t π ≠ Tree.top ∧ (trace t π ≠ Tree.bot → ∀ i ∈ π, i.val < 2) := by

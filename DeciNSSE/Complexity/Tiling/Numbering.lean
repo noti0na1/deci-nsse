@@ -50,14 +50,9 @@ def read (q : Fin P.table.size) := P.names[q.val]?
 theorem target_iff (q : Fin P.table.size) :
     q ∈ P.table.target ↔ ∃ s, P.read q = some s ∧ P.final s = true := by
   change q ∈ Finset.univ.filter (fun q => (P.read q).any P.final) ↔ _
-  constructor
-  · intro h
-    have hf : (P.read q).any P.final = true := (Finset.mem_filter.mp h).2
-    cases hs : P.read q with
-    | none => simp [hs] at hf
-    | some s => exact ⟨s, rfl, by simpa [hs] using hf⟩
-  · rintro ⟨s,hs,hf⟩
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hs, hf]⟩
+  rw [Finset.mem_filter]
+  cases hs : P.read q <;> simp
+  exact fun _ => Finset.mem_univ _
 
 /-- For an irreflexive control relation, a numbered pair is admitted exactly when its two
 control states are related. -/

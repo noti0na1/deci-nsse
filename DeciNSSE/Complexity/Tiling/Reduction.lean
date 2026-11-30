@@ -32,17 +32,20 @@ variable {n t : ℕ} {D : Type*}
 
 /-- Reaching a table target precludes reaching any target after a nonempty continuation. -/
 theorem StoppingTable.stopping {α : Type*} (M : StoppingTable α) :
-    Shortening.Stopping M.dfa (↑M.target : Set (Fin M.size)) := by
-  have sink (w : List α) : M.dfa.evalFrom M.sink w = M.sink := by
-    induction w with
-    | nil => rfl
-    | cons a w ih => simpa [DFA.evalFrom_cons, StoppingTable.dfa, M.absorb] using ih
-  intro q hq w hw
-  cases w with
-  | nil => contradiction
-  | cons a w =>
-    change M.dfa.evalFrom (M.step q a) w ∉ M.target
-    rw [M.stop q hq, sink]; exact M.sink_clear
+    Shortening.Stopping M.dfa (↑M.target : Set (Fin M.size)) :=
+  fun _ hq _ hw => M.not_target_after_target hq hw
+
+private theorem entails_of_holes {k : ℕ} {c : Fin n → Bool} {ϕ : Constraint n k} {x y : V k}
+    {P : Prop} (hf : SatisfiableFin c ϕ)
+    (hl : (∃ w, SideHole c ϕ x y .l w) ↔ P) (hr : ∀ w, ¬ SideHole c ϕ x y .r w) :
+    (Entails c ϕ x y ↔ ¬ P) ∧ (EntailsReg c ϕ x y ↔ ¬ P) ∧ (EntailsFin c ϕ x y ↔ ¬ P) := by
+  have hs : Satisfiable c ϕ := let ⟨σ, hσ⟩ := hf; ⟨FTree.toTree ∘ σ, hσ⟩
+  have he : Entails c ϕ x y ↔ ¬ P := by
+    rw [entails_iff_no_holes ((satB_iff c ϕ).mpr hs), hl]
+    simp [hr]
+  exact ⟨he, (entailsReg_iff_entails ..).trans he,
+    (entailsFin_iff c ϕ x y).trans
+      ⟨fun h => h.elim (fun hn => (hn hf).elim) he.mp, fun h => Or.inr (he.mpr h)⟩⟩
 
 /-- At every positive arity the covariant emitted system has a finite solution, its left holes
 are exactly the table holes, and its right side has no hole. Entailment in each tree domain is
@@ -66,14 +69,7 @@ theorem emit_correct (hn : 0 < n) (M : StoppingTable (Fin n)) :
       singleTrack, forall_true_left, and_imp]
   have right (w) : ¬ SideHole c Z.system Z.x Z.y .r w :=
     Emitter.right_clear M hn (singleTrack _ true) sep w
-  have hs : Satisfiable c Z.system := by
-    obtain ⟨σ,h⟩ := sat; exact ⟨FTree.toTree ∘ σ,h⟩
-  have he : Entails c Z.system Z.x Z.y ↔ ¬ ∃ w, M.Hole w := by
-    rw [entails_iff_no_holes ((satB_iff ..).mpr hs)]
-    simp [left,right]
-  exact ⟨sat,left,right,he,(entailsReg_iff_entails ..).trans he,
-    (entailsFin_iff c Z.system Z.x Z.y).trans
-      ⟨fun h => h.elim (fun h => (h sat).elim) he.mp, fun h => Or.inr (he.mpr h)⟩⟩
+  exact ⟨sat, left, right, entails_of_holes sat (exists_congr left) right⟩
 
 /-- Encode a binary word by repeating each bit twice in the first two constructor directions. -/
 def doubleWord (hn : 2 ≤ n) (u : List (Fin 2)) :=
@@ -114,7 +110,6 @@ theorem lifted_holes (hn : 2 ≤ n) (c : Fin n → Bool) (M : StoppingTable (Fin
     (∀ w, SideHole c Z.system Z.x Z.y .l w ↔ ∃ u, M.Hole u ∧ w = doubleWord hn u) ∧
     ∀ w, ¬ SideHole c Z.system Z.x Z.y .r w := by
   let B := doubleTable hn M
-  let Z := lifted hn c M
   have sep := ((Emitter.separated B).signed c).signed c
   have zero (u : List (Fin 2)) : polarity c (doubleWord hn u) = false := by
     induction u with
@@ -158,9 +153,6 @@ theorem tilingSystem_correct [DecidableEq D] (hn : 2 ≤ n) (c : Fin n → Bool)
     (EntailsFin c Z.system Z.x Z.y ↔ ¬ ∃ g, I.Valid g) := by
   let Z := tilingSystem hn c I e
   obtain ⟨hf, hl, hr⟩ := lifted_holes hn c (tilingReader I e)
-  have sat : Satisfiable c Z.system := by
-    obtain ⟨σ, hσ⟩ := hf
-    exact ⟨FTree.toTree ∘ σ, hσ⟩
   have left : (∃ w, SideHole c Z.system Z.x Z.y .l w) ↔ ∃ g, I.Valid g := by
     constructor
     · rintro ⟨w, hw⟩
@@ -170,13 +162,7 @@ theorem tilingSystem_correct [DecidableEq D] (hn : 2 ≤ n) (c : Fin n → Bool)
     · rintro ⟨g, hg⟩
       have hb := (tilingReader_hole_iff I e _).mpr ⟨g, hg, rfl⟩
       exact ⟨_, (hl _).mpr ⟨_, hb, rfl⟩⟩
-  have right : ¬ ∃ w, SideHole c Z.system Z.x Z.y .r w := fun ⟨w, hw⟩ => hr w hw
-  have he : Entails c Z.system Z.x Z.y ↔ ¬ ∃ g, I.Valid g := by
-    rw [entails_iff_no_holes ((satB_iff c Z.system).mpr sat), left]
-    simp [right]
-  exact ⟨hf, he, (entailsReg_iff_entails ..).trans he,
-    (entailsFin_iff c Z.system Z.x Z.y).trans ⟨
-      fun h => h.elim (fun hn => (hn hf).elim) he.mp, fun h => Or.inr (he.mpr h)⟩⟩
+  exact ⟨hf, entails_of_holes hf left hr⟩
 
 /-- For the binary state allowance `m`, the emitted system uses at most `18*m+8` variables and
 `128*(n+1)*(m+1)^2` literals. -/
@@ -198,7 +184,7 @@ theorem tilingSystem_size [DecidableEq D] (hn : 2 ≤ n) (c : Fin n → Bool) (I
       gcongr; exact hl.trans (by gcongr)
     _ ≤ 128 * (n + 1) * (m + 1) ^ 2 := by ring_nf; omega
 
-/-- Number the three tile coordinates explicitly. -/
+/-- Product equivalence numbering triples of tiles in `Fin (t * (t * t))`. -/
 def tripleNumber (e : D ≃ Fin t) : (D × D × D) ≃ Fin (t * (t * t)) :=
   (e.prodCongr ((e.prodCongr e).trans finProdFinEquiv)).trans finProdFinEquiv
 
@@ -208,8 +194,9 @@ def torusSystem [Fintype D] [DecidableEq D] (hn : 2 ≤ n) (c : Fin n → Bool) 
     (p : ℕ) (w : List D) (e : D ≃ Fin t) :=
   tilingSystem hn c (bridge A p w) (tripleNumber e)
 
-/-- For a fitting initial word the emitted torus system has a finite solution, and its query
-holds in each tree domain exactly when no torus tiling satisfies that word. -/
+/-- When the initial word fits on row zero (`w.length ≤ 2 ^ p`), the emitted torus system has a
+finite solution and entails its query in each tree domain exactly when no torus tiling extends
+`w`. -/
 theorem torusSystem_correct [Fintype D] [DecidableEq D] (hn : 2 ≤ n) (c : Fin n → Bool)
     (A : Domino D) (p : ℕ) (w : List D) (hw : w.length ≤ 2 ^ p) (e : D ≃ Fin t) :
     let Z := torusSystem hn c A p w e

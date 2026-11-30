@@ -65,8 +65,8 @@ theorem treeLe_trans {c : Fin n → Bool} {t u v : Tree n}
   (treeLe_iff_normalize c t v).mpr (_root_.le_trans ((treeLe_iff_normalize c t u).mp htu)
     ((treeLe_iff_normalize c u v).mp huv))
 
-/-- Part of the API: the variance order as a partial order on trees. It is a value,
-deliberately not an instance. -/
+/-- The variance order as a `PartialOrder` on trees (exposed as an explicit definition
+rather than a typeclass instance to avoid clashing with the covariant order). -/
 @[instance_reducible] def variancePartialOrder (c : Fin n → Bool) : PartialOrder (Tree n) where
   le := Tree.Le c
   lt t u := Tree.Le c t u ∧ ¬ Tree.Le c u t

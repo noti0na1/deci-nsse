@@ -3,7 +3,7 @@ import DeciNSSE.Holes.Depth
 
 /-! # Soundness of the summary search
 
-Every reachable configuration is realized by the hierarchy of a word. There are
+Every reachable configuration is realized by a hierarchy tower. There exist
 markers `ℓ` and an injective map `ρ` from the current letters to admissible
 level-`j` letters along which the current table agrees with the tower of the
 reader's table. A derivation in progress holds the summary of a valid column word
@@ -151,8 +151,7 @@ theorem summarySearch_sound {T₀ : Table (Fin n) Q} (h : summarySearch T₀ d g
   obtain ⟨w, hw, hwd⟩ := exists_hole_of_realized T₀ (realized_of_reachable hc).1 hm
   exact ⟨w, hw, hwd.trans (Nat.lt_succ_iff.mp j.2)⟩
 
-/-- The hypothesis of `summarySearch_sound` is satisfiable: the search accepts the one-letter
-table whose words are all targets. -/
+/-- Sanity check: the search accepts the one-letter table whose words are all targets. -/
 example : summarySearch
     (⟨0, fun _ c => c, fun _ _ => false, fun _ _ => false, fun _ _ => true⟩ :
       Table (Fin 1) (Fin 1)) 0 0 = true :=

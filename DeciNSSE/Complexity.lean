@@ -9,10 +9,11 @@ import DeciNSSE.Complexity.Tiling.Reduction
 
 /-! # Complexity of non-structural subtype entailment
 
-The combinatorial content behind the complexity bounds. The complexity classes
-themselves (space-bounded machines, Savitch's theorem) are not formalized. The
-variable count `k` is the number of variables of `Constraint n k`, at most the input size.
-The headline declarations below give the witness and reduction results.
+This module collects the combinatorial results behind the complexity bounds; the
+complexity classes themselves (space-bounded machines and Savitch's theorem) are not
+formalized. The parameter `k` of `Constraint n k` is the number of variables, which is
+at most the input size. The headline declarations below give the witness and reduction
+results.
 
 * **Singly exponential witnesses and decisions.** A side reader with a hole has one of
   length at most `2 ^ (512 * (k + 1) ^ 4)`, independently of arity and variance.
@@ -82,16 +83,16 @@ The headline declarations below give the witness and reduction results.
     variants.
 * **Hardness.** For every arity `n ≥ 2` and the covariant constructor,
   `DeciNSSE.Complexity.hardnessSystem n M` (module `Complexity.Hardness`) has
-  linearly many literals and entails `x ≤ r` exactly when the binary automaton `M` is
+  linearly many literals and entails `x ≤ y` exactly when the binary automaton `M` is
   universal, in each domain.
   - `DeciNSSE.Complexity.entails_hardnessSystem_iff`,
     `DeciNSSE.Complexity.entailsReg_hardnessSystem_iff` and
     `DeciNSSE.Complexity.entailsFin_hardnessSystem_iff` (module `Complexity.Hardness`).
   - `DeciNSSE.Complexity.hardnessSystem_length_le` (module `Complexity.Hardness`).
 * **Long witnesses.** For every `n ≥ 2` and `k`,
-  `DeciNSSE.Complexity.expSystem n k` (module `Complexity.ExpWitness`) has `9 k + 31`
+  `DeciNSSE.Complexity.expSystem n k` (module `Complexity.ExpWitness`) has `9 * k + 31`
   variables and refutes entailment in each domain, and its shortest counterexample word
-  has length exactly `2 (k + 1) 2 ^ k`.
+  has length exactly `2 * (k + 1) * 2 ^ k`.
   - `DeciNSSE.Complexity.expSystem_shortest_hole`,
     `DeciNSSE.Complexity.expSystem_shortest_refutesB` and
     `DeciNSSE.Complexity.expSystem_result` (module `Complexity.ExpWitness`).

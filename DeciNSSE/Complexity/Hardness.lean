@@ -31,7 +31,7 @@ namespace Hardness
 encoding. -/
 abbrev numVars (_M : BinNFA m) : ℕ := 2 * m + 7
 
-/-- The variable count depends only on the source state count. -/
+/-- The variable count of the hardness system is `2 * m + 7`. -/
 theorem numVars_eq (M : BinNFA m) : numVars M = 2 * m + 7 := rfl
 
 /-- The left side of the query is the rejection system's variable `x`. -/
@@ -56,42 +56,40 @@ theorem hardnessSystem_length_le (n : ℕ) (M : BinNFA m) :
   change (rejectionSystem n (allFinalCode M)).length ≤ _
   omega
 
+private theorem entails_of_universal (hn : 2 ≤ n) (M : BinNFA m) (ha : ∀ w, M.Accepts w) :
+    Entails (fun _ => false) (hardnessSystem n M) (xVar M) (yVar M) := by
+  rw [entails_iff_not_sideUnsafe]
+  intro θ w hw
+  obtain ⟨-, u, hu, -⟩ := Rejection.exists_of_unsafe hn hw
+  exact hu ((allFinalCode_universal_iff M).mpr ha u)
+
+private theorem universal_of_entailsFin (hn : 2 ≤ n) (M : BinNFA m)
+    (he : EntailsFin (fun _ => false) (hardnessSystem n M) (xVar M) (yVar M)) :
+    ∀ w, M.Accepts w := by
+  apply (allFinalCode_universal_iff M).mp
+  intro u
+  by_contra hu
+  exact Rejection.not_entailsFin_of_not_accepts hn (allFinalCode_final M)
+    (allFinalCode_accepts_nil M) hu he
+
 /-- Over arbitrary trees, entailment holds exactly for universal automata. -/
 theorem entails_hardnessSystem_iff (hn : 2 ≤ n) (M : BinNFA m) :
     Entails (fun _ => false) (hardnessSystem n M) (xVar M) (yVar M) ↔
-      ∀ w, M.Accepts w := by
-  rw [← allFinalCode_universal_iff]
-  constructor
-  · intro he u
-    by_contra hu
-    exact Rejection.not_entailsFin_of_not_accepts hn (allFinalCode_final M)
-      (allFinalCode_accepts_nil M) hu (fun σ hσ => he _ hσ)
-  · intro ha
-    rw [entails_iff_not_sideUnsafe]
-    intro θ w hw
-    obtain ⟨-, u, hu, -⟩ := Rejection.exists_of_unsafe hn hw
-    exact hu (ha u)
+      ∀ w, M.Accepts w :=
+  ⟨fun he => universal_of_entailsFin hn M (fun _ hσ => he _ hσ), entails_of_universal hn M⟩
 
 /-- Over finite trees, entailment holds exactly for universal automata. -/
 theorem entailsFin_hardnessSystem_iff (hn : 2 ≤ n) (M : BinNFA m) :
     EntailsFin (fun _ => false) (hardnessSystem n M) (xVar M) (yVar M) ↔
-      ∀ w, M.Accepts w := by
-  constructor
-  · intro he
-    apply (allFinalCode_universal_iff M).mp
-    intro u
-    by_contra hu
-    exact Rejection.not_entailsFin_of_not_accepts hn (allFinalCode_final M)
-      (allFinalCode_accepts_nil M) hu he
-  · intro ha σ hσ
-    exact (entails_hardnessSystem_iff hn M).mpr ha _ hσ
+      ∀ w, M.Accepts w :=
+  ⟨universal_of_entailsFin hn M, fun ha _ hσ => entails_of_universal hn M ha _ hσ⟩
 
 /-- Over regular trees, entailment holds exactly for universal automata. -/
 theorem entailsReg_hardnessSystem_iff (hn : 2 ≤ n) (M : BinNFA m) :
     EntailsReg (fun _ => false) (hardnessSystem n M) (xVar M) (yVar M) ↔
       ∀ w, M.Accepts w :=
-  ⟨fun he => (entailsFin_hardnessSystem_iff hn M).mp (entailsReg_toFin _ _ _ _ he),
-    fun ha => entails_toReg _ _ _ _ ((entails_hardnessSystem_iff hn M).mpr ha)⟩
+  ⟨fun he => universal_of_entailsFin hn M (entailsReg_toFin _ _ _ _ he),
+    fun ha => entails_toReg _ _ _ _ (entails_of_universal hn M ha)⟩
 
 /-- The system always has a solution, so no entailment holds vacuously. -/
 theorem satisfiable_hardnessSystem (M : BinNFA m) :
@@ -112,9 +110,8 @@ private theorem allWords_accepts (w : List (Fin 2)) : allWords.Accepts w := by
   | nil => rfl
   | cons a w ih => exact ⟨0, by fin_cases a <;> simp [allWords], ih⟩
 
-private theorem onlyEmpty_rejects : ¬ onlyEmpty.Accepts [0] := by
-  rintro ⟨_, -, _, -, _, h, -⟩
-  simp [onlyEmpty] at h
+private theorem onlyEmpty_rejects : ¬ onlyEmpty.Accepts [0] :=
+  fun ⟨_, _, _, _, _, h, _⟩ => by simp [onlyEmpty] at h
 
 /-- For the universal automaton, entailment holds over arbitrary trees. -/
 example : Entails (fun _ => false) (hardnessSystem 2 allWords) (xVar allWords) (yVar allWords) :=

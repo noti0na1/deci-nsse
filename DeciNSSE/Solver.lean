@@ -8,7 +8,7 @@ import Mathlib.Logic.Equiv.List
 
 Search results are checked before they become answers. Exhausted fuel, or a
 candidate certificate that fails its check, falls back to the complete decider.
-Refutations carry regular countermodels unless they are not requested.
+Refutations include regular countermodels whenever requested.
 All checks use the packed checkers of `Solver.Checked`, and the fallback evaluates
 `decideEntails`.
 
@@ -89,19 +89,20 @@ def countermodel (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
     extractReachable_unfold c ϕ x y cert.side cert.word z
   ⟨model, by simpa only [Function.comp_def, hm] using extractRegular_of_unsafe hu⟩
 
-/-- Answer an accepted refutation, building its countermodel only if `withModel`. -/
+/-- Package an accepted refutation certificate as a `Result`, building its countermodel
+only when `withModel` is `true`. -/
 def refuted (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
     (cert : Refutation n) (h : Checked.checkRefutationPacked c ϕ x y cert = true)
     (fallback withModel : Bool) : Result c ϕ x y :=
   ⟨.refuted cert h (if withModel then some (countermodel c ϕ x y cert h) else none), fallback⟩
 
-/-- The refutation numbered `j` by the encoding of side–word pairs. -/
+/-- The refutation at index `j` under the encoding of side-word pairs. -/
 private def decodedRefutation (j : ℕ) : Refutation n :=
   match Encodable.decode (α := Bool × List (Fin n)) j with
   | none => ⟨.l, []⟩
   | some (side, word) => ⟨if side then .r else .l, word⟩
 
-/-- Failure of the complete decider provides a computably searchable certificate. -/
+/-- Given `¬ Entails c ϕ x y`, search by enumeration for a verified refutation certificate. -/
 def completeRefutation (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
     (h : ¬ Entails c ϕ x y) :
     {cert : Refutation n // Checked.checkRefutationPacked c ϕ x y cert = true} :=

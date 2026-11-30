@@ -23,7 +23,7 @@ variable {α Q : Type*}
 /-- A finite prefix of an infinite spelling. -/
 def streamPrefix (W : ℕ → α) (n : ℕ) : List α := List.ofFn (fun i : Fin n => W i)
 
-/-- A prefix of length `n` has length `n`. -/
+/-- The `n`-th stream prefix `streamPrefix W n` has length `n`. -/
 @[simp] theorem streamPrefix_length (W : ℕ → α) (n : ℕ) :
     (streamPrefix W n).length = n := by simp [streamPrefix]
 
@@ -31,7 +31,7 @@ def streamPrefix (W : ℕ → α) (n : ℕ) : List α := List.ofFn (fun i : Fin 
 @[simp] theorem streamPrefix_get (W : ℕ → α) {n i : ℕ} (hi : i < n) :
     (streamPrefix W n)[i]? = some (W i) := by simp [streamPrefix, hi]
 
-/-- Prefixes of prefixes are prefixes. -/
+/-- Taking the first `k ≤ n` letters of `streamPrefix W n` yields `streamPrefix W k`. -/
 theorem streamPrefix_take (W : ℕ → α) {n k : ℕ} (hk : k ≤ n) :
     (streamPrefix W n).take k = streamPrefix W k := by
   apply List.ext_getElem
@@ -44,8 +44,9 @@ def NoInfiniteAdmission (M : DFA α Q) (R : Q → Q → Prop) (W : ℕ → α) :
   ∀ s e, s < e → R (M.eval (streamPrefix W s)) (M.eval (streamPrefix W e)) →
     ¬ ∀ k, e ≤ k → W (k - (e - s)) = W k
 
-/-- The full-block argument without Fine--Wilf or a primitive-period
-assumption. Backward induction by the eventual period propagates equality. -/
+/-- Extend a finite comparison on an eventually `d`-periodic stream (up to length `n + J + d`)
+to equality of infinite suffixes by strong induction on the position, without Fine-Wilf or a
+primitive-period assumption. -/
 theorem finite_comparison_extends (W : ℕ → α) {n J d s e : ℕ}
     (hd : 0 < d) (hse : s < e) (he : e ≤ J)
     (hper : ∀ k, n ≤ k → W (k + d) = W k)
@@ -57,15 +58,9 @@ theorem finite_comparison_extends (W : ℕ → α) {n J d s e : ℕ}
     intro hek
     by_cases hk : k < n + J + d
     · exact hfin k hek hk
-    · have hk' : k - d < k := by omega
-      have hh := ih (k - d) hk' (by omega)
-      have h1 := hper (k - d) (by omega)
-      have h2 := hper (k - d - (e - s)) (by omega)
-      have h3 : k - d + d = k := by omega
-      have h4 : k - d - (e - s) + d = k - (e - s) := by omega
-      rw [h3] at h1
-      rw [h4] at h2
-      exact h2.trans (hh.trans h1.symm)
+    · rw [show k - (e - s) = k - d - (e - s) + d by omega, hper _ (by omega)]
+      conv_rhs => rw [show k = k - d + d by omega, hper _ (by omega)]
+      exact ih (k - d) (by omega) (by omega)
 
 /-- Truncation of an eventually periodic stream without infinite admissions. If the prefix of
 length `n + J + d` reaches the target with first rejected cut `J`, it is a hole with rejected

@@ -1,9 +1,9 @@
-import DeciNSSE.Holes.Supports
+import DeciNSSE.Holes.Hierarchy.Starts
 
 /-! # Start cores in the hierarchy
 
-Start cores are distinct along a run. Their contribution bounds word length
-when no original cores remain, and controls the suffix after the last live core.
+Bounds the growth of the start-core count `s_j` along the canonical hierarchy:
+the start count increases by at most one per level, so `s_i ≤ i`.
 
 ## Main declarations
 
@@ -14,16 +14,13 @@ when no original cores remain, and controls the suffix after the last live core.
 The declarations are in the namespace `DeciNSSE.StartCores`.
 -/
 
-section
-
 namespace DeciNSSE.StartCores
 
+open DeciNSSE.CoAlignment DeciNSSE.LetteredHierarchy
 open scoped List
 
-section StartCores
 universe u v
 variable {α : Type u} {Q : Type v} [DecidableEq α] [Inhabited α]
-open DeciNSSE.CoAlignment DeciNSSE.LetteredHierarchy
 
 /-- The marker count in the start-core recurrence. -/
 def cnt (D0 : Lettered α Q) (w : List α) (j : ℕ) : ℕ :=
@@ -47,32 +44,10 @@ theorem sCount_succ_le (D0 : Lettered α Q) {w : List α} (hw : w ≠ []) (j : �
   have := cnt_le D0 w j
   omega
 
-end StartCores
-
-end DeciNSSE.StartCores
-
-end
-
-section
-
-namespace DeciNSSE.StartCores
-open DeciNSSE.CoAlignment DeciNSSE.LetteredHierarchy
-
-open scoped List
-
-universe u v
-
-section Descent
-variable {α : Type u} {Q : Type v} [DecidableEq α] [Inhabited α]
-
 /-- The start count of level `i` is at most `i`. -/
 theorem sCount_le_level (D0 : Lettered α Q) {w : List α} (hw : w ≠ []) :
     ∀ i, sCount D0 w i ≤ i
   | 0 => by rw [sCount_zero]
   | i + 1 => (sCount_succ_le D0 hw i).trans (Nat.succ_le_succ (sCount_le_level D0 hw i))
 
-end Descent
-
 end DeciNSSE.StartCores
-
-end

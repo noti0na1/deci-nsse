@@ -1,3 +1,5 @@
+import DeciNSSE.Holes.Exchange
+import DeciNSSE.Holes.StartCores
 import DeciNSSE.Holes.LevelMaps
 import DeciNSSE.Holes.BoundaryPairs
 
@@ -50,7 +52,9 @@ theorem alphCard_le_of_levelMap {D0 : Lettered α Q} {w w' : List α} {i : ℕ}
 
 variable [Fintype Q] [DecidableEq Q]
 
-/-- An isolated merge preserves shape, decreases its dictionary, and can preserve length. -/
+/-- Merging an isolated letter `x` into an isolated same-type letter `y` of no greater weight
+preserves canonical shape, strictly shrinks the level-`i` dictionary, and does not increase
+total word length. -/
 theorem isolated_merge_spec {D0 : Lettered α Q} {w : List α} {i : ℕ} {x y : Alph α i}
     (hw : D0.IsHole w)
     (hx : Isolated (hierOf w i) (Pset D0 w i) x)
@@ -122,24 +126,18 @@ theorem exists_normal_form {D0 : Lettered α Q} {w : List α} (hw : D0.IsHole w)
   simp only [Normal, NormalAt, not_forall] at hn
   push Not at hn
   obtain ⟨i, _, hid, x, y, hx, hy, ht, hxy⟩ := hn
-  have contra : ∀ x y : Alph α i,
-      Isolated (hierOf v i) (Pset D0 v i) x →
-      Isolated (hierOf v i) (Pset D0 v i) y → x ≠ y →
-      exType D0 v i (Pset D0 v i) x = exType D0 v i (Pset D0 v i) y →
-      letterWeight v i y ≤ letterWeight v i x → False := by
-    intro x y hx hy hxy ht hlen
-    obtain ⟨hr, hl', hc', hlt⟩ := isolated_merge_spec hv hx hy hxy ht hlen
-    have hlt' := dictionaryPotential_lt hr.depth_eq hc' hid.le hlt
-    have hmin := Nat.find_min' hex ⟨_, hr.hole, hr.depth_eq.trans hd, hl'.trans hl, rfl⟩
-    omega
-  rcases le_total (letterWeight v i y) (letterWeight v i x) with hlen | hlen
-  · exact contra x y hx hy hxy ht hlen
-  · exact contra y x hy hx hxy.symm ht.symm hlen
+  wlog hlen : letterWeight v i y ≤ letterWeight v i x generalizing x y
+  · exact this y x hy hx ht.symm hxy.symm (by omega)
+  obtain ⟨hr, hl', hc', hlt⟩ := isolated_merge_spec hv hx hy hxy ht hlen
+  have hlt' := dictionaryPotential_lt hr.depth_eq hc' hid.le hlt
+  have hmin := Nat.find_min' hex ⟨_, hr.hole, hr.depth_eq.trans hd, hl'.trans hl, rfl⟩
+  omega
 
 /-- The closed exchange-type allowance at depth at most `d`. -/
 def normalTypeBound (N d : ℕ) : ℕ := typeBound N (N + d) (d + 1)
 
-/-- Protected letters and isolated types contribute this many letters. -/
+/-- Upper bound `d + 1 + normalTypeBound N d` on the number of protected and isolated letters
+at a normal level of depth at most `d`. -/
 def normalAllowance (N d : ℕ) : ℕ := d + 1 + normalTypeBound N d
 
 /-- Normality bounds isolated letters by types, and all remaining letters by boundary endpoints. -/

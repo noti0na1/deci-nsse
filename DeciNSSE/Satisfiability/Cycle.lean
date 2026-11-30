@@ -108,13 +108,11 @@ theorem repeat_isSome {t u : Tree n} {π : List (Fin n)}
     (t.fn (List.replicate m π).flatten).isSome := by
   apply Tree.middle_isSome (embed_repeat_le hl m)
     (le_trans htu (le_embed_repeat hu m))
-  · have he := embed_fn_append Tree.bot t (List.replicate m π).flatten []
-    simp only [List.append_nil] at he
-    rw [he]
+  · rw [show (embed Tree.bot (List.replicate m π).flatten t).fn (List.replicate m π).flatten =
+      t.fn [] by simpa using embed_fn_append Tree.bot t (List.replicate m π).flatten []]
     exact t.root_isSome
-  · have he := embed_fn_append Tree.top u (List.replicate m π).flatten []
-    simp only [List.append_nil] at he
-    rw [he]
+  · rw [show (embed Tree.top (List.replicate m π).flatten u).fn (List.replicate m π).flatten =
+      u.fn [] by simpa using embed_fn_append Tree.top u (List.replicate m π).flatten []]
     exact u.root_isSome
 
 end PathBounds
@@ -170,6 +168,7 @@ theorem CycleClash.no_finite_solution (hc : CycleClash ϕ) :
   have hpos : 0 < π.length := List.length_pos_iff.mpr hπ
   simp only [List.length_flatten, List.map_replicate, List.sum_replicate,
     smul_eq_mul] at hlen
-  nlinarith
+  have := Nat.le_mul_of_pos_right ((σ x).height + 1) hpos
+  omega
 
 end DeciNSSE

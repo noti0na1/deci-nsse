@@ -5,12 +5,11 @@ import DeciNSSE.RejectedTail.Decision
 
 A configuration of the summary search stores a level, a table over at most
 `n + g` letters and `N + d` cores, and optionally a derivation in progress:
-a marker letter, a track count `h ≤ g`, a column summary over `h` tracks and
-the started flags of the tracks. The number of bits for each part is
-polynomial, so a configuration takes `O((N + d + 1)^2 (n + g + 1)^2)` bits.
-For the label readers of a system with `k` variables, `N = 2 * 4^(2k)`, and
-the depth and dictionary bounds of the bounded-depth search make this
-`(n + 1)^2 * 2^2^(20k + 20)` bits.
+a marker letter, a track count `h ≤ g`, a column summary over `h` tracks, and
+the started flags of the tracks. The bit length of each component is polynomial,
+so a configuration fits in `O((N + d + 1)^2 (n + g + 1)^2)` bits. For the label
+readers of a system with `k` variables, `N = 2 * 4^(2k)`, and the depth and
+dictionary bounds yield at most `(n + 1)^2 * 2^2^(20k + 20)` bits.
 
 ## Main declarations
 
@@ -123,23 +122,26 @@ theorem configBits_le (N n d g : ℕ) :
     configBits N n d g ≤ 11 * (N + d + 1) ^ 2 * (n + g + 1) ^ 2 := by
   unfold configBits tableBits summaryBits
   have hd : d ≤ N + d := Nat.le_add_left d N
-  generalize N + d = M at hd ⊢
   have hg : g ≤ n + g := Nat.le_add_left g n
-  generalize n + g = h at hg ⊢
-  have hM1 : M + 1 ≤ (M + 1) * (h + 1) := Nat.le_mul_of_pos_right _ (by omega)
-  have hM : M ≤ (M + 1) * (h + 1) := (Nat.le_succ M).trans hM1
-  have hh : h + 1 ≤ (M + 1) * (h + 1) := Nat.le_mul_of_pos_left _ (by omega)
-  have hMh : M * (h + 1) + 1 ≤ (M + 1) * (h + 1) := by nlinarith
-  have h2 : (M * (h + 1) + 1) ^ 2 ≤ ((M + 1) * (h + 1)) ^ 2 := Nat.pow_le_pow_left hMh 2
-  have h3 : M * (M + 1) * g ≤ ((M + 1) * (h + 1)) ^ 2 := by
-    rw [sq, show M * (M + 1) * g = (M + 1) * (M * g) by ring]
-    exact Nat.mul_le_mul (by omega) ((Nat.mul_le_mul_left M (by omega : g ≤ h + 1)).trans
-      (by omega))
-  have h4 : (M + 1) ^ 2 * g ^ 2 ≤ ((M + 1) * (h + 1)) ^ 2 := by
-    rw [mul_pow]; exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) 2)
-  have h5 : g ^ 2 ≤ ((M + 1) * (h + 1)) ^ 2 := Nat.pow_le_pow_left (hg.trans (by omega)) 2
-  have h6 : (M + 1) * (h + 1) ≤ ((M + 1) * (h + 1)) ^ 2 := Nat.le_self_pow (by decide) _
-  nlinarith
+  set M := N + d
+  set h := n + g
+  have h1 : d + 2 * h + 2 * g + 1 ≤ 4 * (M + 1) ^ 2 * (h + 1) ^ 2 := by
+    have hM2 : M + 1 ≤ (M + 1) ^ 2 := Nat.le_self_pow (by decide) _
+    have hM1 : 1 ≤ (M + 1) ^ 2 := Nat.one_le_pow 2 (M + 1) (by omega)
+    have hh1 : 1 ≤ (h + 1) ^ 2 := Nat.one_le_pow 2 (h + 1) (by omega)
+    have h4h : 2 * h + 2 * g + 1 ≤ 3 * (h + 1) ^ 2 := by nlinarith
+    nlinarith
+  have h2 : 3 * (M * (h + 1) + 1) ^ 2 ≤ 3 * (M + 1) ^ 2 * (h + 1) ^ 2 := by
+    rw [mul_assoc, ← mul_pow]; gcongr; nlinarith
+  have h3 : 2 * M * (M + 1) * g ≤ 2 * (M + 1) ^ 2 * (h + 1) ^ 2 := by
+    calc 2 * M * (M + 1) * g ≤ 2 * (M + 1) * (M + 1) * (h + 1) ^ 2 := by
+          gcongr; omega; exact hg.trans (by nlinarith)
+      _ = 2 * (M + 1) ^ 2 * (h + 1) ^ 2 := by ring
+  have h4 : g ^ 2 + (M + 1) ^ 2 * g ^ 2 ≤ 2 * (M + 1) ^ 2 * (h + 1) ^ 2 := by
+    have : g ^ 2 ≤ (h + 1) ^ 2 := by gcongr; omega
+    nlinarith [Nat.one_le_pow 2 (M + 1) (by omega)]
+  simp only [Nat.mul_assoc] at h1 h2 h3 h4 ⊢
+  omega
 
 /-- At the depth and dictionary bounds of a reader with `N` states, a
 configuration takes at most `(n + 1)^2 * 2^(1024 (N + 1)^5)` bits. -/

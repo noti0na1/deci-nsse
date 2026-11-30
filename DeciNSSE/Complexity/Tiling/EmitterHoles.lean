@@ -6,7 +6,7 @@ import DeciNSSE.Complexity.Tiling.Backbones
 
 - `Emitter.left_hole` computes the left-hole language with a copy compatibility test.
 - `Emitter.right_clear` excludes right holes for each copy.
-- `Emitter.polarized` provides a finite solution, including after signing.
+- `Emitter.polarized` ensures the emitted system has a finite solution, before and after signing.
 -/
 
 namespace DeciNSSE.Complexity.Tiling.Emitter

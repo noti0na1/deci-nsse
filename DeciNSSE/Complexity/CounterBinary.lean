@@ -1,22 +1,22 @@
 import DeciNSSE.Complexity.Counter
-import DeciNSSE.Words
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Tactic.FinCases
 
 /-! # The counter automaton over binary letters
 
-The tokens are coded by two bits, `0 ↦ 00`, `1 ↦ 01`, `# ↦ 10` and `$ ↦ 11`, and
-`counterWord k` is the code of the counter record `H`, of length `2 (k + 1) 2^k`.
-The binary automaton has the states `q`, `(q, 0)` and `(q, 1)` for every state `q`
-of the token automaton, all final: from `q` it reads the first bit `a` of a code
-into `(q, a)`, and from `(q, a)` the second bit `b` into every successor of `q` on
-the token coded by `a b`. So a binary word has a run from `q` iff its longest prefix
-of even length decodes to a token word with a run from `q` (`runs_binNext_iff`), and
-the binary automaton accepts exactly the words that do not begin with `counterWord k`.
+Each token is encoded by two bits (`0 ↦ 00`, `1 ↦ 01`, `# ↦ 10`, `$ ↦ 11`), and
+`counterWord k` is the binary encoding of the counter record `H`, of length
+`2 (k + 1) 2^k`. The binary automaton has states `q`, `(q, 0)`, and `(q, 1)` for
+every state `q` of the token automaton, all final: from `q` it reads the first
+bit `a` of a two-bit codeword into `(q, a)`, and from `(q, a)` the second bit `b`
+into every successor of `q` on the token encoded by `a b`. Thus a binary word has
+a run from `q` iff its longest even-length prefix decodes to a token word with a
+run from `q` (`runs_binNext_iff`), and the binary automaton accepts exactly the
+words that do not begin with `counterWord k`.
 
-The binary automaton is the `BinNFA` of this step function (`BinNFA.ofStep`), through
-an index that maps the `9 k + 27` binary states injectively into `Fin (9 k + 27)`.
-Each state has at most two successors on each bit, so it has at most `36 k + 108`
+The binary automaton is compiled from this step function (`BinNFA.ofStep`) via an
+injective encoding of the `9 k + 27` binary states into `Fin (9 k + 27)`. Each
+state has at most two successors on each bit, yielding at most `36 k + 108`
 transitions.
 
 ## Main declarations
@@ -37,26 +37,26 @@ variable {k : ℕ}
 
 /-! ### The two-bit code -/
 
-/-- The two-bit code `0 ↦ 00`, `1 ↦ 01`, `# ↦ 10`, `$ ↦ 11` of a token. -/
+/-- The two-bit encoding `0 ↦ 00`, `1 ↦ 01`, `# ↦ 10`, `$ ↦ 11` of a token. -/
 def bits : Token → List (Fin 2)
   | bit false => [0, 0]
   | bit true => [0, 1]
   | sep => [1, 0]
   | stop => [1, 1]
 
-/-- The token with the two-bit code `a b`. -/
+/-- The token encoded by the two-bit pair `a b`. -/
 def tokenOfBits (a b : Fin 2) : Token :=
   if a = 0 then bit (b = 1) else if b = 0 then sep else stop
 
-/-- The two-bit code of a token word. -/
+/-- The two-bit encoding of a token word. -/
 def encode (w : List Token) : List (Fin 2) := w.flatMap bits
 
-/-- The token word coded by the longest prefix of even length. -/
+/-- The token word decoded from the longest even-length prefix of a binary word. -/
 def decode : List (Fin 2) → List Token
   | a :: b :: u => tokenOfBits a b :: decode u
   | _ => []
 
-/-- The code of the token coded by `a b` is `a b`. -/
+/-- Re-encoding the token decoded from `a b` recovers `[a, b]`. -/
 theorem bits_tokenOfBits (a b : Fin 2) : bits (tokenOfBits a b) = [a, b] := by
   fin_cases a <;> fin_cases b <;> rfl
 
@@ -64,26 +64,18 @@ theorem bits_tokenOfBits (a b : Fin 2) : bits (tokenOfBits a b) = [a, b] := by
   rcases t with (_ | _) | _ | _ <;> rfl
 
 @[simp] theorem length_encode (w : List Token) : (encode w).length = 2 * w.length := by
-  induction w with
-  | nil => rfl
-  | cons t w ih =>
-    rw [encode, List.flatMap_cons, List.length_append, ← encode, ih, length_bits,
-      List.length_cons]
-    ring
+  simp [encode, List.length_flatMap, List.map_const', Nat.mul_comm]
 
-/-- Decoding inverts the code. -/
+/-- Decoding is a left inverse to encoding, preserving any trailing suffix. -/
 theorem decode_encode_append (w : List Token) (r : List (Fin 2)) :
     decode (encode w ++ r) = w ++ decode r := by
   induction w with
   | nil => rfl
   | cons t w ih =>
     rw [encode, List.flatMap_cons, List.append_assoc, ← encode]
-    cases t with
-    | bit b => cases b <;> simp [bits, decode, tokenOfBits, ih]
-    | sep => simp [bits, decode, tokenOfBits, ih]
-    | stop => simp [bits, decode, tokenOfBits, ih]
+    rcases t with (_ | _) | _ | _ <;> simp [bits, decode, tokenOfBits, ih]
 
-/-- The code of the decoding of a word is a prefix of the word. -/
+/-- Re-encoding the decoding of a binary word yields a prefix of the word. -/
 theorem encode_decode_prefix : ∀ u : List (Fin 2), encode (decode u) <+: u
   | [] => List.prefix_rfl
   | [_] => List.nil_prefix
@@ -91,7 +83,7 @@ theorem encode_decode_prefix : ∀ u : List (Fin 2), encode (decode u) <+: u
     rw [decode, encode, List.flatMap_cons, ← encode, bits_tokenOfBits]
     simpa [List.cons_prefix_cons] using encode_decode_prefix u
 
-/-- A binary word begins with the code of `w` iff its decoding begins with `w`. -/
+/-- A binary word begins with the encoding of `w` iff its decoding begins with `w`. -/
 theorem encode_prefix_iff (w : List Token) (u : List (Fin 2)) :
     encode w <+: u ↔ w <+: decode u := by
   constructor
@@ -202,7 +194,7 @@ theorem binIndex_injective : Function.Injective (binIndex k) := by
 def counterNFA (k : ℕ) : BinNFA (9 * k + 27) :=
   BinNFA.ofStep (binStates k) ((initial k).map fun q => (q, none)) (binNext k) (binIndex k)
 
-/-- The binary code `W` of the counter record `H`. -/
+/-- The binary encoding `W` of the counter record `H`. -/
 def counterWord (k : ℕ) : List (Fin 2) := encode (counterRecord k)
 
 /-- Every state of the counter automaton is final. -/
@@ -223,15 +215,15 @@ theorem counterNFA_accepts_iff (u : List (Fin 2)) :
 
 /-- The word `W` has length `2 (k + 1) 2^k`. -/
 theorem length_counterWord : (counterWord k).length = 2 * (k + 1) * 2 ^ k := by
-  rw [counterWord, length_encode, length_counterRecord, mul_assoc]
+  rw [counterWord, length_encode, length_counterRecord, Nat.mul_assoc]
 
 variable (k) in
-/-- The counter word is not empty. -/
+/-- The counter word is nonempty. -/
 theorem counterWord_ne_nil : counterWord k ≠ [] := by
   intro h
   have hlen := length_counterWord (k := k)
   rw [h, List.length_nil] at hlen
-  have : 0 < 2 * (k + 1) * 2 ^ k := by positivity
+  have := Nat.mul_pos (Nat.mul_pos (by decide : 0 < 2) (Nat.add_one_pos k)) (Nat.two_pow_pos k)
   omega
 
 /-- A token state has at most two successors on each token. -/
@@ -247,18 +239,12 @@ theorem length_binNext_le (p : BinState k) (a : Fin 2) : (binNext k p a).length 
 variable (k) in
 /-- The counter automaton has at most `36 k + 108` transitions. -/
 theorem length_trans_counterNFA_le : (counterNFA k).trans.length ≤ 36 * k + 108 := by
-  have hall : (allStates k).length ≤ 3 * k + 9 := by
-    have := Words.length_flatMap_le (List.finRange (k + 1))
-      (fun j => [State.wait false j, State.wait true j]) (c := 2) fun _ _ => le_rfl
-    simp only [allStates, List.length_append, List.length_cons, List.length_nil,
-      List.length_map, List.length_finRange] at this ⊢
-    omega
-  have hbin : (binStates k).length ≤ 9 * k + 27 :=
-    (Words.length_flatMap_le (allStates k) (fun q => [(q, none), (q, some 0), (q, some 1)])
-      (c := 3) fun _ _ => le_rfl).trans (by omega)
+  have hall : (allStates k).length = 3 * k + 9 := by
+    simp [allStates, List.length_flatMap, List.map_const']; omega
+  have hbin : (binStates k).length = 9 * k + 27 := by
+    simp [binStates, List.length_flatMap, List.map_const', hall]; omega
   refine (BinNFA.length_trans_ofStep_le (c := 2) length_binNext_le).trans ?_
-  calc (binStates k).length * (2 * 2) ≤ (9 * k + 27) * 4 := Nat.mul_le_mul_right _ hbin
-    _ = 36 * k + 108 := by ring
+  rw [hbin]; omega
 
 end Counter
 

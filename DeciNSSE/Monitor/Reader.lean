@@ -63,9 +63,8 @@ def Ready (ψ : Constraint n m) (U L : Finset (V m)) : Prop :=
 
 /-- Readiness of label sets is decidable. -/
 instance instDecidableReady (ψ : Constraint n m) (U L : Finset (V m)) :
-    Decidable (Ready ψ U L) :=
-  inferInstanceAs (Decidable ((∃ u ∈ U, u ∈ botVars ψ) ∨ (∃ v ∈ L, v ∈ topVars ψ) ∨
-    (∃ u ∈ U, u ∈ L)))
+    Decidable (Ready ψ U L) := by
+  unfold Ready; infer_instance
 
 /-- Acceptance of a label state: latch, readiness, or a child (an upper label
 carrying an upper constructor literal). -/
@@ -73,8 +72,8 @@ def Accept (ψ : Constraint n m) (S : State m) : Prop :=
   S.b = true ∨ Ready ψ S.U S.L ∨ ∃ p ∈ upperLits ψ, p.1 ∈ S.U
 
 /-- Acceptance of a label state is decidable. -/
-instance instDecidableAccept (ψ : Constraint n m) (S : State m) : Decidable (Accept ψ S) :=
-  inferInstanceAs (Decidable (S.b = true ∨ Ready ψ S.U S.L ∨ ∃ p ∈ upperLits ψ, p.1 ∈ S.U))
+instance instDecidableAccept (ψ : Constraint n m) (S : State m) : Decidable (Accept ψ S) := by
+  unfold Accept; infer_instance
 
 /-- The label DFA over a given closure `pairs`. -/
 def readerOf (ψ : Constraint n m) (pairs : Finset (V m × V m)) (X Y : V m) :
@@ -103,7 +102,7 @@ def admission (S S' : State (2 * k)) : Prop :=
 
 /-- Admission is decidable. -/
 instance instDecidableRelAdmission : DecidableRel (admission (k := k)) :=
-  fun S S' => inferInstanceAs (Decidable ((∃ v ∈ S.L, v ∈ S'.U) ∨ ∃ z ∈ S.U, flipV z ∈ S'.U))
+  fun _ _ => by unfold admission; infer_instance
 
 /-- Every admission needs an upper label at its second cut. -/
 theorem admission_upper {S S' : State (2 * k)} (h : admission S S') : ∃ v, v ∈ S'.U := by

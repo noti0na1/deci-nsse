@@ -2,8 +2,9 @@ import DeciNSSE.Holes.Basic
 
 /-! # Lettered monitors and comparison alignment
 
-Lettered monitors distinguish current cores and letters. A letter map that
-introduces no new boundary comparison preserves the hole condition.
+Lettered monitors record both the current core and the letter read at each cut. A
+letter map that collapses no boundary pair of a left-maximal comparison preserves
+and reflects all suffix comparisons.
 
 ## Main declarations
 

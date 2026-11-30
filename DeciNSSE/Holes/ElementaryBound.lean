@@ -89,8 +89,8 @@ theorem normal_alphCard_le (hw : D0.IsHole w) (hn : Normal D0 w)
   simp only [mul_one] at hm
   omega
 
-/-- Every hole has a hole of the same depth and no greater length with bounded positive
-dictionaries. -/
+/-- Every hole `w` of depth at most `d` yields a hole `v` of the same depth and no greater
+length whose positive dictionaries each have size at most `dictionaryBound (Fintype.card Q) d`. -/
 theorem exists_bounded_dictionary_hole (hw : D0.IsHole w) (hd : depth w ≤ d) :
     ∃ v, D0.IsHole v ∧ depth v = depth w ∧ v.length ≤ w.length ∧
       ∀ i, 1 ≤ i → i ≤ depth v → alphCard v i ≤ dictionaryBound (Fintype.card Q) d := by
@@ -113,7 +113,7 @@ theorem exists_short_hole {α Q : Type*} [DecidableEq α] [Inhabited α] [Fintyp
     ∃ v, D0.IsHole v ∧ InL d v ∧ v.length ≤ lengthBound (Fintype.card Q) d := by
   classical
   obtain ⟨i, hi, hu⟩ := hL
-  have hd : depth w ≤ d := (Nat.find_min' (exists_isUnary_hierOf w) hu).trans hi
+  have hd : depth w ≤ d := (depth_le_of_isUnary hu).trans hi
   obtain ⟨v, hv, hdepth, _, hg⟩ := exists_bounded_dictionary_hole hw hd
   exact exists_short_hole_of_dictionary D0 hv (hdepth ▸ hd) (isUnary_depth v) hg
 
@@ -157,8 +157,7 @@ theorem dictionaryBound_le (N d : ℕ) : dictionaryBound N d ≤ 2 ^ dictionaryE
       dsimp [dictionaryExponent, E]
       omega
 
-/-- The column automaton with `M` cores and `g` tracks has at most two to a polynomial
-number of states. -/
+/-- `colBound M g` is bounded by `2 ^ (2 * M * (M + 1) * g + g ^ 2 + (M + 1) ^ 2 * g ^ 2)`. -/
 theorem colBound_le_pow (M g : ℕ) :
     colBound M g ≤ 2 ^ (2 * M * (M + 1) * g + g ^ 2 + (M + 1) ^ 2 * g ^ 2) := by
   unfold colBound
@@ -169,7 +168,7 @@ theorem colBound_le_pow (M g : ℕ) :
       exact Nat.lt_two_pow_self.le
     _ = _ := by simp only [← pow_mul, ← pow_add]; congr 1; ring
 
-/-- The length allowance has two exponentials with a polynomial top exponent. -/
+/-- `lengthBound N d` is doubly exponential: at most `2 ^ 2 ^ (5 * dictionaryExponent N d + 3)`. -/
 theorem lengthBound_le (N d : ℕ) :
     lengthBound N d ≤ 2 ^ 2 ^ (5 * dictionaryExponent N d + 3) := by
   let H := dictionaryExponent N d
@@ -194,10 +193,7 @@ theorem lengthBound_le (N d : ℕ) :
           (Nat.pow_le_pow_right hP (by decide : 2 ≤ 4))) le_rfl
       _ = 4 * (2 ^ H) ^ 4 := by ring
   have hcol' : colBound M g ≤ 2 ^ 2 ^ (4 * H + 2) := by
-    have he : 4 * (2 ^ H) ^ 4 = 2 ^ (4 * H + 2) := by
-      rw [← pow_mul, show H * 4 = 4 * H by omega, pow_add]
-      simp only [show (2 : ℕ) ^ 2 = 4 from rfl]
-      omega
+    have he : 4 * (2 ^ H) ^ 4 = 2 ^ (4 * H + 2) := by rw [← pow_mul, pow_add]; ring
     rwa [he] at hcol
   unfold lengthBound descentFactor
   change M * colBound M g ^ d ≤ _

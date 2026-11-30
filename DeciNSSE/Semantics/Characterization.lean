@@ -33,10 +33,7 @@ def stepHom (c : Fin n → Bool) :
     · exact Or.inr (Or.inl h1)
     · refine Or.inr (Or.inr ⟨a, b, rfl, rfl, fun i => ?_⟩)
       have hi := hab i
-      cases hc : c i
-      · simp only [hc, Bool.false_eq_true, ite_false] at hi ⊢
-        exact hRS _ _ hi
-      · simp only [hc, ite_true] at hi ⊢
+      cases hc : c i <;> simp only [hc, Bool.false_eq_true, ite_false, ite_true] at hi ⊢ <;>
         exact hRS _ _ hi
 
 /-- Coinduction: every post-fixed point of `Step c` is contained in `Tree.Le c`. -/
@@ -58,20 +55,13 @@ theorem le_of_postfixed (c : Fin n → Bool) (R : Tree n → Tree n → Prop)
     · simp at hb
     · simp only [node_fn_cons] at ha hb
       have hi := hAB i
-      simp only [polarity_cons]
-      rcases Bool.eq_false_or_eq_true (c i) with hc | hc
-      · simp only [hc, ite_true] at hi
-        have := ih (B i) (A i) hi b a hb ha
-        rcases Bool.eq_false_or_eq_true (polarity c π) with hp | hp
-        · simp only [hp, hc, Bool.true_xor, Bool.not_true, Bool.false_eq_true, ite_false,
-            ite_true] at this ⊢
-          exact this
-        · simp only [hp, hc, Bool.true_xor, Bool.not_false, Bool.false_eq_true, ite_false,
-            ite_true] at this ⊢
-          exact this
-      · simp only [hc, Bool.false_eq_true, ite_false] at hi
-        have := ih (A i) (B i) hi a b ha hb
-        simpa [hc] using this
+      cases hc : c i <;> cases hp : polarity c π <;>
+        simp only [polarity_cons, hc, hp, Bool.false_xor, Bool.true_xor, Bool.not_false,
+          Bool.not_true, Bool.false_eq_true, ite_false, ite_true] at hi ⊢
+      · simpa [hp] using ih (A i) (B i) hi a b ha hb
+      · simpa [hp] using ih (A i) (B i) hi a b ha hb
+      · simpa [hp] using ih (B i) (A i) hi b a hb ha
+      · simpa [hp] using ih (B i) (A i) hi b a hb ha
 
 /-- The variance order is a post-fixed point of the constructor rule. -/
 theorem treeLe_postfixed (c : Fin n → Bool) : Tree.Le c ≤ stepHom c (Tree.Le c) := by
@@ -200,13 +190,7 @@ def domain (t : Tree n) : Set (List (Fin n)) := {π | (t.fn π).isSome}
 /-- Every finite term has a finite path domain. -/
 theorem domain_toTree_finite (s : FTree n) : (domain s.toTree).Finite := by
   induction s with
-  | bot =>
-    apply (Set.finite_singleton ([] : List (Fin n))).subset
-    intro π h
-    cases π with
-    | nil => rfl
-    | cons i π => simp [domain] at h
-  | top =>
+  | bot | top =>
     apply (Set.finite_singleton ([] : List (Fin n))).subset
     intro π h
     cases π with
@@ -442,25 +426,20 @@ theorem leSystem_iff {m : ℕ} (c : Fin (m + 1) → Bool) (ρ : V 4 → Tree (m 
     (∃ tz tu : Tree (m + 1), Sat c (fun v => if v = 2 then tz else if v = 3 then tu
       else ρ v) (leSystem c)) ↔ Tree.Le c (ρ 0) (ρ 1) := by
   rw [le_expressible]
-  have key : ∀ (tz tu : Tree (m + 1)) (b : Bool),
-      ((fun v : V 4 => if v = 2 then tz else if v = 3 then tu else ρ v) ∘
-        (fun i : Fin (m + 1) => if i = 0 then (if b then (1 : V 4) else 0) else 3)) =
-        firstChild (if b then ρ 1 else ρ 0) tu := by
-    intro tz tu b
+  have key : ∀ (tz tu : Tree (m + 1)) (u v : V 4) (_ : u ≠ 2) (_ : u ≠ 3) (_ : v ≠ 2) (_ : v ≠ 3)
+      (b : Bool),
+      ((fun w : V 4 => if w = 2 then tz else if w = 3 then tu else ρ w) ∘
+        (fun i : Fin (m + 1) => if i = 0 then (if b then u else v) else 3)) =
+        firstChild (if b then ρ u else ρ v) tu := by
+    intro tz tu u v hu2 hu3 hv2 hv3 b
     funext i
-    by_cases hi : i = 0 <;> cases b <;> simp [firstChild, hi]
-  have key' : ∀ (tz tu : Tree (m + 1)) (b : Bool),
-      ((fun v : V 4 => if v = 2 then tz else if v = 3 then tu else ρ v) ∘
-        (fun i : Fin (m + 1) => if i = 0 then (if b then (0 : V 4) else 1) else 3)) =
-        firstChild (if b then ρ 0 else ρ 1) tu := by
-    intro tz tu b
-    funext i
-    by_cases hi : i = 0 <;> cases b <;> simp [firstChild, hi]
+    by_cases hi : i = 0 <;> cases b <;> simp [firstChild, hi, hu2, hu3, hv2, hv3]
   simp only [Sat, leSystem, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-    forall_eq, Lit.holds, key, key']
+    forall_eq, Lit.holds, key _ _ 1 0 (by decide) (by decide) (by decide) (by decide),
+    key _ _ 0 1 (by decide) (by decide) (by decide) (by decide)]
   simp
 
-/-- The single variable a literal of arity zero talks about. -/
+/-- The unique variable occurring in a nullary literal. -/
 def nullaryVar {k : ℕ} : Lit 0 k → V k
   | .leF x _ => x
   | .fLe _ x => x

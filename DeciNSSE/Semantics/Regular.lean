@@ -16,7 +16,7 @@ structure RGraph (n : ℕ) where
   root : Fin size
   /-- The symbol emitted at each state. -/
   label : Fin size → Sym
-  /-- The successor at each constructor position; leaf successors are ignored. -/
+  /-- The child state for each state and argument index; entries at leaf states are ignored. -/
   child : Fin size → Fin n → Fin size
 
 namespace RGraph

@@ -1,7 +1,7 @@
 import DeciNSSE.Complexity.SummaryBounds
 import DeciNSSE.Complexity.SummaryComplete
 import DeciNSSE.Complexity.SummarySound
-import DeciNSSE.Main
+import DeciNSSE.Monitor.Decision
 
 /-! # Entailment by the summary search
 
@@ -47,9 +47,8 @@ def readerSearch (N : ℕ) : Bool :=
     (dictionaryBound N (holeDepthBound N))
 
 variable (Q n) in
-/-- The configurations of `readerSearch` for a reader with the `N` states `Q` over `n`
-letters: levels up to the hole depth bound and derivations over at most the dictionary
-bound of blocks. -/
+/-- Configurations of `readerSearch` for a reader with state type `Q` (of cardinality `N`) over
+`n` letters, up to `holeDepthBound N` levels and `dictionaryBound N (holeDepthBound N)` blocks. -/
 abbrev ReaderConfig (N : ℕ) : Type _ :=
   Config Q n (holeDepthBound N) (dictionaryBound N (holeDepthBound N))
 

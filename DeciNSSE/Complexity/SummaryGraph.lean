@@ -1,6 +1,5 @@
 import DeciNSSE.Complexity.SummaryColumns
 import DeciNSSE.Saturation
-import DeciNSSE.Holes.Exchange
 
 /-! # The summary search graph
 
@@ -99,7 +98,7 @@ def ColumnAllowed {h₀ h : ℕ} (ℓ : Fin h₀) (st : Fin h → Bool) (col : F
 instance {h₀ h : ℕ} (ℓ : Fin h₀) (st : Fin h → Bool) : DecidablePred (ColumnAllowed ℓ st) :=
   fun _ => Fintype.decidableForallFintype
 
-/-- A number of blocks is a possible number of letters of the next table. -/
+/-- Any block count `h ≤ g` fits within the table alphabet bound `max n g`. -/
 theorem lt_max_succ_of_lt_succ (h : Fin (g + 1)) : h.1 < max n g + 1 :=
   Nat.lt_of_lt_of_le h.2 (Nat.succ_le_succ (le_max_right n g))
 

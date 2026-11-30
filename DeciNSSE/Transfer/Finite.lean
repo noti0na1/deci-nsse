@@ -16,8 +16,8 @@ depth bound is a finite countermodel.
 - `FiniteTransfer.countermodel`, `FiniteTransfer.countermodel_toTree`,
   `FiniteTransfer.countermodel_spec`: the truncated regular countermodel, equal to the
   regular one under finite satisfiability, and a countermodel at an unsafe word.
-- `finite_countermodel_transfer`, `entailsFin_iff`: finite entailment is finite vacuity
-  or unrestricted entailment.
+- `finite_countermodel_transfer`, `entailsFin_iff`: finite entailment reduces to
+  finite unsatisfiability or unrestricted entailment.
 -/
 
 namespace DeciNSSE
@@ -80,8 +80,8 @@ theorem finite_countermodel_transfer {n k : ℕ} (c : Fin n → Bool)
     simpa only [entails_iff_not_sideUnsafe, not_forall, not_not] using hn
   exact ⟨_, FiniteTransfer.countermodel_spec hs hu⟩
 
-/-- Finite entailment is finite vacuity or unrestricted entailment, for every arity
-and every variance. -/
+/-- Finite entailment reduces to finite unsatisfiability or unrestricted entailment, for
+every arity and every variance. -/
 theorem entailsFin_iff {n k : ℕ} (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) :
     EntailsFin c ϕ x y ↔
       ¬ SatisfiableFin c ϕ ∨ Entails c ϕ x y := by

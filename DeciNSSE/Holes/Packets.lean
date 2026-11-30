@@ -120,7 +120,7 @@ track `k` the `p`-th letter of `W_k` padded on the left. -/
 def conv (Ws : Fin r → List σ) : List (Fin r → Option σ) :=
   List.ofFn fun p : Fin (clen Ws) => fun k => (padL (clen Ws) (Ws k)).getD p none
 
-/-- Removing the padding of an unpadded track. -/
+/-- `reduceOption` recovers `P` from `P.map some`. -/
 theorem reduceOption_map_some (P : List σ) : (P.map some).reduceOption = P := by
   induction P with
   | nil => rfl
@@ -228,7 +228,8 @@ theorem conv_noPad (Ws : Fin r → List σ) : ∀ c ∈ conv Ws, ∃ k, c k ≠ 
   rw [List.getD_eq_getElem _ _ (by simp only [List.length_map, clen] at hp ⊢; rw [← hk]; exact hp)]
   simp
 
-/-- Decoding inverts the convolution on valid sequences without all-padding columns. -/
+/-- Convolving the decoded tracks recovers any valid column sequence without all-padding
+columns. -/
 theorem conv_dec {w : List (Fin r → Option σ)} (hv : Valid w) (hna : ∀ c ∈ w, ∃ k, c k ≠ none) :
     conv (dec w) = w := by
   have hL : clen (dec w) = w.length := by
@@ -237,21 +238,18 @@ theorem conv_dec {w : List (Fin r → Option σ)} (hv : Valid w) (hna : ∀ c �
     | nil => exact Nat.zero_le _
     | cons c w0 =>
       obtain ⟨k, hk⟩ := hna c (by rw [hw]; exact List.mem_cons_self)
-      have he := (hv k).eq
-      have hlen : (dec w k).length = w.length := by
-        by_contra hcon
-        have hlt : 0 < (tr w k).length - (tr w k).reduceOption.length := by
-          have := length_dec_le w k
-          rw [tr_length]
-          simp only [dec] at hcon this
-          omega
-        have h0 := congrArg (fun l => l[0]?) he
-        rw [List.getElem?_append_left (by simp only [List.length_replicate]; exact hlt),
-          List.getElem?_replicate, ite_eq_left hlt] at h0
-        simp only [tr, hw, List.map_cons, List.getElem?_cons_zero, Option.some_inj] at h0
-        exact hk h0
-      rw [← hw, ← hlen]
-      exact le_clen (dec w) k
+      obtain ⟨a, P, hP⟩ := hv k
+      cases a with
+      | zero =>
+        have hlen : (dec w k).length = w.length := by
+          rw [dec, hP, List.replicate_zero, List.nil_append, reduceOption_map_some,
+            ← tr_length w k, hP, List.replicate_zero, List.nil_append, List.length_map]
+        rw [← hw, ← hlen]
+        exact le_clen (dec w) k
+      | succ a' =>
+        have h0 := congrArg List.head? hP
+        simp [tr, hw, List.replicate_succ] at h0
+        exact (hk h0).elim
   apply eq_of_tr (by rw [length_conv, hL])
   intro k
   rw [tr_conv, hL, padL, (hv k).eq, tr_length]

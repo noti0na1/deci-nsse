@@ -19,8 +19,6 @@ a finite path witness.
   and `prefBot_false_iff`
 -/
 
-section
-
 namespace DeciNSSE
 variable {n : ℕ}
 namespace Safety
@@ -100,16 +98,10 @@ theorem trace_root_iff (t : Tree n) (ν : List (Fin n)) {s : Sym} (hs : s ≠ Sy
   | nil => simp
   | cons i ν ih =>
     rcases t.eq_bot_or_eq_top_or_node with rfl | rfl | ⟨a, rfl⟩
-    · refine ⟨fun h => ⟨[], List.nil_prefix, by simpa using h⟩, ?_⟩
-      rintro ⟨τ, _, h⟩
-      cases τ with
-      | nil => simpa using h
-      | cons => simp at h
-    · refine ⟨fun h => ⟨[], List.nil_prefix, by simpa using h⟩, ?_⟩
-      rintro ⟨τ, _, h⟩
-      cases τ with
-      | nil => simpa using h
-      | cons => simp at h
+    · exact ⟨fun h => ⟨[], List.nil_prefix, by simpa using h⟩, fun ⟨τ, _, h⟩ => by
+        cases τ <;> simp_all⟩
+    · exact ⟨fun h => ⟨[], List.nil_prefix, by simpa using h⟩, fun ⟨τ, _, h⟩ => by
+        cases τ <;> simp_all⟩
     · rw [trace_cons, descend_node, ih]
       constructor
       · rintro ⟨v, ⟨z, he⟩, h⟩
@@ -132,7 +124,7 @@ theorem trace_eq_top_iff (t : Tree n) (ν : List (Fin n)) :
     trace t ν = Tree.top ↔ ∃ τ, τ <+: ν ∧ t.fn τ = some Sym.top := by
   rw [← Tree.root_eq_top_iff, trace_root_iff _ _ (by decide)]
 
-/-- Proper prefixes of an existing path cannot carry a nullary symbol. -/
+/-- No prefix of a path labeled `a ≠ s` can carry a leaf label `s ∈ {⊥, ⊤}`. -/
 theorem not_prefix_label {t : Tree n} {ν : List (Fin n)} {a s : Sym}
     (h : t.fn ν = some a) (hs : s ≠ Sym.f) (ha : a ≠ s) :
     ¬ ∃ τ, τ <+: ν ∧ t.fn τ = some s := by
@@ -180,11 +172,9 @@ theorem not_le_iff_unsafe (t u : Tree n) :
 
 end Safety
 
-/-- A prefix of the word reaches top in the covariant tree: the trace along the word
-is top. -/
+/-- Some prefix of `w` reaches `⊤` in `t` (equivalently, `Safety.trace t w = Tree.top`). -/
 abbrev covPrefTop (w : List (Fin n)) (t : Tree n) : Prop := Safety.trace t w = Tree.top
-/-- A prefix of the word reaches bottom in the covariant tree: the trace along the word
-is bottom. -/
+/-- Some prefix of `w` reaches `⊥` in `t` (equivalently, `Safety.trace t w = Tree.bot`). -/
 abbrev covPrefBot (w : List (Fin n)) (t : Tree n) : Prop := Safety.trace t w = Tree.bot
 
 /-- Leaf duality exchanges top and bottom prefixes. -/
@@ -196,34 +186,13 @@ abbrev covPrefBot (w : List (Fin n)) (t : Tree n) : Prop := Safety.trace t w = T
     covPrefBot w (Tree.dual t) ↔ covPrefTop w t := by
   rw [covPrefBot, Safety.trace_dual, dual_eq_bot]
 
-/-- The covariant safety equivalence is the negation of the existing unsafety theorem. -/
+/-- Covariant tree order is equivalent to preservation of top and bottom prefixes. -/
 theorem cov_le_iff_safe (t u : Tree n) :
     t ≤ u ↔ ∀ π, (covPrefTop π t → covPrefTop π u) ∧
       (covPrefBot π u → covPrefBot π t) := by
-  have h := Safety.not_le_iff_unsafe t u
-  constructor
-  · intro hle π
-    constructor
-    · intro ht
-      by_contra hu
-      exact (h.mpr ⟨π, Or.inr ⟨ht, hu⟩⟩) hle
-    · intro hu
-      by_contra ht
-      exact (h.mpr ⟨π, Or.inl ⟨ht, hu⟩⟩) hle
-  · intro hs
-    by_contra hn
-    obtain ⟨π, ⟨ht, hu⟩ | ⟨ht, hu⟩⟩ := h.mp hn
-    · exact ht ((hs π).2 hu)
-    · exact hu ((hs π).1 ht)
-
-end DeciNSSE
-
-end
-
-section
-
-namespace DeciNSSE
-variable {n : ℕ}
+  rw [← not_iff_not, Safety.not_le_iff_unsafe]
+  simp only [not_forall, not_and_or, exists_prop, covPrefTop, covPrefBot, ne_eq]
+  exact exists_congr fun _ => or_comm.trans (or_congr Iff.rfl and_comm)
 
 /-- A prefix reaches top after variance normalization. -/
 def prefTop (c : Fin n → Bool) (π : List (Fin n)) (t : Tree n) : Prop :=
@@ -266,5 +235,3 @@ theorem treeLe_iff_safe (c : Fin n → Bool) (t u : Tree n) :
   simp only [treeLe_iff_normalize, cov_le_iff_safe, prefTop_iff_normalize, prefBot_iff_normalize]
 
 end DeciNSSE
-
-end

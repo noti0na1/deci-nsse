@@ -70,7 +70,8 @@ namespace DeciNSSE
 
 variable {n : ℕ}
 
-/-- Change only leaf labels, using the polarity at each present path. -/
+/-- Flip leaf labels according to `p` XOR the path polarity, leaving constructor labels
+and the domain unchanged. -/
 def Tree.normalize (c : Fin n → Bool) (p : Bool) (t : Tree n) : Tree n where
   fn π := (t.fn π).map (Sym.flip (Bool.xor p (polarity c π)))
   wf := by
@@ -122,7 +123,7 @@ theorem normalize_injective (c : Fin n → Bool) (p : Bool) :
     Tree.normalize (fun _ => false) false t = t := by
   apply Tree.ext; funext π; cases h : t.fn π <;> simp [h]
 
-/-- Swap bottom and top everywhere in the actual domain. -/
+/-- Swap bottom and top at every leaf in the tree. -/
 def Tree.dual : Tree n → Tree n := Tree.normalize (fun _ => false) true
 
 @[simp] theorem dual_fn (t : Tree n) (π : List (Fin n)) :

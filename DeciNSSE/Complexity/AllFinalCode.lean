@@ -1,14 +1,13 @@
 import DeciNSSE.Complexity.BinNFA
 import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fintype.Fin
-import Mathlib.Data.List.Induction
 
 /-! # An all-final encoding of binary automata
 
 Each source letter `a` is encoded as `0 a`. Boundary states `B q` and pending states
-`P q` simulate the source automaton. Guards `g` and `h` accept every complete code and
-every complete code followed by `0`. A `1` at a code boundary reaches the absorbing sink
-exactly when the source word is accepted. Every state is final.
+`P q` simulate the source automaton. Guards `g` and `h` accept every encoded word and
+every encoded word followed by `0`. A `1` at a codeword boundary reaches the absorbing
+sink exactly when the source word is accepted. Every state is final.
 
 For a source automaton with `m` states and `T` transitions, the encoding has `2 m + 3`
 states and at most `T + 2 m + 5` transitions. It accepts the empty word and preserves
@@ -47,7 +46,7 @@ private theorem exists_state (p : State m → Prop) :
     | sink => exact Or.inr (Or.inr (Or.inr (Or.inr hs)))
   · rintro (⟨q, hq⟩ | ⟨q, hq⟩ | hg | hh | hs) <;> exact ⟨_, ‹p _›⟩
 
-/-- Index the structured states in the `2 m + 3` states of the binary automaton. -/
+/-- Encode the structured states into `Fin (2 * m + 3)`. -/
 def idx : State m → Fin (2 * m + 3)
   | B q => ⟨q, by omega⟩
   | P q => ⟨m + q, by omega⟩
@@ -101,7 +100,7 @@ end AllFinal
 
 open AllFinal AllFinal.State
 
-/-- Encode binary universality by an automaton whose states are all final. -/
+/-- Compile a binary NFA into an all-final binary NFA preserving universality. -/
 def allFinalCode {m : ℕ} (M : BinNFA m) : BinNFA (2 * m + 3) where
   init i := (starts M).any (fun s => idx s == i)
   final _ := true
@@ -142,13 +141,13 @@ theorem reached_idx_snoc (w : List (Fin 2)) (a : Fin 2) (t : State m) :
 /-- Encode each binary letter `a` as `0 a`. -/
 def enc (w : List (Fin 2)) : List (Fin 2) := w.flatMap (fun a => [0, a])
 
-/-- At a code boundary, the guard and the reached source states are present. -/
+/-- At a codeword boundary, the boundary guard and the reached source states are active. -/
 def boundary (w : List (Fin 2)) : State m → Prop
   | B q => Reached M w q
   | g => True
   | _ => False
 
-/-- After a boundary `0`, the pending guard and pending source states are present. -/
+/-- After a boundary `0`, the pending guard and pending source states are active. -/
 def pending (w : List (Fin 2)) : State m → Prop
   | P q => Reached M w q
   | h => True
@@ -161,7 +160,7 @@ private theorem reached_zero {u w : List (Fin 2)}
   simp only [hu]
   cases t <;> simp [exists_state, boundary, pending, step]
 
-/-- A complete code reaches exactly the boundary guard and the source reachable states. -/
+/-- An encoded word reaches exactly the boundary guard and the reachable source states. -/
 theorem reached_enc (w : List (Fin 2)) (t : State m) :
     Reached (allFinalCode M) (enc w) (idx t) ↔ boundary M w t := by
   induction w using List.reverseRecOn generalizing t with
@@ -172,7 +171,7 @@ theorem reached_enc (w : List (Fin 2)) (t : State m) :
     simp only [reached_zero M ih]
     cases t <;> simp [exists_state, pending, boundary, step, reached_snoc]
 
-/-- A code followed by `0` reaches exactly the pending copies of its boundary states. -/
+/-- An encoded word followed by `0` reaches exactly the pending copies of its boundary states. -/
 theorem reached_enc_zero (w : List (Fin 2)) (t : State m) :
     Reached (allFinalCode M) (enc w ++ [0]) (idx t) ↔ pending M w t :=
   reached_zero M (reached_enc M w) t
@@ -183,7 +182,8 @@ theorem accepts_iff_reached {k : ℕ} (A : BinNFA k) (w : List (Fin 2)) :
   exact ⟨fun ⟨p, hp, q, hq, hpq⟩ => ⟨q, ⟨p, hp, hpq⟩, hq⟩,
     fun ⟨q, ⟨p, hp, hpq⟩, hq⟩ => ⟨p, hp, q, hq, hpq⟩⟩
 
-/-- After a boundary `1` and any suffix, only the sink can remain, iff the source accepts. -/
+/-- After a boundary `1` and any suffix, only the absorbing sink can be reached, and it is
+reached iff the source automaton accepts `w`. -/
 theorem reached_enc_one (w v : List (Fin 2)) (t : State m) :
     Reached (allFinalCode M) (enc w ++ [1] ++ v) (idx t) ↔
       t = sink ∧ M.Accepts w := by
@@ -196,40 +196,41 @@ theorem reached_enc_one (w v : List (Fin 2)) (t : State m) :
     simp only [ih]
     cases t <;> simp [step]
 
-/-- The boundary guard accepts every complete code. -/
+/-- The boundary guard accepts every encoded word. -/
 theorem accepts_enc (w : List (Fin 2)) : (allFinalCode M).Accepts (enc w) := by
   rw [accepts_iff_reached]
   exact ⟨idx g, (reached_enc M w g).mpr trivial, rfl⟩
 
-/-- The pending guard accepts every code followed by `0`. -/
+/-- The pending guard accepts every encoded word followed by `0`. -/
 theorem accepts_enc_zero (w : List (Fin 2)) : (allFinalCode M).Accepts (enc w ++ [0]) := by
   rw [accepts_iff_reached]
   exact ⟨idx h, (reached_enc_zero M w h).mpr trivial, rfl⟩
 
-/-- A code terminated by `1`, with any suffix, is accepted iff the source word is accepted. -/
+/-- An encoded word terminated by `1`, with any suffix, is accepted iff the source word is
+accepted. -/
 theorem accepts_enc_one (w v : List (Fin 2)) :
     (allFinalCode M).Accepts (enc w ++ [1] ++ v) ↔ M.Accepts w := by
   rw [accepts_iff_reached, idx_surjective.exists]
   simp only [reached_enc_one]
   simp [allFinalCode]
 
-/-- Every binary word is a complete code, a pending code, or a terminated code with a suffix. -/
-theorem word_cases (u : List (Fin 2)) :
+/-- Every binary word is an encoded word, an encoded word followed by `0`, or an encoded word
+terminated by `1` with an arbitrary suffix. -/
+theorem word_cases : ∀ u : List (Fin 2),
     (∃ w, u = enc w) ∨ (∃ w, u = enc w ++ [0]) ∨
-      (∃ w v, u = enc w ++ [1] ++ v) := by
-  induction u using List.twoStepInduction with
-  | nil => exact Or.inl ⟨[], rfl⟩
-  | singleton a =>
-    fin_cases a
-    · exact Or.inr (Or.inl ⟨[], rfl⟩)
-    · exact Or.inr (Or.inr ⟨[], [], rfl⟩)
-  | cons_cons a b u ih _ =>
-    fin_cases a
-    · rcases ih with ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, v, rfl⟩
-      · exact Or.inl ⟨b :: w, rfl⟩
-      · exact Or.inr (Or.inl ⟨b :: w, rfl⟩)
-      · exact Or.inr (Or.inr ⟨b :: w, v, rfl⟩)
-    · exact Or.inr (Or.inr ⟨[], b :: u, rfl⟩)
+      (∃ w v, u = enc w ++ [1] ++ v)
+  | [] => Or.inl ⟨[], rfl⟩
+  | [a] => by
+      fin_cases a
+      · exact Or.inr (Or.inl ⟨[], rfl⟩)
+      · exact Or.inr (Or.inr ⟨[], [], rfl⟩)
+  | a :: b :: u => by
+      fin_cases a
+      · rcases word_cases u with ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, v, rfl⟩
+        · exact Or.inl ⟨b :: w, rfl⟩
+        · exact Or.inr (Or.inl ⟨b :: w, rfl⟩)
+        · exact Or.inr (Or.inr ⟨b :: w, v, rfl⟩)
+      · exact Or.inr (Or.inr ⟨[], b :: u, rfl⟩)
 
 end AllFinal
 

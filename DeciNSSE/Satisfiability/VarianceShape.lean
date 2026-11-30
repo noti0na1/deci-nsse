@@ -72,7 +72,7 @@ theorem signed_flipClosed (c : Fin n → Bool) (ϕ : Constraint n k) :
   cases m <;> simp only [signedLit, List.mem_cons, List.not_mem_nil, or_false] at hl ⊢
   all_goals rcases hl with rfl | rfl <;> simp [dualFlip, Function.comp_def]
 
-/-- The dual of a literal is a given literal exactly when it is the dual of that literal. -/
+/-- `dualFlip` is an involution: `dualFlip l = m` iff `l = dualFlip m`. -/
 theorem dualFlip_eq_iff {l m : Lit n (2 * k)} : dualFlip l = m ↔ l = dualFlip m :=
   ⟨fun h => by rw [← h, dualFlip_dualFlip], fun h => by rw [h, dualFlip_dualFlip]⟩
 
@@ -90,17 +90,7 @@ theorem signedLit_rename {K : ℕ} (c : Fin n → Bool) (r : V k → V K) (l : L
 /-- A normalized assignment satisfies a signed literal exactly when it satisfies its dual. -/
 theorem holds_dualFlip_normalized (c : Fin n → Bool) (ρ : V k → Tree n) (l : Lit n (2 * k)) :
     Covariant.holds (normalized c ρ) (dualFlip l) ↔ Covariant.holds (normalized c ρ) l := by
-  cases l with
-  | leF u a =>
-    change Tree.node (fun i => normalized c ρ (flipV (a i))) ≤ normalized c ρ (flipV u) ↔
-      normalized c ρ u ≤ Tree.node (normalized c ρ ∘ a)
-    simp only [normalized_flipV, ← dual_node, dual_le_iff]; rfl
-  | fLe a u =>
-    change normalized c ρ (flipV u) ≤ Tree.node (fun i => normalized c ρ (flipV (a i))) ↔
-      Tree.node (normalized c ρ ∘ a) ≤ normalized c ρ u
-    simp only [normalized_flipV, ← dual_node, dual_le_iff]; rfl
-  | eqBot u => simp [dualFlip, Covariant.holds]
-  | eqTop u => simp [dualFlip, Covariant.holds]
+  cases l <;> simp [dualFlip, Covariant.holds, Function.comp_def, ← dual_node]
 
 section Exchange
 
@@ -149,14 +139,8 @@ theorem upperLabel_f_flip (hc : FlipClosed ψ) (z : V (2 * k)) (π : List (Fin n
 /-- The constructor label of the least shape is `σ`-invariant. -/
 theorem shapeLabel_flip_f (hc : FlipClosed ψ) (z : V (2 * k)) (π : List (Fin n)) :
     shapeLabel ψ z π = .f ↔ shapeLabel ψ (flipV z) π = .f := by
-  rw [shapeLabel_eq_f_iff, shapeLabel_eq_f_iff]
-  constructor
-  · rintro ⟨hl, hu⟩
-    exact ⟨(upperLabel_f_flip hc z π).mp hu, (lowerLabel_f_flip hc z π).mp hl⟩
-  · rintro ⟨hl, hu⟩
-    refine ⟨(lowerLabel_f_flip hc z π).mpr hu, ?_⟩
-    have h := (lowerLabel_f_flip hc (flipV z) π).mp hl
-    simpa using h
+  rw [shapeLabel_eq_f_iff, shapeLabel_eq_f_iff, lowerLabel_f_flip hc z, upperLabel_f_flip hc z,
+    and_comm]
 
 theorem active_shape_flip (hc : FlipClosed ψ) (z : V (2 * k)) (π : List (Fin n)) :
     Active (shapeLabel ψ z) π ↔ Active (shapeLabel ψ (flipV z)) π := by
@@ -180,37 +164,14 @@ def SignCoherent (c : Fin n → Bool) (ψ : Constraint n (2 * k)) : Prop :=
 
 theorem signed_signCoherent (c : Fin n → Bool) (ϕ : Constraint n k) :
     SignCoherent c (signed c ϕ) := by
-  constructor
-  · intro u a h i
+  have hle : ∀ u a, Lit.leF u a ∈ signed c ϕ → ∀ i, sign (a i) = Bool.xor (sign u) (c i) := by
+    intro u a h i
     obtain ⟨l, _, hl⟩ := List.mem_flatMap.mp h
-    cases l with
-    | leF x b =>
-      simp only [signedLit, List.mem_cons, List.not_mem_nil, or_false,
-        Lit.leF.injEq, reduceCtorEq] at hl
-      obtain ⟨rfl, rfl⟩ := hl
-      simp
-    | fLe b x =>
-      simp only [signedLit, List.mem_cons, List.not_mem_nil, or_false,
-        Lit.leF.injEq, reduceCtorEq, false_or] at hl
-      obtain ⟨rfl, rfl⟩ := hl
-      simp
-    | eqBot x => simp [signedLit] at hl
-    | eqTop x => simp [signedLit] at hl
-  · intro a u h i
-    obtain ⟨l, _, hl⟩ := List.mem_flatMap.mp h
-    cases l with
-    | leF x b =>
-      simp only [signedLit, List.mem_cons, List.not_mem_nil, or_false,
-        Lit.fLe.injEq, reduceCtorEq, false_or] at hl
-      obtain ⟨rfl, rfl⟩ := hl
-      simp
-    | fLe b x =>
-      simp only [signedLit, List.mem_cons, List.not_mem_nil, or_false,
-        Lit.fLe.injEq, reduceCtorEq] at hl
-      obtain ⟨rfl, rfl⟩ := hl
-      simp
-    | eqBot x => simp [signedLit] at hl
-    | eqTop x => simp [signedLit] at hl
+    cases l <;> simp [signedLit] at hl <;> obtain ⟨rfl, rfl⟩ := hl <;> simp
+  refine ⟨hle, fun a u h i => ?_⟩
+  have := hle (flipV u) (flipV ∘ a) (signed_flipClosed c ϕ _ h) i
+  simp only [Function.comp_apply, sign_flipV] at this
+  cases ha : sign (a i) <;> cases hu : sign u <;> cases hc : c i <;> simp_all
 
 end DeciNSSE.SignDuality
 

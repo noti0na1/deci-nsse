@@ -1,3 +1,4 @@
+import DeciNSSE.Holes.Hierarchy.Unary
 import DeciNSSE.Holes.Supports
 
 /-! # Boundary pairs through hierarchy expansion
@@ -186,7 +187,8 @@ theorem coAlignedNT_iff {v : List Γ} {x y : Γ} :
       obtain ⟨s, e, hlm, he, hx, hy⟩ := h
       exact ⟨hne, s, e, hlm, he, Or.inr ⟨hx, hy⟩⟩
 
-/-- Expansion propagates every boundary pair, including pairs involving the marker. -/
+/-- Every boundary pair of `expand ℓ v` (including pairs containing `ℓ`) is the right-aligned
+mismatch `mu ℓ` of a boundary pair or endpoint pair of `v`. -/
 theorem boundaryPairs_expand_subset [DecidableEq Γ] {ℓ : Γ} {v : List (List Γ)}
     (hv : ∀ X ∈ v, ℓ ∉ X) :
     boundaryPairs (expand ℓ v) ⊆

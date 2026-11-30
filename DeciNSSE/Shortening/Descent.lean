@@ -15,7 +15,7 @@ open CoAlignment LetteredHierarchy HierarchyDepth
 /-- Length allowance after expanding through `d` levels. -/
 def descentBound (N d K : ℕ) := (N + d) * (1 + 2 * K) ^ (d * (d + 1) / 2)
 
-/-- Depth and the action allowance enter monotonically. -/
+/-- `descentBound` is monotone in the depth `d` and action bound `K`. -/
 theorem descentBound_mono {N d d' K K' : ℕ} (hd : d ≤ d') (hK : K ≤ K') :
     descentBound N d K ≤ descentBound N d' K' := by
   unfold descentBound
@@ -25,7 +25,8 @@ theorem descentBound_mono {N d d' K K' : ℕ} (hd : d ≤ d') (hK : K ≤ K') :
 section Expansion
 variable {Γ : Type*} [DecidableEq Γ] {B : Finset (List Γ)}
 
-private theorem length_le_edges {x : List Γ} (hx : x ∈ B) : x.length ≤ (trieEdges B).card := by
+/-- A block has one distinct nonempty suffix for each letter position. -/
+theorem length_le_card_trieEdges {x : List Γ} (hx : x ∈ B) : x.length ≤ (trieEdges B).card := by
   let suffix (i : Fin x.length) : trieEdges B :=
     ⟨x.drop i, mem_trieEdges.mpr ⟨by simp [i.isLt], x, hx, List.drop_suffix ..⟩⟩
   have inj : Function.Injective suffix := by
@@ -35,26 +36,21 @@ private theorem length_le_edges {x : List Γ} (hx : x ∈ B) : x.length ≤ (tri
     exact Fin.ext (by omega)
   simpa using Fintype.card_le_of_injective suffix inj
 
-/-- A block has one distinct nonempty suffix for each letter position. -/
-theorem length_le_card_trieEdges {x : List Γ} (hx : x ∈ B) : x.length ≤ (trieEdges B).card :=
-  length_le_edges hx
-
 /-- Each letter in the dictionary is the head of a nonempty suffix. -/
 theorem support_le_card_trieEdges (B : Finset (List Γ)) :
     (B.biUnion List.toFinset).card ≤ (trieEdges B).card := by
   classical
-  by_cases inhabited : Nonempty Γ
-  · obtain ⟨d⟩ := inhabited
-    have sub : B.biUnion List.toFinset ⊆ (trieEdges B).image (fun w => w.headD d) := by
-      intro a ha
-      obtain ⟨x, hx, h⟩ := Finset.mem_biUnion.mp ha
-      obtain ⟨p, s, eq⟩ := List.mem_iff_append.mp (List.mem_toFinset.mp h)
-      exact Finset.mem_image.mpr
-        ⟨a :: s, mem_trieEdges.mpr ⟨by simp, x, hx, p, eq.symm⟩, rfl⟩
-    exact (Finset.card_le_card sub).trans Finset.card_image_le
-  · have empty : B.biUnion List.toFinset = ∅ :=
-      Finset.eq_empty_iff_forall_notMem.mpr fun a => (inhabited ⟨a⟩).elim
-    simp [empty]
+  have sub : (B.biUnion List.toFinset).image some ⊆ (trieEdges B).image List.head? := by
+    intro o ho
+    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp ho
+    obtain ⟨x, hx, h⟩ := Finset.mem_biUnion.mp ha
+    obtain ⟨p, s, eq⟩ := List.mem_iff_append.mp (List.mem_toFinset.mp h)
+    exact Finset.mem_image.mpr ⟨a :: s, mem_trieEdges.mpr ⟨by simp, x, hx, p, eq.symm⟩, rfl⟩
+  calc
+    (B.biUnion List.toFinset).card = ((B.biUnion List.toFinset).image some).card :=
+      (Finset.card_image_of_injective _ (Option.some_injective _)).symm
+    _ ≤ ((trieEdges B).image List.head?).card := Finset.card_le_card sub
+    _ ≤ (trieEdges B).card := Finset.card_image_le
 
 private theorem expand_support (ℓ : Γ) {v : List (List Γ)} (hv : ∀ x ∈ v, x ∈ B) :
     (expand ℓ v).toFinset.card ≤ (trieEdges B).card + 1 := by
@@ -80,10 +76,8 @@ private theorem expand_length (ℓ : Γ) (v : List (List Γ)) (hv : ∀ x ∈ v,
 
 end Expansion
 
-open BoundedDepth
-
-/-- Expand into the original level. Its new support lies in the original
-dictionary because each replacement block is a subsequence of an old block. -/
+/-- Shorten a level-`(j + 1)` hole and expand it to level `j`. The resulting word uses only
+letters from `hierOf w j` because each shortened block is a subsequence of an original block. -/
 private theorem descend_one {Γ C : Type*} [DecidableEq Γ] [Inhabited Γ]
     (D : Lettered Γ C) {w : List Γ} (hw : w ≠ []) (j : ℕ) (v : List (Alph Γ (j + 1)))
     (hv : (tower D (markOf w) (j + 1)).IsHole v) (sub : ∀ x ∈ v, x ∈ hierOf w (j + 1))
@@ -97,27 +91,24 @@ private theorem descend_one {Γ C : Type*} [DecidableEq Γ] [Inhabited Γ]
   let ℓ := markOf w j
   obtain ⟨f, _, hf, hcost, hh⟩ := exists_shortening (tower D (markOf w) j) ℓ B hK
   have small := hh v (fun _ h => List.mem_toFinset.mpr h) hv
-  have pull {X} (hx : X ∈ v.map f) : ∃ Y ∈ v, X = f Y := by
-    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-    exact ⟨y, hy, rfl⟩
   have ha : ∀ X ∈ v.map f, ℓ ∉ X := by
     intro X hx
-    obtain ⟨Y, hy, rfl⟩ := pull hx
+    obtain ⟨Y, hy, rfl⟩ := List.mem_map.mp hx
     exact fun h => avoid_hierOf j _ (sub _ hy) ((hf _ (List.mem_toFinset.mpr hy)).subset h)
   have hB : 0 < B.card := by
-    obtain ⟨x,hx⟩ := List.exists_mem_of_ne_nil _ hv.ne_nil
+    obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ hv.ne_nil
     exact Finset.card_pos.mpr ⟨x, List.mem_toFinset.mpr hx⟩
   have allowance : (trieEdges (B.image f)).card + 1 ≤ (1 + 2 * K) * B.card := by
     rw [Nat.add_mul, Nat.one_mul, Nat.mul_right_comm 2 K B.card]
     omega
   have memB (X) (hx : X ∈ v.map f) : X ∈ B.image f := by
-    obtain ⟨Y, hy, rfl⟩ := pull hx
+    obtain ⟨Y, hy, rfl⟩ := List.mem_map.mp hx
     exact Finset.mem_image_of_mem _ (List.mem_toFinset.mpr hy)
   refine ⟨expand ℓ (v.map f), (isHole_der_iff _ _ _ small.ne_nil ha).mp small, ?_,
     (expand_support ℓ memB).trans allowance, ?_⟩
   · intro a ha
     obtain ⟨X, hx, ha⟩ := mem_expand.mp ha
-    obtain ⟨Y, hy, rfl⟩ := pull hx
+    obtain ⟨Y, hy, rfl⟩ := List.mem_map.mp hx
     rcases List.mem_append.mp ha with h | h
     · exact mem_lower_dictionary hw (sub _ hy) ((hf _ (List.mem_toFinset.mpr hy)).subset h)
     · rw [List.mem_singleton.mp h]; exact markOf_mem hw j
@@ -128,7 +119,9 @@ private theorem triangular_succ (r : ℕ) :
   rw [show (r + 1) * (r + 1 + 1) = r * (r + 1) + (r + 1) * 2 by ring]
   exact Nat.add_mul_div_right _ _ (by decide)
 
-/-- Shorten a hole while retaining the final predicate of the same monitor. -/
+/-- Every hole `w` of `D` yields a hole `u` of `D` of length at most
+`descentBound (Fintype.card C) (depth w) K`, given a uniform action bound `K` on all levels
+below `depth w`. -/
 theorem exists_short_hole {Γ C : Type*} [DecidableEq Γ] [Inhabited Γ] [Fintype C]
     (D : Lettered Γ C) {w : List Γ} (hw : D.IsHole w) {K : ℕ}
     (hK : ∀ j < depth w, ActionBound (tower D (markOf w) j) K) :

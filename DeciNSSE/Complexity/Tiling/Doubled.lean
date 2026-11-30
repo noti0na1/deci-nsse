@@ -5,7 +5,7 @@ import DeciNSSE.Complexity.Directions
 
 ## Main declarations
 
-- `doubledCode` decodes pairs of identical binary directions at every arity at least two.
+- `doubledCode` encodes each binary symbol as a repeated direction at any arity at least two.
 -/
 
 namespace DeciNSSE.Complexity.Tiling

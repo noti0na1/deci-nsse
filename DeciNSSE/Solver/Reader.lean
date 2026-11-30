@@ -186,8 +186,9 @@ theorem packedReader_step (ψ : Constraint n m) (X Y : V m) (s : PackedState m) 
 theorem packedReader_accept (ψ : Constraint n m) (X Y : V m) (s : PackedState m) :
     (packedReader ψ X Y).accept s = true ↔ Monitor.Accept ψ s.decode := by
   simp only [PackedReader.accept, packedReader, packedReaderOf, Bool.or_eq_true, ready_spec,
-    meets_iff, bit_ofList, List.mem_map, Monitor.Accept, PackedState.decode, mem_decode]
-  aesop
+    meets_iff, bit_ofList, List.mem_map, Monitor.Accept, PackedState.decode, mem_decode, or_assoc]
+  exact or_congr_right (or_congr_right
+    ⟨fun ⟨_, hi, p, hp, hpi⟩ => ⟨p, hp, hpi ▸ hi⟩, fun ⟨p, hp, hi⟩ => ⟨p.1, hi, p, hp, rfl⟩⟩)
 
 /-- Decoding commutes with evaluation on every word. -/
 theorem packedReader_eval (ψ : Constraint n m) (X Y : V m) (w : List (Fin n)) :

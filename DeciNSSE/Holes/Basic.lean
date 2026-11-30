@@ -48,7 +48,8 @@ def IsReaderHole (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q) (w : List α)
   runPrefix M w w.length ∈ T ∧
     ∀ s e, CoAlignment.IsComp w s e → ¬ R (runPrefix M w s) (runPrefix M w e)
 
-/-- Hole membership is a target condition and absence of admitted comparisons. -/
+/-- Unfolds `IsReaderHole` in terms of `M.eval`, prefixes `w.take`, and suffix prefixes
+`w.drop`. -/
 theorem isReaderHole_iff (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q) (w : List α) :
     IsReaderHole M R T w ↔ M.eval w ∈ T ∧
       ∀ s e, s < e → e ≤ w.length → w.drop e <+: w.drop s →

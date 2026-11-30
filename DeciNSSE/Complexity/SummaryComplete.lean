@@ -5,10 +5,11 @@ import DeciNSSE.Words
 /-! # Completeness of the summary search
 
 A hole of depth at most `d` can be replaced by a hole `v` of the same depth whose
-canonical dictionaries have at most `dictionaryBound N d` letters below the top.
-The search follows the canonical hierarchy of `v`. At level `j` it holds a table
-over the letters of a word `x` with an injective map `φ` from `x` onto the level-`j`
-word of `v`, and the table agrees with the level-`j` monitor of the tower along `φ`.
+canonical dictionaries have size at most `dictionaryBound N d` below the top
+level. The search traces the canonical hierarchy of `v`: at level `j` it holds a
+table together with an injective map `φ` carrying a word `x` over the table's
+letters onto `hierOf v j`, such that the table agrees with the level-`j` monitor
+of the tower along `φ`.
 To reach level `j + 1`, the search takes the marker letter, numbers the distinct
 blocks of the next level, lifts them to words over the table's letters, and reads
 their convolution column by column. The final summary declares the blocks pairwise
@@ -61,6 +62,25 @@ theorem reaches_columns (p : List (Fin h → Option (Fin h₀))) :
     exact .head h1 (reaches_columns (p ++ [col]) w hw
       fun c hc => hℓ c (List.mem_cons_of_mem _ hc))
 
+private theorem reaches_derive (hj : j.1 < d) (w : List (Fin h → Option (Fin h₀)))
+    (hw : Valid w) (hℓ : ∀ col ∈ w, ∀ a, col a ≠ some ℓ)
+    (hd : ∀ a b, (w.foldl (ColumnSummary.step T ℓ) (ColumnSummary.start T ℓ h)).equalTracks a b =
+      true → a = b) :
+    Relation.ReflTransGen (fun a b => b ∈ Config.next a)
+      (⟨j, h₀, T, none⟩ : Config Q n d g)
+      ⟨⟨j.1 + 1, Nat.succ_lt_succ hj⟩, ⟨h.1, lt_max_succ_of_lt_succ h⟩,
+        derivedTable T ℓ (w.foldl (ColumnSummary.step T ℓ) (ColumnSummary.start T ℓ h)),
+        none⟩ := by
+  have h1 := Config.mem_next_iff.mpr
+    (Config.Step.start (Q := Q) (n := n) (d := d) (j := j) (h₀ := h₀) (T := T) ℓ h hj)
+  have h2 := reaches_columns (Q := Q) (n := n) (d := d) (j := j) (h₀ := h₀) (T := T)
+    (ℓ := ℓ) (h := h) [] w (by simpa using hw) hℓ
+  simp only [List.nil_append] at h2
+  have h3 := Config.mem_next_iff.mpr
+    (Config.Step.finish (Q := Q) (n := n) (d := d) (j := j) (h₀ := h₀) (T := T)
+      (ℓ := ℓ) (h := h) (st := started w) hj hd)
+  exact (Relation.ReflTransGen.head h1 h2).tail h3
+
 end Columns
 
 section Levels
@@ -110,12 +130,6 @@ theorem levelReached_succ (hv : T₀.toLettered.IsHole v) {j : ℕ} (hj : j < de
     (by rw [← hYs a, ← hℓ]; exact List.mem_map_of_mem ha)
   have hcols : ∀ col ∈ conv Ys, ∀ a, col a ≠ some ℓ := fun col hcol a hca =>
     hYℓ a (dec_conv Ys ▸ mem_dec.mpr ⟨col, hcol, hca⟩)
-  have hjd : j < d := by omega
-  have h1 := Config.mem_next_iff.mpr (Config.Step.start (Q := Q) (n := n) (j := ⟨j, by omega⟩)
-    (h₀ := h₀) (T := T) ℓ K hjd)
-  have h2 := reaches_columns (Q := Q) (d := d) (j := ⟨j, by omega⟩) (T := T) (ℓ := ℓ) (h := K)
-    [] (conv Ys) (by simpa using valid_conv Ys) hcols
-  simp only [List.nil_append] at h2
   set s := (conv Ys).foldl (ColumnSummary.step T ℓ) (ColumnSummary.start T ℓ K)
   have hs : s = summ T.toLettered ℓ K Ys := by
     dsimp only [s]
@@ -128,8 +142,8 @@ theorem levelReached_succ (hv : T₀.toLettered.IsHole v) {j : ℕ} (hj : j < de
     have := congrArg (List.map φ) heq
     rw [hYs, hYs] at this
     exact Fin.ext ((List.nodup_dedup _).getElem_inj_iff.mp this)
-  have h3 := Config.mem_next_iff.mpr (Config.Step.finish (j := ⟨j, by omega⟩) (h₀ := h₀)
-    (T := T) (ℓ := ℓ) (h := K) (s := s) (st := started (conv Ys)) hjd hdist)
+  have hstep := reaches_derive (Q := Q) (n := n) (d := d) (j := ⟨j, by omega⟩) (T := T)
+    (ℓ := ℓ) (h := K) (show j < d by omega) (conv Ys) (valid_conv Ys) hcols hdist
   obtain ⟨x', hx', hx'E⟩ : ∃ x' : List (Fin K), x'.map (fun a => B[a]) = hierOf v (j + 1) ∧
       ∀ b ∈ x', b ∈ List.finRange K := by
     refine exists_map_eq fun Y hY => ?_
@@ -141,7 +155,7 @@ theorem levelReached_succ (hv : T₀.toLettered.IsHole v) {j : ℕ} (hj : j < de
       exact hxE a (hYx b a ha))
   rw [show (List.map φ ∘ Ys) = fun a => B[a] from funext hYs, hℓ] at hA
   exact ⟨⟨K, lt_max_succ_of_lt_succ K⟩, derivedTable T ℓ s, fun a => B[a], x', List.finRange K,
-    hreach.tail h1 |>.trans h2 |>.tail h3, hx', hx'E, hA⟩
+    hreach.trans hstep, hx', hx'E, hA⟩
 
 /-- At the first unary level the lifted word is a unary hole of the table, so the
 configuration accepts. -/

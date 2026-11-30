@@ -13,8 +13,8 @@ namespace DeciNSSE.Complexity.Tiling.Controller
 open scoped List
 variable {D : Type*} [DecidableEq D] (I : Square D)
 
-/-- A master traversal reads one data word. A probe traversal reads a list of probe words, each
-of which has an exposed record. -/
+/-- A master traversal reads one data word; a probe traversal reads a list of probe words (which,
+in a valid packet, each expose a leading cell record). -/
 inductive Tape (D : Type*) : Bool → Type _
   /-- The data to scan in the master field. -/
   | master (data : List (CellLetter D)) : Tape D true
@@ -57,8 +57,8 @@ private theorem data_prefix {x xs : List (CellLetter D)} {a : Token (CellLetter 
       simp only [List.map_cons,List.cons_append,List.cons_prefix_cons,Token.data.injEq] at hp ⊢
       exact ⟨hp.1,ih hp.2⟩
 
-/-- A traversal whose text starts with a complete record splits into that cell, its possible
-payload and the remaining traversal. -/
+/-- A traversal whose text starts with a complete record splits into that cell, its trailing
+payload (empty for the master), and the remaining traversal. -/
 theorem parse_front {m} (t : Tape D m) (a : Addr I.p) (d)
     (h : (record I.p a.1 a.2 d).map Token.data <+: t.text) :
     ∃ payload rest, t = put I a d payload rest := by
@@ -118,8 +118,8 @@ private theorem cannot_finish {m} (j : Guard I.p) (r : Registers D) (mode : r.ma
     · simp [last]
     · simp only [ite_true,ite_eq_right last]; intro h; cases Option.some.inj h; cases mode
 
-/-- At a nonempty traversal the checker for slot `i` forces precisely that
-physical bit. Every successful copy must also reach the tile slot. -/
+/-- On a nonempty traversal, the checker for bit slot `n` forces physical bit `n`, and the final
+checker reaches the tile slot. -/
 private theorem first_record {m i prev} (rs : Guard I.p → Registers D)
     (frame : ∀ j, Frame I (rs j) j m i prev)
     (T : Tape D m) (hn : T ≠ Tape.empty m) (a : Addr I.p) (index : Addr.index m a=i)
@@ -154,7 +154,7 @@ private theorem first_record {m i prev} (rs : Guard I.p → Registers D)
   obtain ⟨d,rfl⟩ := at_tile_forced I _ _ hs
   exact ⟨d,v,by simpa [encoded_record,List.append_assoc] using eq.symm⟩
 
-private theorem end_region {m i prev} (hi : i ≤ total I.p) (rs : Guard I.p → Registers D)
+private theorem end_region {m i prev} (rs : Guard I.p → Registers D)
     (frame : ∀ j, Frame I (rs j) j m i prev) :
     (∀ j, run I (some (rs j)) (Tape.empty (D := D) m).text = some (finishes I j m)) ↔
       i = total I.p := by
@@ -180,7 +180,8 @@ private theorem end_region {m i prev} (hi : i ≤ total I.p) (rs : Guard I.p →
   · rintro rfl j
     rw [test,ite_eq_left ⟨(Nat.two_pow_pos _).ne',Or.inr rfl⟩]
 
-/-- A visit records the address, tile and possible probe payload of one cell in a traversal. -/
+/-- A visit records the address, tile, and (for probes) trailing payload of one cell in a
+traversal. -/
 structure Visit (p : ℕ) (D : Type*) where
   /-- The grid cell being visited. -/
   addr : Addr p
@@ -230,68 +231,61 @@ theorem read_traversal (m : Bool) (T : Tape D m) :
       ∃ vs, vs.map Visit.addr = order I.side m ∧
         T = tapeOf I m vs ∧ localChecks I m none vs := by
   classical
-  have go (xs : List (Addr I.p)) (i : ℕ) (len : i+xs.length=total I.p)
-      (number : ∀ j (hj : j < xs.length), Addr.index m xs[j] = i+j)
+  have go (xs : List (Addr I.p)) (i : ℕ) (len : i + xs.length = total I.p)
+      (ord : xs.map (Addr.index m) = List.range' i xs.length)
       (prev : Option D) (rs : Guard I.p → Registers D)
       (frames : ∀ k, Frame I (rs k) k m i prev) (T : Tape D m) :
       (∀ j, run I (some (rs j)) T.text = some (finishes I j m)) ↔
         ∃ vs, vs.map Visit.addr = xs ∧ T = tapeOf I m vs ∧ localChecks I m prev vs := by
     induction xs generalizing i prev rs T with
     | nil =>
-      have eq : i=total I.p := by simpa using len
+      have eq : i = total I.p := by simpa using len
       constructor
       · intro accepts
         have empty : T = Tape.empty m := by
           by_contra nonempty
-          let j : Guard I.p := ⟨2*I.p,by omega⟩
-          obtain ⟨v,hv⟩ := T.nonempty_marker I (frames j) nonempty (accepts j)
+          let j : Guard I.p := ⟨2 * I.p, by omega⟩
+          obtain ⟨v, hv⟩ := T.nonempty_marker I (frames j) nonempty (accepts j)
           have hrun := accepts j
           rw [← hv, List.singleton_append] at hrun
-          obtain ⟨q,hs,_⟩ := Option.bind_eq_some_iff.mp hrun
-          have f := frames j
+          obtain ⟨q, hs, _⟩ := Option.bind_eq_some_iff.mp hrun
+          obtain ⟨copy, _, zero, seen, last, _⟩ := frames j
           have pos : i ≠ 0 := eq ▸ (Nat.two_pow_pos _).ne'
-          have full := f.2.2.2.2.1 pos
-          rw [slot_record I _ f.2.2.1
-            ((⟨0,Nat.two_pow_pos _⟩,⟨0,Nat.two_pow_pos _⟩) : Addr I.p)] at hs
-          simp [canStart,f.1,f.2.2.2.1,j,full,eq] at hs
-        exact ⟨[],rfl,empty,trivial⟩
-      · rintro ⟨vs,he,tape,_⟩
+          have ⟨hcl, hrl⟩ : (rs j).colLast = true ∧ (rs j).rowLast = true := by
+            simpa [eq] using last pos
+          simp [tokenStep, zero, copy, seen, hcl, hrl, j, eq] at hs
+        exact ⟨[], rfl, empty, trivial⟩
+      · rintro ⟨vs, he, tape, _⟩
         obtain rfl : vs = [] := List.map_eq_nil_iff.mp he
-        rw [tape]; exact (end_region I (by omega) rs frames).mpr eq
+        rw [tape]; exact (end_region I rs frames).mpr eq
     | cons a xs ih =>
-      have ix : Addr.index m a=i := by
-        have he := number 0 (by simp)
-        change Addr.index m a = i+0 at he
-        exact he
+      simp only [List.map_cons, List.length_cons, List.range'_succ, List.cons.injEq] at ord
+      obtain ⟨ix, hord⟩ := ord
       have lt : i < total I.p := by simp at len; omega
-      have hl : i+1+xs.length=total I.p := by simp at len; omega
-      have hn (j) (hj : j < xs.length) : Addr.index m xs[j] = i+1+j := by
-        have he := number (j+1) (by simp [hj])
-        change Addr.index m xs[j] = i+(j+1) at he
-        omega
+      have hl : i + 1 + xs.length = total I.p := by simp at len; omega
       constructor
       · intro accepts
         have ne : T ≠ Tape.empty m := by
-          rintro rfl; exact lt.ne ((end_region I lt.le rs frames).mp accepts)
-        obtain ⟨d,pref⟩ := first_record I rs frames T ne a ix accepts
-        obtain ⟨payload,tail,rfl⟩ := Tape.parse_front I T a d pref
-        obtain ⟨ok,cont⟩ := (consume_iff I rs frames a ix d payload tail).mp accepts
-        obtain ⟨vs,order,tape,checks⟩ := (ih (i+1) hl hn (some d) _
+          rintro rfl; exact lt.ne ((end_region I rs frames).mp accepts)
+        obtain ⟨d, pref⟩ := first_record I rs frames T ne a ix accepts
+        obtain ⟨payload, tail, rfl⟩ := Tape.parse_front I T a d pref
+        obtain ⟨ok, cont⟩ := (consume_iff I rs frames a ix d payload tail).mp accepts
+        obtain ⟨vs, order, tape, checks⟩ := (ih (i + 1) hl hord (some d) _
           (fun j => next_frame I (frames j) a ix d) tail).mp cont
-        exact ⟨⟨a,d,payload⟩::vs,by simp [order],by rw [tape]; rfl,ok,checks⟩
-      · rintro ⟨vs,order,tape,checks⟩
+        exact ⟨⟨a, d, payload⟩ :: vs, by simp [order], by rw [tape]; rfl, ok, checks⟩
+      · rintro ⟨vs, order, tape, checks⟩
         cases vs with
         | nil => cases order
         | cons v vs =>
-          obtain ⟨eq,tailOrder⟩ := List.cons.inj order
+          obtain ⟨eq, tailOrder⟩ := List.cons.inj order
           subst a
           rw [tape]; apply (consume_iff I rs frames _ ix _ _ _).mpr
-          exact ⟨checks.1,(ih (i+1) hl hn (some v.tile) _
-            (fun j => next_frame I (frames j) _ ix _) _).mpr ⟨vs,tailOrder,rfl,checks.2⟩⟩
+          exact ⟨checks.1, (ih (i + 1) hl hord (some v.tile) _
+            (fun j => next_frame I (frames j) _ ix _) _).mpr ⟨vs, tailOrder, rfl, checks.2⟩⟩
   have len := congrArg List.length (map_index_order I.p m)
-  simp only [List.length_map,List.length_range] at len
+  simp only [List.length_map, List.length_range] at len
   exact go (order I.side m) 0 (by simpa using len)
-    (fun j hj => by simpa using index_order_get I.p m j hj)
-    none (fun j => {copy := j,master := m}) (fun j => initial_frame I j m) T
+    (by rw [map_index_order, len, List.range_eq_range'])
+    none (fun j => {copy := j, master := m}) (fun j => initial_frame I j m) T
 
 end DeciNSSE.Complexity.Tiling.Controller

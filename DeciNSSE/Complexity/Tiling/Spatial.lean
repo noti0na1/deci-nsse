@@ -4,9 +4,8 @@ import DeciNSSE.Complexity.Tiling.Traversal
 
 ## Main declarations
 
-- `spatial_iff_checks` converts neighboring records in a traversal into the
-  directed edges and boundary conditions of the square.
-- `repeated_checks_iff` characterizes the target condition for a repeated packet.
+- `repeated_checks_iff` characterizes target reachability for a repeated packet
+  by the grid order, adjacency, and boundary checks.
 -/
 
 namespace DeciNSSE.Complexity.Tiling.Controller
@@ -97,17 +96,16 @@ private theorem local_at (m) (before) (vs : List (Visit I.p D)) :
 private theorem positions (m) (vs : List (Visit I.p D))
     (orderEq : vs.map Visit.addr = order I.side m) :
     vs.length = total I.p ∧ ∀ i (hi : i < vs.length), Addr.index m vs[i].addr = i := by
-  have eq := congrArg (List.map (Addr.index m)) orderEq
-  rw [map_index_order] at eq
-  have len := congrArg List.length eq
-  simp only [List.length_map,List.length_range] at len
-  refine ⟨len,?_⟩
-  intro i hi
-  have hi' : i < (List.range (total I.p)).length := by simpa [len] using hi
-  have get := congrArg (fun xs : List ℕ => xs[i]?) eq
-  simpa only [List.getElem?_map,List.getElem?_eq_getElem hi,
-    List.getElem?_eq_getElem hi',Option.map_some,
-    List.getElem_range,Option.some.injEq] using get
+  have hlen : vs.length = (order I.side m).length := by
+    simpa using congrArg List.length orderEq
+  have htot : (order I.side m).length = total I.p := by
+    simpa using congrArg List.length (map_index_order I.p m)
+  refine ⟨hlen.trans htot, fun i hi => ?_⟩
+  have hget := congrArg (fun l : List (Addr I.p) => l[i]?) orderEq
+  simp only [List.getElem?_map, List.getElem?_eq_getElem hi,
+    List.getElem?_eq_getElem (hlen ▸ hi), Option.map_some, Option.some.injEq] at hget
+  rw [hget]
+  exact index_order_get I.p m i (hlen ▸ hi)
 
 private theorem labels_exist (m) (vs : List (Visit I.p D))
     (orderEq : vs.map Visit.addr = order I.side m) :

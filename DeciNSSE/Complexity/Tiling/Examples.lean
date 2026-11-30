@@ -2,13 +2,13 @@ import DeciNSSE.Complexity.Tiling.Reduction
 
 /-! # Checks on the tiling reduction
 
-A one-cell grid tests the boundary and the authentication of the exposed probe at token
-and binary level. An empty tile alphabet also exercises the doubled table and the emitter.
+A one-cell grid tests the boundary condition and the authentication of the exposed probe at the
+token and binary levels. An empty tile alphabet also exercises the doubled table and the emitter.
 
-## Main declarations
+## Checks
 
-- `singletonChecks` tests a valid encoding, a forged probe and malformed words.
-- `constructionSizes` counts the states, variables and literals in a binary example.
+- `singletonChecks` tests a valid encoding, a forged probe, and malformed words.
+- `constructionSizes` counts states, variables, and literals in a concrete binary example.
 -/
 
 namespace DeciNSSE.Complexity.Tiling.Examples

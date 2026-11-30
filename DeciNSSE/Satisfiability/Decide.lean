@@ -39,7 +39,7 @@ def upper (ϕ : Constraint n k) (pairs : Finset (V k × V k)) :
 
 end PathDecision
 
-/-- Read a lower path judgment from the root, searching the finite literal list. -/
+/-- Executable Boolean test for the lower path judgment `LowerAt ϕ π x y`. -/
 def lowerAtB (ϕ : Constraint n k) (π : List (Fin n)) (x y : V k) : Bool :=
   PathDecision.lower ϕ (derivedPairs ϕ) π x y
 
@@ -105,10 +105,11 @@ theorem cycleClashB_iff (ϕ : Constraint n k) : cycleClashB ϕ = true ↔ CycleC
   simp only [cycleClashB, decide_eq_true_eq, cycleClash_iff_transGen, Prod.exists,
     mem_derivedPairs, Saturation.mem_reachSet, mem_cycleNext, Relation.TransGen.head'_iff]
 
-/-- Satisfiability over finite trees. -/
+/-- Executable covariant satisfiability test over finite trees. -/
 def Covariant.satFinB (ϕ : Constraint n k) : Bool := !labelClashB ϕ && !cycleClashB ϕ
 
-/-- The finite test succeeds exactly without label and cycle clashes. -/
+/-- `Covariant.satFinB` returns `true` iff the system has neither a label clash nor a
+cycle clash. -/
 theorem Covariant.satFinB_iff_not_clash (ϕ : Constraint n k) :
     Covariant.satFinB ϕ = true ↔ ¬ LabelClash ϕ ∧ ¬ CycleClash ϕ := by
   simp only [Covariant.satFinB, Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq,

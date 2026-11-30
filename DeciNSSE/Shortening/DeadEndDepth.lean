@@ -1,5 +1,6 @@
 import DeciNSSE.Shortening.Dichotomy
-import DeciNSSE.Monitor.Bridge
+import DeciNSSE.RejectedTail.Depth
+import DeciNSSE.Monitor.Reader
 
 /-! # Canonical depth at a dead end
 
@@ -82,18 +83,18 @@ theorem reader_deadEnd_depth [Inhabited (Fin n)] (hw : w ≠ [])
   classical
   have absent : ¬ (ordinaryCores w (m + 1)).Nonempty := by
     intro present
-    have greatest (i : ℕ) (hi : i ≤ m + 1) : ∃ f, IsGreatest (ordinaryCores w i) f :=
-      cores_greatest hw i (present.mono (cores_anti hw hi))
-    let f (i : ℕ) := if hi : i ≤ m + 1 then (greatest i hi).choose else 0
-    have spec (i) (hi : i ≤ m + 1) : IsGreatest (ordinaryCores w i) (f i) := by
-      simpa [f, hi] using (greatest i hi).choose_spec
+    have greatest (i : Fin (m + 2)) : ∃ f, IsGreatest (ordinaryCores w i.val) f :=
+      cores_greatest hw i.val (present.mono (cores_anti hw (Nat.lt_succ_iff.mp i.isLt)))
+    let f (i : Fin (m + 2)) : ℕ := (greatest i).choose
+    have spec (i : Fin (m + 2)) : IsGreatest (ordinaryCores w i.val) (f i) :=
+      (greatest i).choose_spec
     have separate (i : Fin (m + 1)) := separating_variable hw h (top_successor h empty)
-      (spec i i.isLt.le) (spec (i.val + 1) i.isLt)
+      (spec i.castSucc) (spec i.succ)
     let var (i : Fin (m + 1)) : V m := (separate i).choose
     have distinct {i j : Fin (m + 1)} (hlt : i < j) : var i ≠ var j := by
       intro he
-      apply (separate i).choose_spec.2 j (f j) hlt (spec _ j.isLt.le)
-      change LowerAt ψ (w.take (f j)) (var i) Y
+      apply (separate i).choose_spec.2 j (f j.castSucc) hlt (spec j.castSucc)
+      change LowerAt ψ (w.take (f j.castSucc)) (var i) Y
       rw [he]; exact (separate j).choose_spec.1
     have inj : Function.Injective var := by
       intro i j he

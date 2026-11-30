@@ -118,8 +118,8 @@ theorem lower_trace {Z : Constraint n k} (sep : Separated Z) (w) (x z) :
     · rintro ⟨a, ha, ht⟩
       exact .cons ha (.refl _) ((ih _).mpr ht)
 
-/-- At sign `p`, a copy carries each child to sign `p xor c i`. The orientation
-bit `dual` specifies whether upper and lower bounds are exchanged. -/
+/-- A signed track maps each base variable at sign `p` into `ψ`, sending child `i` to sign
+`p ^^ c i` and flipping upper and lower orientation when `dual = true`. -/
 structure Track (Z : Constraint n k) (ψ : Constraint n (2*m))
     (c : Fin n → Bool) (dual : Bool) where
   /-- The variable representing a base variable at the given copy sign. -/
@@ -166,7 +166,8 @@ def singleTrack (Z : Constraint n k) (d : Bool) :
   eq p q x y := by simp [sv_eq_iff]
   noFlip p q x y := by simp [sv_eq_iff]
 
-/-- The two-copy construction keeps the original orientation along the whole path. -/
+/-- The two-copy variance construction maps each base variable to two opposite-orientation signed
+copies, tracking path polarity along the variance `c`. -/
 def doubleTrack (Z : Constraint n k) (c : Fin n → Bool) (d : Bool) :
     Track Z (signed c (signed c Z)) c d where
   var p x := sv (sv x p) (d ^^ p)

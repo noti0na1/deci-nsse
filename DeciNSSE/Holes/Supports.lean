@@ -1,4 +1,4 @@
-import DeciNSSE.Holes.Depth
+import DeciNSSE.Holes.Hierarchy.Starts
 
 /-! # Supports of hierarchy levels
 

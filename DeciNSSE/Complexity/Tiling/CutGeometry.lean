@@ -9,21 +9,20 @@ import DeciNSSE.Complexity.Tiling.Roles
 -/
 
 namespace DeciNSSE.Complexity.Tiling
-open Controller CoAlignment Holes
-open scoped List
+open Controller
 variable {α D : Type*}
 
 /-- Select the master data or the complete probe text of a packet. -/
 def Packet.field (P : Packet α) (master : Bool) :=
   if master then P.master.map Token.data else probeText P.probes
 
-/-- The probe field starts at the packet's start. The master starts after the probe text and its
-field delimiter. -/
+/-- The probe field starts at the beginning of the packet; the master field starts after the
+probe text and its field delimiter. -/
 def Packet.lead (P : Packet α) (master : Bool) : List (Token α) :=
   if master then probeText P.probes ++ [.bang] else []
 
-/-- A cut in a packet sequence is specified by a copy, a field and an offset through the end of
-that field. -/
+/-- A cut in a packet sequence is identified by a copy index, a field selector, and an offset up
+to the end of that field. -/
 structure FieldCut {α : Type*} (ps : List (Packet α)) where
   /-- The packet containing the cut. -/
   copy : Fin ps.length
@@ -70,8 +69,6 @@ theorem prefix_at (C : FieldCut ps) :
       ps[C.copy].lead C.master ++ (ps[C.copy].field C.master).take C.offset := by
   let Q := ps[C.copy]
   let pre := (ps.take C.copy.val).flatMap Packet.render
-  have split := List.take_append_drop C.copy.val ps
-  rw [List.drop_eq_getElem_cons C.copy.isLt] at split
   have all : ps.flatMap Packet.render =
       pre ++ (Q.render ++ (ps.drop (C.copy.val+1)).flatMap Packet.render) := by
     simpa only [pre,Q,List.append_assoc] using flatMap_at Packet.render ps C.copy
@@ -99,8 +96,8 @@ end FieldCut
 namespace Controller
 variable (last : ℕ)
 
-/-- Reading a field without a phase change keeps its copy and region and records the last token
-as its color. -/
+/-- Reading a field without a phase change keeps its copy and field selector and records the
+last token as its color. -/
 theorem fold_field (j : ℕ) (mode : Bool) (xs : List (Letter D))
     (plain : ∀ x ∈ xs, x ≠ .bang ∧ (mode = true → x ≠ .stop)) :
     xs.foldl (advancePaint last) (some (fresh j mode)) = some ⟨j,mode,xs.getLast?⟩ := by
@@ -133,7 +130,7 @@ theorem fold_packet (j : ℕ) (p : Packet (CellLetter D)) :
   rw [List.foldl_append,List.foldl_append, fold_lead,
     fold_field last j true _ (plain_field p true)]; rfl
 
-/-- Reading an initial sequence of complete packets leaves the color registers at the start of
+/-- Reading an initial sequence of complete packets leaves the paint registers at the start of
 the next copy. -/
 theorem fold_before (ps : List (Packet (CellLetter D))) (hl : ps.length ≤ last) :
     (ps.flatMap Packet.render).foldl (advancePaint last) (
@@ -146,23 +143,15 @@ theorem fold_before (ps : List (Packet (CellLetter D))) (hl : ps.length ≤ last
       List.flatMap_nil,List.append_nil,List.foldl_append]
     rw [ih (by omega), fold_packet, ite_eq_right (by omega)]
 
-/-- At a field cut, the color registers recover its copy, region and preceding token. -/
+/-- At a field cut, the paint registers recover its copy, field selector, and preceding token. -/
 theorem paint_at {ps : List (Packet (CellLetter D))} (hlen : ps.length = last+1) (C : FieldCut ps) :
     ((ps.flatMap Packet.render).take C.pos).foldl (advancePaint last) (some (fresh 0 false)) =
-      some ⟨C.copy.val,C.master,C.color⟩ := by
-  rw [C.prefix_at,List.foldl_append,List.foldl_append,
-    fold_before last _ (by simp; have := C.copy.isLt; omega)]
-  rw [List.length_take, Nat.min_eq_left C.copy.isLt.le, fold_lead]
-  rw [fold_field last C.copy C.master _ (fun x hx => plain_field _ _ x (List.mem_of_mem_take hx))]
-  cases ho : C.offset with
-  | zero => simp [FieldCut.color,ho,cutColor]
-  | succ i =>
-    have hl : i < (ps[C.copy].field C.master).length := by have := C.bound; omega
-    have lastTake (xs : List (Letter D)) (i : ℕ) (hi : i < xs.length) :
-        (xs.take (i+1)).getLast? = xs[i]? := by
-      rw [List.take_succ_eq_append_getElem hi, List.getLast?_append_of_ne_nil _ (by simp),
-        List.getLast?_singleton, List.getElem?_eq_getElem hi]
-    simp only [FieldCut.color,ho,cutColor,lastTake _ i hl]
+      some ⟨C.copy.val, C.master, C.color⟩ := by
+  rw [C.prefix_at, List.foldl_append, List.foldl_append,
+    fold_before last _ (by simp; have := C.copy.isLt; omega),
+    List.length_take, Nat.min_eq_left C.copy.isLt.le, fold_lead,
+    fold_field last C.copy C.master _ (fun x hx => plain_field _ _ x (List.mem_of_mem_take hx)),
+    FieldCut.color, cutColor_eq_getLast?_take _ C.bound]
 
 end Controller
 
@@ -187,7 +176,7 @@ private theorem registers_at (hl : ps.length = 2*I.p+1) (C : FieldCut ps)
 /-- Test whether a cut's color comes from a data token. -/
 def afterData (o : Option (Token α)) : Bool := match o with | some (.data _) => true | _ => false
 
-/-- Two field cuts are related when their copies, regions and different colors select a copy
+/-- Two field cuts are related when their copies, fields, and distinct colors select a copy
 test or a final probe-to-master test. -/
 def related (last : ℕ) (A B : FieldCut ps) : Prop :=
   B.copy.val = last ∧ A.color ≠ B.color ∧
@@ -195,7 +184,7 @@ def related (last : ℕ) (A B : FieldCut ps) : Prop :=
      (A.copy.val = last ∧ A.master = false ∧ B.master = true ∧ afterData A.color = true))
 
 /-- On a successful packet sequence, the reader admits two field cuts exactly when their copies,
-regions and colors satisfy `related`. -/
+fields, and colors satisfy `related`. -/
 theorem pair_iff (hl : ps.length = 2*I.p+1) (A B : FieldCut ps)
     (final : run I (beginPhase D 0 false) (ps.flatMap Packet.render) = some none) :
     let w := ps.flatMap Packet.render

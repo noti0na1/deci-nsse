@@ -25,7 +25,8 @@ variable {α Q : Type*}
 def IsFirstRejectedPrefix (M : DFA α Q) (T : Set Q) (w : List α) (J : ℕ) : Prop :=
   J ≤ w.length ∧ M.eval (w.take J) ∈ T ∧ ∀ i < J, M.eval (w.take i) ∉ T
 
-/-- Includes terminal comparisons. Only witnessed comparisons need the cone. -/
+/-- Every admitted comparison of a rejected word (including terminal comparisons) ends at or
+before the first rejected cut `J`. -/
 def AdmissionCone (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q) : Prop :=
   ∀ w J, M.eval w ∈ T → IsFirstRejectedPrefix M T w J →
     ∀ s e, s < e → e ≤ w.length → w.drop e <+: w.drop s →
@@ -39,7 +40,8 @@ class RejectedPath (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q) : Prop wher
   /-- Admitted comparisons end at or before the first rejected cut. -/
   cone : AdmissionCone M R T
 
-/-- Existential over holes, not a bound for each fixed rejected prefix. -/
+/-- If a reader has a hole, then it has some hole whose rejected tail has length at most `B`
+(existential over holes, not uniform over all rejected prefixes). -/
 def BoundedRejectedTail (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q) (B : ℕ) : Prop :=
   (∃ w, IsReaderHole M R T w) →
     ∃ w J, IsReaderHole M R T w ∧ IsFirstRejectedPrefix M T w J ∧ w.length - J ≤ B

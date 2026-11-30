@@ -73,7 +73,7 @@ theorem mem_signed {c : Fin n → Bool} {ϕ : Constraint n k} {l : Lit n k} (hl 
     obtain ⟨l, hl, hm⟩ := List.mem_flatMap.mp hm
     exact h l hl m hm
 
-/-- The assignment induced by an actual variance-tree assignment. -/
+/-- The signed valuation induced by a tree valuation via variance normalization. -/
 def normalized (c : Fin n → Bool) (ρ : V k → Tree n) (z : V (2 * k)) : Tree n :=
   Tree.normalize c (sign z) (ρ (base z))
 
@@ -100,7 +100,8 @@ theorem holds_iff_signedLit (c : Fin n → Bool) (ρ : V k → Tree n) (l : Lit 
   cases l <;> simp [signedLit, Covariant.Sat, Covariant.holds, Lit.holds,
     treeLe_iff_normalize, Function.comp_def, ← dual_node]
 
-/-- The two signs are the two normalizations of the same tree. -/
+/-- A valuation satisfies `ϕ` under variance `c` iff its normalized signed valuation
+satisfies `signed c ϕ` covariantly. -/
 theorem sat_iff_signed (c : Fin n → Bool) (ρ : V k → Tree n) (ϕ : Constraint n k) :
     Sat c ρ ϕ ↔ Covariant.Sat (normalized c ρ) (signed c ϕ) := by
   simp only [sat_signed_iff, Sat, holds_iff_signedLit]

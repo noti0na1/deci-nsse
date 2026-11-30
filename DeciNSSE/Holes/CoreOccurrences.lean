@@ -2,8 +2,9 @@ import DeciNSSE.Holes.Cores
 
 /-! # Occurrences of persistent cores
 
-Replacing or splicing at persistent cores preserves the relevant suffixes
-and identifies equal reader states across a support plateau.
+Live cores of level `h + 1` correspond exactly to non-final occurrences of the chain
+word `rho w h` (equivalently, `bridge w (h + 1)`) in `w`, and `rho w h` equals the
+suffix at the greatest ordinary core position of level `h`.
 
 ## Main declarations
 
@@ -16,8 +17,6 @@ and identifies equal reader states across a support plateau.
 The declarations are in the namespace `DeciNSSE.CoreOccurrences`.
 -/
 
-section
-
 namespace DeciNSSE.CoreOccurrences
 open DeciNSSE.LetteredHierarchy DeciNSSE.Cores
 open scoped List
@@ -27,9 +26,9 @@ universe u v
 section Expansion
 variable {α : Type u} [DecidableEq α] [Inhabited α]
 
-/-- The common word between a live level-`h` core and its expansion start.
-This is a word, not a hypothesis predicate. Above the live hierarchy it can be
-longer than `w`; subsequent occurrence theorems still hold. -/
+/-- The common prefix separating a live level-`h` core position `p` from the expansion of
+the remaining level-`h` suffix `(hierOf w h).drop x` (defined unconditionally for all `h`,
+even when longer than `w`). -/
 def bridge (w : List α) : ℕ → List α
   | 0 => []
   | h + 1 => bridge w h ++ expandTo (markOf w) h [markOf w h]
@@ -43,20 +42,29 @@ theorem drop_before_cut {Γ : Type*} (ℓ : Γ) (v : List (List Γ))
   rw [cutP_succ ℓ v x hx]
   simp [cutP]
 
-/-- Live cores form a suffix of the level word. -/
-theorem corePos_live_mono {w : List α} (hw : w ≠ []) :
+private theorem cutP_pred_lt {w : List α} (hw : w ≠ []) (h x : ℕ)
+    (hx : x < (hierOf w (h + 1)).length) :
+    cutP (markOf w h) (hierOf w (h + 1)) (x + 1) - 1 < (hierOf w h).length := by
+  have hc := cutP_le_length (markOf w h) (hierOf w (h + 1)) (x + 1)
+  have hp := cutP_succ_pos (markOf w h) (hierOf w (h + 1)) x hx
+  rw [expand_hierOf hw h] at hc
+  omega
+
+private theorem corePos_mono_le {w : List α} (hw : w ≠ []) :
     ∀ h x y, x ≤ y → y < (hierOf w h).length →
-      ∀ p, corePos w h x = some p → ∃ q, corePos w h y = some q
-  | 0, x, y, _, _, _, _ => ⟨y, rfl⟩
+      ∀ p, corePos w h x = some p → ∃ q, corePos w h y = some q ∧ p ≤ q
+  | 0, x, y, hxy, _, p, hp => ⟨y, rfl, by have := Option.some.inj hp; omega⟩
   | h + 1, 0, _, _, _, _, hp => by simp [corePos] at hp
   | h + 1, x + 1, 0, hxy, _, _, _ => by omega
-  | h + 1, x + 1, y + 1, hxy, hy, p, hp => by
-      apply corePos_live_mono hw h _ _ ?_ ?_ p hp
-      · exact Nat.sub_le_sub_right (cutP_mono _ _ hxy) 1
-      · have hc := cutP_le_length (markOf w h) (hierOf w (h + 1)) (y + 1)
-        have hp := cutP_succ_pos (markOf w h) (hierOf w (h + 1)) y (by omega)
-        rw [expand_hierOf hw h] at hc
-        omega
+  | h + 1, x + 1, y + 1, hxy, hy, p, hp =>
+      corePos_mono_le hw h _ _ (Nat.sub_le_sub_right (cutP_mono _ _ hxy) 1)
+        (cutP_pred_lt hw h y (by omega)) p hp
+
+/-- Live cores form a suffix of the level word. -/
+theorem corePos_live_mono {w : List α} (hw : w ≠ [])
+    (h x y : ℕ) (hxy : x ≤ y) (hy : y < (hierOf w h).length)
+    (p : ℕ) (hp : corePos w h x = some p) : ∃ q, corePos w h y = some q :=
+  let ⟨q, hq, _⟩ := corePos_mono_le hw h x y hxy hy p hp; ⟨q, hq⟩
 
 /-- The full expansion identity, valid at every live core. -/
 theorem drop_corePos {w : List α} (hw : w ≠ []) :
@@ -129,11 +137,9 @@ theorem corePos_iff_bridge {w : List α} (hw : w ≠ []) :
       constructor
       · rintro ⟨x, hx, hp⟩
         have he := drop_corePos hw (h + 1) x hx p hp
-        have hne : (hierOf w (h + 1)).drop x ≠ [] := by
-          intro he
-          have := List.drop_eq_nil_iff.mp he
-          omega
-        have hpos := List.length_pos_iff.mpr (expandTo_ne_nil (markOf w) (h + 1) _ hne)
+        have hpos := List.length_pos_iff.mpr
+          (expandTo_ne_nil (markOf w) (h + 1) ((hierOf w (h + 1)).drop x)
+            (by rw [ne_eq, List.drop_eq_nil_iff]; omega))
         have hlen := congrArg List.length he
         have hpw := corePos_lt hw (h + 1) x hx p hp
         simp only [List.length_drop, List.length_append] at hlen
@@ -214,68 +220,22 @@ theorem corePos_succ_iff_occurrence {w : List α} (hw : w ≠ []) (h p : ℕ) :
     have he := rho_eq_bridge hr
     simp [he]
 
-end Expansion
-
-end DeciNSSE.CoreOccurrences
-
-end
-
-section
-
-namespace DeciNSSE.CoreOccurrences
-open DeciNSSE.Cores DeciNSSE.LetteredHierarchy
-open scoped List
-
-universe u v
-variable {α : Type u} {Q : Type v} [DecidableEq α]
-
 /-- All ordinary (defined, non-symbolic) core positions at level `j`. -/
-def ordinaryCores [Inhabited α] (w : List α) (j : ℕ) : Set ℕ :=
+def ordinaryCores (w : List α) (j : ℕ) : Set ℕ :=
   {p | ∃ x < (hierOf w j).length, corePos w j x = some p}
 
-end DeciNSSE.CoreOccurrences
-
-end
-
-section
-
-namespace DeciNSSE.CoreOccurrences
-open DeciNSSE.Cores DeciNSSE.LetteredHierarchy
-open scoped List
-universe u v
-variable {α : Type u} {Q : Type v} [DecidableEq α]
-
-private theorem corePos_order [Inhabited α] {w : List α} (hw : w ≠ []) :
-    ∀ j x y, x ≤ y → y < (hierOf w j).length →
-      ∀ p q, corePos w j x = some p → corePos w j y = some q → p ≤ q
-  | 0, x, y, hxy, _, p, q, hp, hq => by
-      have hp' : x = p := Option.some.inj hp
-      have hq' : y = q := Option.some.inj hq
-      omega
-  | j + 1, 0, _, _, _, _, _, hp, _ => by simp [corePos] at hp
-  | j + 1, x + 1, 0, hxy, _, _, _, _, _ => by omega
-  | j + 1, x + 1, y + 1, hxy, hy, p, q, hp, hq => by
-      apply corePos_order hw j _ _ ?_ ?_ p q hp hq
-      · exact Nat.sub_le_sub_right (cutP_mono _ _ (by omega)) 1
-      · have hc := cutP_le_length (markOf w j) (hierOf w (j + 1)) (y + 1)
-        have hpos := cutP_succ_pos (markOf w j) (hierOf w (j + 1)) y (by omega)
-        rw [expand_hierOf hw j] at hc
-        omega
-
 /-- The chain word at a level is the suffix at its greatest live core. -/
-theorem rho_at_greatest [Inhabited α] {w : List α} {j f : ℕ}
+theorem rho_at_greatest {w : List α} {j f : ℕ}
     (hw : w ≠ []) (hmax : IsGreatest (ordinaryCores w j) f) :
     rho w j = some (w.drop f) := by
   obtain ⟨x, hx, hp⟩ := hmax.1
   have hlast : (hierOf w j).length - 1 < (hierOf w j).length := by omega
-  obtain ⟨q, hq⟩ := corePos_live_mono hw j x ((hierOf w j).length - 1)
+  obtain ⟨q, hq, hfq⟩ := corePos_mono_le hw j x ((hierOf w j).length - 1)
     (by omega) hlast f hp
   have hqf := hmax.2 (show q ∈ ordinaryCores w j from ⟨_, hlast, hq⟩)
-  have hfq := corePos_order hw j x _ (by omega) hlast f q hp hq
-  have he : q = f := by omega
-  subst q
+  obtain rfl : q = f := by omega
   simp [rho, hw, hq]
 
-end DeciNSSE.CoreOccurrences
+end Expansion
 
-end
+end DeciNSSE.CoreOccurrences

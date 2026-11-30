@@ -83,16 +83,11 @@ theorem record_at_suffix (I : Square D) (g : I.Grid) (xy : Addr I.p) {s d}
     d = g xy.1 xy.2 ∧ s = (masterWord I g).drop (Addr.index true xy * (2*I.p+2)) := by
   obtain ⟨u,v,split,ht,rfl⟩ := split_record (rowOrder I.side) head tail
   have index : Addr.index true xy = u.length := by
-    have h := map_index_order I.p true
-    change (rowOrder I.side).map _ = _ at h
-    rw [split] at h
-    have get := congrArg (fun l : List ℕ => l[u.length]?) h
-    have len := congrArg List.length h
-    simp at len
-    have bound : u.length < 2^(2*I.p) := by omega
-    simpa [List.getElem?_append_right (show (u.map (Addr.index true)).length ≤ u.length by simp),
-      List.getElem?_eq_getElem
-          (by simpa using bound : u.length < (List.range (2^(2*I.p))).length)] using get
+    have hu : u.length < (order I.side true).length := by
+      change u.length < (rowOrder I.side).length; rw [split]; simp
+    have hget : (order I.side true)[u.length] = xy := by
+      change (rowOrder I.side)[u.length] = xy; simp [split]
+    simpa [hget] using index_order_get I.p true u.length hu
   refine ⟨ht,?_⟩
   rw [masterWord,split,List.flatMap_append,index,← records_length I g u,List.drop_left]
 

@@ -1,6 +1,6 @@
 import DeciNSSE.Shortening.DeadEndDepth
 import DeciNSSE.Shortening.LabelActions
-import DeciNSSE.Shortening.Readers
+import DeciNSSE.Shortening.Descent
 import DeciNSSE.Monitor.Decision
 
 /-! # Short counterexample words for subtype entailment
@@ -87,7 +87,7 @@ theorem tower_actionBound {Γ C : Type*} [Fintype C] (D : Lettered Γ C)
   | succ j ih =>
     obtain ⟨F, hF, hw⟩ := actionBound_der (tower D ℓ j) (ℓ j) ih
     refine ⟨F, hF.trans ?_, hw⟩
-    rw [BoundedDepth.card_cores, pow_succ, ← Nat.mul_assoc]
+    rw [card_cores, pow_succ, ← Nat.mul_assoc]
     exact Nat.mul_le_mul (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _)) (by omega)
 
 
@@ -95,44 +95,37 @@ private theorem card_signed (k : ℕ) : Fintype.card (State (2 * k)) = 2 ^ (4 * 
   rw [card_state, show (4 : ℕ) = 2 ^ 2 by decide, ← pow_mul, pow_succ]
   ring_nf
 
-private theorem deadEnd_length_estimate (k d : ℕ) (hd : d ≤ 4 * k + 1) :
-    let N := 2 ^ (4 * k + 1)
-    descentBound N d (labelActions (2 * k) * (N + d) ^ d) ≤ sideBound k := by
-  dsimp only
-  let N := 2 ^ (4 * k + 1)
-  let e := 4 * k + 2
-  let a := 3 * (2 * k) ^ 2 + 2 * (2 * k) + e * (4 * k + 1)
-  have hdN : d ≤ N := hd.trans Nat.lt_two_pow_self.le
-  have hN : N + d ≤ 2 ^ e := by
-    change N + d ≤ 2 ^ ((4 * k + 1) + 1)
-    rw [pow_succ]; change N + d ≤ N * 2; omega
-  have hK : labelActions (2 * k) * (N + d) ^ d ≤ 2 ^ a := by
-    dsimp [a, labelActions]
-    rw [pow_add 2 (3 * (2 * k) ^ 2 + 2 * (2 * k)), pow_mul 2 e]
-    exact Nat.mul_le_mul_left _
-      ((Nat.pow_le_pow_left hN _).trans (Nat.pow_le_pow_right (by positivity) hd))
-  have hbase : 1 + 2 * (labelActions (2 * k) * (N + d) ^ d) ≤ 2 ^ (a + 2) := by
-    rw [pow_add 2 a]; have := Nat.one_le_pow a 2 (by decide); omega
-  have ht : d * (d + 1) / 2 ≤ (4 * k + 1) * (4 * k + 2) :=
-    (Nat.div_le_self _ _).trans (Nat.mul_le_mul hd (by omega))
-  calc
-    descentBound N d _ ≤ 2 ^ e * (2 ^ (a + 2)) ^ ((4 * k + 1) * (4 * k + 2)) :=
-      Nat.mul_le_mul hN
-        ((Nat.pow_le_pow_left hbase _).trans (Nat.pow_le_pow_right (by positivity) ht))
-    _ = 2 ^ (e + (a + 2) * ((4 * k + 1) * (4 * k + 2))) := by rw [pow_add 2 e, pow_mul 2 (a + 2)]
-    _ ≤ sideBound k := by
-      apply Nat.pow_le_pow_right (by decide)
-      dsimp [a, e]
-      ring_nf; omega
-
-/-- The full dead-end depth and action estimates fit in the quartic exponent. -/
+/-- The dead-end descent bound at depth `4 * k + 1` is at most `sideBound k`. -/
 theorem deadEnd_descent_le (k : ℕ) :
     let N := 2 * 4 ^ (2 * k)
     let d := 4 * k + 1
     descentBound N d (labelActions (2 * k) * (N + d) ^ d) ≤ sideBound k := by
   dsimp only
   rw [← card_state, card_signed]
-  exact deadEnd_length_estimate _ _ le_rfl
+  let N := 2 ^ (4 * k + 1)
+  let d := 4 * k + 1
+  let e := 4 * k + 2
+  let a := 3 * (2 * k) ^ 2 + 2 * (2 * k) + e * d
+  have hdN : d ≤ N := Nat.lt_two_pow_self.le
+  have hN : N + d ≤ 2 ^ e := by
+    change N + d ≤ 2 ^ ((4 * k + 1) + 1)
+    rw [pow_succ]; change N + d ≤ N * 2; omega
+  have hK : labelActions (2 * k) * (N + d) ^ d ≤ 2 ^ a := by
+    dsimp [a, labelActions]
+    rw [pow_add 2 (3 * (2 * k) ^ 2 + 2 * (2 * k)), pow_mul 2 e]
+    exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hN _)
+  have hbase : 1 + 2 * (labelActions (2 * k) * (N + d) ^ d) ≤ 2 ^ (a + 2) := by
+    rw [pow_add 2 a]; have := Nat.one_le_pow a 2 (by decide); omega
+  have ht : d * (d + 1) / 2 ≤ d * (d + 1) := Nat.div_le_self _ _
+  calc
+    descentBound N d _ ≤ 2 ^ e * (2 ^ (a + 2)) ^ (d * (d + 1)) :=
+      Nat.mul_le_mul hN
+        ((Nat.pow_le_pow_left hbase _).trans (Nat.pow_le_pow_right (by positivity) ht))
+    _ = 2 ^ (e + (a + 2) * (d * (d + 1))) := by rw [pow_add 2 e, pow_mul 2 (a + 2)]
+    _ ≤ sideBound k := by
+      apply Nat.pow_le_pow_right (by decide)
+      dsimp [a, d, e]
+      ring_nf; omega
 
 /-- The quadratic lasso bound on label-reader states fits in the same allowance. -/
 theorem omega_le_sideBound (k : ℕ) :
@@ -168,21 +161,22 @@ theorem short_deadEnd_sideHole {w : List (Fin n)} (hw : SideHole c ϕ x y θ w)
       fun ⟨⟨_, ha⟩, he⟩ => ⟨he, ha⟩⟩
   have base : ActionBound D (labelActions (2 * k)) := side_actionBound c ϕ x y θ
   let N := Fintype.card (State (2 * k))
+  let d := 4 * k + 1
+  have hdep : depth w ≤ d := depth_le_of_deadEnd c ϕ x y θ hn h
   have hpos : 0 < N := Fintype.card_pos_iff.mpr ⟨M.start⟩
   have actions (j : ℕ) (hj : j < depth w) :
-      ActionBound (tower D (markOf w) j) (labelActions (2 * k) * (N + depth w) ^ depth w) := by
-    obtain ⟨A, ha, hA⟩ := tower_actionBound D (markOf w) base j
-    refine ⟨A, ha.trans (Nat.mul_le_mul_left _ ?_), hA⟩
-    exact (Nat.pow_le_pow_left (Nat.add_le_add_left hj.le N) _).trans
-      (Nat.pow_le_pow_right (by omega) hj.le)
+      ActionBound (tower D (markOf w) j) (labelActions (2 * k) * (N + d) ^ d) := by
+    apply (tower_actionBound D (markOf w) base j).mono
+    refine Nat.mul_le_mul_left _ ?_
+    exact (Nat.pow_le_pow_left (by omega) _).trans (Nat.pow_le_pow_right (by omega) (by omega))
   have hletter : D.IsHole w :=
-    (isHole_ofReader_iff M admission E hn).mpr ((refined w).mpr ⟨hw,h⟩)
+    (isHole_ofReader_iff M admission E hn).mpr ((refined w).mpr ⟨hw, h⟩)
   obtain ⟨u, hu, hl⟩ := exists_short_hole D hletter actions
   have ⟨hs, he⟩ := (refined u).mp ((isHole_ofReader_iff M admission E hu.ne_nil).mp hu)
-  refine ⟨u, hs, he, hl.trans ?_⟩
-  dsimp only [N]
-  rw [card_signed]
-  exact deadEnd_length_estimate _ _ (depth_le_of_deadEnd c ϕ x y θ hn h)
+  refine ⟨u, hs, he, hl.trans ((descentBound_mono hdep le_rfl).trans ?_)⟩
+  dsimp only [N, d]
+  rw [card_state]
+  exact deadEnd_descent_le k
 
 /-- A side reader has a hole exactly when it has one of length at most `sideBound k`, uniformly
 in arity and variance. -/
@@ -319,67 +313,29 @@ theorem decideEntailsFinExp_correct :
     @decide _ (decideEntailsFinExp c ϕ x y) = true ↔ EntailsFin c ϕ x y :=
   @decide_eq_true_iff _ (decideEntailsFinExp c ϕ x y)
 
-private theorem decide_transport {p q : Prop} (h : p ↔ q) (d : Decidable p) :
-    @decide q (@decidable_of_iff q p h d) = @decide p d := by
-  cases d <;> rfl
-
-private theorem decide_bool {p : Prop} (b : Bool) (h : b = true ↔ p) :
-    @decide p (decidable_of_iff (b = true) h) = b := by
-  cases b <;> rfl
-
-private theorem decide_conjunction {p q : Prop} (dp : Decidable p) (dq : Decidable q) :
-    @decide (p ∧ q) (@instDecidableAnd p q dp dq) = (@decide p dp && @decide q dq) := by
-  cases dp <;> cases dq <;> rfl
-
-private theorem decide_negation {p : Prop} (dp : Decidable p) :
-    @decide (¬ p) (@instDecidableNot p dp) = !(@decide p dp) := by
-  cases dp <;> rfl
-
-private theorem decide_side (θ : Side) :
-    @decide _ (Shortening.decideSideHolesExp c ϕ x y θ) =
-      Shortening.sideSearchExp c ϕ x y θ :=
-  decide_bool _ (Shortening.sideSearchExp_correct ..)
-
-/-- Correctness alone gives this Boolean equation for any decision procedure for arbitrary-tree
-entailment. The definitions of `decideEntailsExp`, `Monitor.decideEntailsWith` and
-`Shortening.sideSearchExp` fix the bounded search used here. -/
+/-- Express `decideEntailsExp` as a Boolean combination of `satB` and the two bounded side
+searches `sideSearchExp`. -/
 theorem decideEntailsExp_eq :
     @decide _ (decideEntailsExp c ϕ x y) =
       (!satB c ϕ || !(Shortening.sideSearchExp c ϕ x y .l ||
-        Shortening.sideSearchExp c ϕ x y .r)) := by
-  unfold decideEntailsExp Monitor.decideEntailsWith
-  by_cases hs : satB c ϕ = true
-  · rw [dite_eq_left_of_eq_true (eq_true hs), decide_transport, decide_conjunction,
-      decide_negation, decide_negation, decide_side, decide_side, hs]
-    cases Shortening.sideSearchExp c ϕ x y .l <;>
-      cases Shortening.sideSearchExp c ϕ x y .r <;> rfl
-  · rw [dite_eq_right_of_eq_false (eq_false hs)]
-    show true = _
-    rw [Bool.eq_false_iff.mpr hs]
-    rfl
+        Shortening.sideSearchExp c ϕ x y .r)) :=
+  Bool.eq_iff_iff.mpr (by
+    rw [decideEntailsExp_correct, Monitor.entails_iff_sideHoles]
+    simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, not_or,
+      Shortening.sideSearchExp_correct])
 
-/-- Correctness and regular transfer give this equation for any decision procedure for regular
-entailment. By definition `decideEntailsRegExp` uses the same `Monitor.decideEntailsWith` and
-`Shortening.sideSearchExp` computation as `decideEntailsExp`. -/
+/-- `decideEntailsRegExp` returns the same Boolean value as `decideEntailsExp`. -/
 theorem decideEntailsRegExp_eq :
-    @decide _ (decideEntailsRegExp c ϕ x y) = @decide _ (decideEntailsExp c ϕ x y) := by
-  unfold decideEntailsRegExp Monitor.decideEntailsRegWith decideEntailsExp
-  exact decide_transport ..
+    @decide _ (decideEntailsRegExp c ϕ x y) = @decide _ (decideEntailsExp c ϕ x y) :=
+  Bool.eq_iff_iff.mpr (by
+    rw [decideEntailsRegExp_correct, decideEntailsExp_correct, entailsReg_iff_entails])
 
-/-- Correctness and finite transfer give this Boolean equation for any decision procedure for
-finite entailment. The definitions of `decideEntailsFinExp` and `Monitor.decideEntailsFinWith`
-test finite satisfiability before the `decideEntailsExp` computation through
-`Monitor.decideEntailsWith` and `Shortening.sideSearchExp`. -/
+/-- Express `decideEntailsFinExp` as `!satFinB c ϕ || decideEntailsExp c ϕ x y`. -/
 theorem decideEntailsFinExp_eq :
     @decide _ (decideEntailsFinExp c ϕ x y) =
-      (!satFinB c ϕ || @decide _ (decideEntailsExp c ϕ x y)) := by
-  unfold decideEntailsFinExp Monitor.decideEntailsFinWith
-  by_cases hs : satFinB c ϕ = true
-  · rw [dite_eq_left_of_eq_true (eq_true hs), decide_transport, hs]
-    rfl
-  · rw [dite_eq_right_of_eq_false (eq_false hs)]
-    show true = _
-    rw [Bool.eq_false_iff.mpr hs]
-    rfl
+      (!satFinB c ϕ || @decide _ (decideEntailsExp c ϕ x y)) :=
+  Bool.eq_iff_iff.mpr (by
+    rw [decideEntailsFinExp_correct, Monitor.entailsFin_iff_satFinB]
+    simp only [Bool.or_eq_true, Bool.not_eq_true', decideEntailsExp_correct])
 
 end DeciNSSE

@@ -65,7 +65,8 @@ private theorem vectors_at {k : ℕ} (f : Fin n → List (V k)) (d : V k)
   · intro h
     exact ⟨_,⟨i,z,h,rfl⟩,by simp⟩
 
-/-- Each successor state has at least one upper child choice. -/
+/-- Every state has at least one upper child choice, falling back to the dummy variable if
+needed. -/
 theorem upper_nonempty (r) : upper M r ≠ [] := by
   have general (xs : List (V (K M))) : (if xs.isEmpty then [dummy M] else xs) ≠ [] := by
     cases xs <;> simp
@@ -151,7 +152,7 @@ theorem leaf_iff (b : Bool) (x) : leafLit b x ∈ Z ↔ b = true ∧ x = top M :
     cases b <;> unfold row <;> split <;> simp [leafLit]
   cases b <;> simp [system,leafLit] at noLeaf ⊢ <;> grind
 
-/-- A one-letter upper trace starts at a nontarget upper backbone and reaches exactly an upper
+/-- A one-letter upper trace starts at a nontarget upper backbone and reaches an upper child
 choice of the successor state. -/
 theorem upper_step (i : Fin n) (x z) : Trace Z false [i] x z ↔
     ∃ q, x = u M q ∧ q ∉ M.target ∧ z ∈ upper M (M.step q i) := by
@@ -198,17 +199,9 @@ theorem free_take {w} (h : ProperFree M w) (i : ℕ) : ProperFree M (w.take i) :
 /-- Every proper prefix of a word reaching a target in a stopping table avoids the target set. -/
 theorem free_of_target {w} (ht : M.dfa.eval w ∈ M.target) : ProperFree M w := by
   intro j hj bad
-  have hs : M.dfa.evalFrom M.sink (w.drop (j+1)) = M.sink := by
-    generalize w.drop (j+1) = v
-    induction v with
-    | nil => rfl
-    | cons a v ih => simpa [DFA.evalFrom_cons, StoppingTable.dfa, M.absorb] using ih
-  have split := List.take_append_drop j w
-  rw [List.drop_eq_getElem_cons hj] at split
-  change M.dfa.evalFrom M.start w ∈ M.target at ht
-  rw [← split, DFA.evalFrom_of_append, DFA.evalFrom_cons] at ht
-  change M.dfa.evalFrom (M.step (M.dfa.eval (w.take j)) w[j]) (w.drop (j+1)) ∈ M.target at ht
-  rw [M.stop _ bad,hs] at ht; exact M.sink_clear ht
+  have hne : w.drop j ≠ [] := by rw [ne_eq, List.drop_eq_nil_iff]; omega
+  rw [← List.take_append_drop j w, DFA.eval, DFA.evalFrom_of_append] at ht
+  exact M.not_target_after_target bad hne ht
 
 /-- If a proper prefix reaches a target, the word has a first such prefix and a letter
 immediately after it. -/
@@ -226,8 +219,8 @@ theorem first_target {w} (h : ¬ ProperFree M w) :
     exact fun bad => Nat.find_min hit (by omega : i < j) ⟨by omega,bad⟩
   · rw [← List.take_succ_eq_append_getElem hj.1]; exact List.take_prefix ..
 
-/-- The initial upper mask contains the start backbone alone. A nonempty word uses the upper
-choices of its endpoint. -/
+/-- The initial upper mask contains only the start upper backbone; any nonempty word uses the
+upper child choices of its endpoint. -/
 def upperMask (w : List (Fin n)) :=
   if w = [] then [u M M.start] else upper M (M.dfa.eval w)
 

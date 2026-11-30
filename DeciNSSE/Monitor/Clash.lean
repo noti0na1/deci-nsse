@@ -4,11 +4,11 @@ import DeciNSSE.Monitor.Events
 /-! # Clashes of the four-spine extension
 
 Every new label clash of the four-spine extension is a readiness, terminal
-child, cross or self event, and each event creates a clash. The lower spine
-from `σY` adds no event: against old upper bounds it gives top readiness,
-against the upper spine from `σX` the sign dual of a bridge from `X` to `Y`,
-that is readiness or a cross admission, and against the upper spine from `Y`
-it never clashes.
+child, cross, or self event, and each event creates a clash. The lower spine
+from `σY` introduces no new event type: against old upper bounds it yields top
+readiness; against the upper spine from `σX` it yields the sign dual of a
+bridge from `X` to `Y` (either readiness or a cross admission); and against the
+upper spine from `Y` it never clashes.
 
 ## Main declarations
 
@@ -140,39 +140,23 @@ theorem upper_root_ne_tfill {v : V (2 * (k + (2 * w.length + 2)))} {q : Bool}
     (hd : Derives (Spine.extension c ϕ X Y w) (flipV (bfill w q)) v)
     (hv : Lit.eqBot v ∈ Spine.extension c ϕ X Y w ∨
       ∃ b, Lit.leF v b ∈ Spine.extension c ϕ X Y w) : False := by
-  obtain rfl := derives_out_of_sink hd (sink_flipV_bfill q)
-  have hl (u : V (2 * k)) (h : flipV (bfill w q) = lift u) : False :=
-    bfill_ne_lift q (flipV u) (by rw [← flipV_lift, ← h, flipV_flipV])
-  rcases hv with hv | ⟨b, hv⟩
-  · rcases mem_eqBot hv with ⟨v, -, h⟩ | h | ⟨q', h⟩
-    · exact hl v h
-    · exact bfill_ne_lv q le_rfl (flipV_injective h)
-    · exact bfill_ne_flipV_bfill q' q h.symm
-  · rcases mem_leF hv with ⟨v, _, -, h, -⟩ | ⟨_, _, hj, -, h⟩ | ⟨-, h⟩
-    · exact hl v h
-    · exact bfill_ne_lv q hj.le (flipV_injective h)
-    · exact bfill_ne_lv q le_rfl (flipV_injective h)
+  have hext : FlipClosed (Spine.extension c ϕ X Y w) := signed_flipClosed c _
+  have hd' : Derives (Spine.extension c ϕ X Y w) (flipV v) (bfill w q) := by
+    simpa only [flipV_flipV] using derives_flip hext hd
+  exact lower_root_ne_bfill hd'
+    (hv.imp (fun h => hext (.eqBot v) h) fun ⟨b, h⟩ => ⟨flipV ∘ b, hext (.leF v b) h⟩)
 
 /-- Every clash of the four-spine extension is a clash of `ψ` or an event. -/
 theorem events_of_clash (h : LabelClash (Spine.extension c ϕ X Y w)) :
     LabelClash ψ ∨ Occurs ψ X Y w := by
   have hf := signed_flipClosed c ϕ
   have hc := signed_signCoherent c ϕ
-  obtain ⟨u, v, hd, hcl⟩ := (labelClash_iff_roots _).mp h
-  have I := derives_inv hd
-  rcases hcl with ⟨hu, hv⟩ | ⟨hu, b, hv⟩ | ⟨⟨a, hu⟩, hv⟩
-  · rcases mem_eqTop hu with ⟨u', hu', rfl⟩ | rfl | ⟨q, rfl⟩
-    · rcases mem_eqBot hv with ⟨v', hv', rfl⟩ | rfl | ⟨q, rfl⟩
-      · exact Or.inl ⟨v', Or.inl ⟨⟨u', hu', I.oo u' v' rfl rfl⟩, ⟨v', hv', .refl _⟩⟩⟩
-      · exact Or.inr (occurs_of_up_top hf false le_rfl (I.ou false u' _ le_rfl rfl rfl) hu')
-      · exact (lower_root_ne_bfill hd (Or.inl hu)).elim
-    · rcases mem_eqBot hv with ⟨v', hv', rfl⟩ | rfl | ⟨q, rfl⟩
-      · exact Or.inr (occurs_of_low_bot hf false le_rfl (I.lo false _ v' le_rfl rfl rfl) hv')
-      · exact Or.inr (occurs_of_bot_bridge hf hc false le_rfl
-          (I.lu false false _ _ le_rfl le_rfl rfl rfl))
-      · exact (lower_root_ne_bfill hd (Or.inl hu)).elim
-    · exact (upper_root_ne_tfill hd (Or.inl hv)).elim
-  · have hvb : ∃ b', Lit.leF v b' ∈ Spine.extension c ϕ X Y w := ⟨b, hv⟩
+  have hext : FlipClosed (Spine.extension c ϕ X Y w) := signed_flipClosed c _
+  have hTopF {u v : V (2 * (k + (2 * w.length + 2)))} {b}
+      (hd : Derives (Spine.extension c ϕ X Y w) u v)
+      (hu : Lit.eqTop u ∈ Spine.extension c ϕ X Y w)
+      (hv : Lit.leF v b ∈ Spine.extension c ϕ X Y w) : LabelClash ψ ∨ Occurs ψ X Y w := by
+    have I := derives_inv hd
     rcases mem_eqTop hu with ⟨u', hu', rfl⟩ | rfl | ⟨q, rfl⟩
     · rcases mem_leF hv with ⟨v', b', hv', rfl, rfl⟩ | ⟨s, j, hj, -, rfl⟩ | ⟨-, rfl⟩
       · exact Or.inl ⟨v', Or.inr (Or.inl ⟨⟨u', hu', I.oo u' v' rfl rfl⟩, ⟨v', b', hv', .refl _⟩⟩)⟩
@@ -184,23 +168,23 @@ theorem events_of_clash (h : LabelClash (Spine.extension c ϕ X Y w)) :
           (I.lu false s _ j le_rfl hj.le rfl rfl))
       · exact Or.inr (occurs_of_top_bridge hf hc true le_rfl
           (I.lu false true _ _ le_rfl le_rfl rfl rfl))
-    · exact (upper_root_ne_tfill hd (Or.inr hvb)).elim
-  · rcases mem_fLe hu with ⟨a', u', hu', rfl, rfl⟩ | ⟨s, j, hj, -, rfl⟩ | ⟨-, rfl⟩
+    · exact (upper_root_ne_tfill hd (Or.inr ⟨b, hv⟩)).elim
+  obtain ⟨u, v, hd, hcl⟩ := (labelClash_iff_roots _).mp h
+  rcases hcl with ⟨hu, hv⟩ | ⟨hu, b, hv⟩ | ⟨⟨a, hu⟩, hv⟩
+  · have I := derives_inv hd
+    rcases mem_eqTop hu with ⟨u', hu', rfl⟩ | rfl | ⟨q, rfl⟩
     · rcases mem_eqBot hv with ⟨v', hv', rfl⟩ | rfl | ⟨q, rfl⟩
-      · exact Or.inl ⟨v', Or.inr (Or.inr ⟨⟨a', u', hu', I.oo u' v' rfl rfl⟩, ⟨v', hv', .refl _⟩⟩)⟩
-      · have hU := (lAt_flip_iff hf).mp (I.ou false u' _ le_rfl rfl rfl)
-        exact Or.inr (Or.inr (Or.inl ⟨flipV u', uAt_length.mp hU, flipV ∘ a', hf _ hu'⟩))
-      · exact (lower_root_ne_bfill hd (Or.inr ⟨_, hu⟩)).elim
+      · exact Or.inl ⟨v', Or.inl ⟨⟨u', hu', I.oo u' v' rfl rfl⟩, ⟨v', hv', .refl _⟩⟩⟩
+      · exact Or.inr (occurs_of_up_top hf false le_rfl (I.ou false u' _ le_rfl rfl rfl) hu')
+      · exact (lower_root_ne_bfill hd (Or.inl hu)).elim
     · rcases mem_eqBot hv with ⟨v', hv', rfl⟩ | rfl | ⟨q, rfl⟩
-      · exact Or.inr (occurs_of_low_bot hf s hj.le (I.lo s j v' hj.le rfl rfl) hv')
-      · exact Or.inr (occurs_of_bot_bridge hf hc s hj.le
-          (I.lu s false j _ hj.le le_rfl rfl rfl))
-      · exact (lower_root_ne_bfill hd (Or.inr ⟨_, hu⟩)).elim
-    · rcases mem_eqBot hv with ⟨v', hv', rfl⟩ | rfl | ⟨q, rfl⟩
-      · exact Or.inr (occurs_of_low_bot hf true le_rfl (I.lo true _ v' le_rfl rfl rfl) hv')
-      · exact Or.inr (occurs_of_bot_bridge hf hc true le_rfl
-          (I.lu true false _ _ le_rfl le_rfl rfl rfl))
-      · exact (lower_root_ne_bfill hd (Or.inr ⟨_, hu⟩)).elim
+      · exact Or.inr (occurs_of_low_bot hf false le_rfl (I.lo false _ v' le_rfl rfl rfl) hv')
+      · exact Or.inr (occurs_of_bot_bridge hf hc false le_rfl
+          (I.lu false false _ _ le_rfl le_rfl rfl rfl))
+      · exact (lower_root_ne_bfill hd (Or.inl hu)).elim
+    · exact (upper_root_ne_tfill hd (Or.inl hv)).elim
+  · exact hTopF hd hu hv
+  · exact hTopF (derives_flip hext hd) (hext (.eqBot v) hv) (hext (.fLe a u) hu)
 
 /-- A clash of `ψ` is a clash of the extension. -/
 theorem clash_of_clash (h : LabelClash ψ) : LabelClash (Spine.extension c ϕ X Y w) := by

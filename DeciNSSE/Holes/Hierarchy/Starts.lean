@@ -53,8 +53,8 @@ theorem cutP_succ_strictMono (v : List (List Γ)) {k m : ℕ} (hkm : k < m) (hm 
   have h2 := cutP_mono ℓ v (show k + 1 ≤ m by omega)
   omega
 
-/-- The level-`(j+1)` core at index `k+1` is the level-`j` core
-at index `E_k - 1` (just before the marker that ends block `k`). -/
+/-- The derived core at index `k + 1` is `some` of the base core at cut `P_{k+1} - 1`
+(just before the marker ending block `k`). -/
 theorem der_core_succ_eq (v : List (List Γ)) (k : ℕ) (hk : k < v.length) :
     (der D ℓ).core v (k + 1) = some (D.core (expand ℓ v) (cutP ℓ v (k + 1) - 1)) := by
   rw [der_core_succ D ℓ v k hk, fcore_core D ℓ v k hk, core_eq_kst, take_expand_pre ℓ v k hk]

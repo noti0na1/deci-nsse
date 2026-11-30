@@ -1,7 +1,7 @@
 import DeciNSSE.Holes.Hierarchy
 import DeciNSSE.Holes.Columns
 
-/-! # Finite search at bounded hierarchy depth
+/-! # Short witnesses at bounded hierarchy depth
 
 At a unary level `i` of the canonical hierarchy a short power of one letter is
 a hole. Below it, column compression replaces the letters of a support by
@@ -12,7 +12,6 @@ not bound every hole of that depth.
 
 ## Main declarations
 
-- `card_cores`: the level-`i` instance has `N + i` cores.
 - `PositiveDictionaryBound`, `descentFactor`: the dictionary bound and the
   compression factor of one level.
 - `shorten_level_supported`: compression of a support of level `j`, with the
@@ -31,27 +30,6 @@ namespace DeciNSSE.BoundedDepth
 open DeciNSSE.CoAlignment DeciNSSE.LetteredHierarchy
 open scoped List
 
-section Cores
-universe v
-variable {Q : Type v}
-
-/-- The cores of every level are finite. -/
-instance instFintypeCores [Fintype Q] : ∀ i, Fintype (Cores Q i)
-  | 0 => (inferInstance : Fintype Q)
-  | i + 1 => by haveI := instFintypeCores i; exact (inferInstance : Fintype (Option (Cores Q i)))
-
-/-- Size of the derived instances. The level-`i` instance has
-`|C_i| = N + i` cores (the reader's states and one start core per level). -/
-theorem card_cores [Fintype Q] : ∀ i, Fintype.card (Cores Q i) = Fintype.card Q + i
-  | 0 => rfl
-  | i + 1 => by
-      have e : @Fintype.card (Cores Q (i + 1)) (instFintypeCores (i + 1)) =
-          Fintype.card (Cores Q i) + 1 := @Fintype.card_option (Cores Q i) (instFintypeCores i)
-      rw [e, card_cores i]
-      omega
-
-end Cores
-
 section Levels
 universe u v
 variable {α : Type u} {Q : Type v}
@@ -69,7 +47,8 @@ theorem length_expandTo_le (ℓ : (i : ℕ) → Alph α i) (j : ℕ) {B : ℕ} :
       have h2 := h z List.mem_cons_self
       omega
 
-/-- Only positive hierarchy levels need a dictionary bound. -/
+/-- Every positive hierarchy level `1 ≤ i ≤ d` of `w` has at most `g` distinct letters
+(level `0` is unconstrained). -/
 def PositiveDictionaryBound [DecidableEq α] [Inhabited α]
     (w : List α) (d g : ℕ) : Prop :=
   ∀ i, 1 ≤ i → i ≤ d → (hierOf w i).toFinset.card ≤ g
@@ -82,14 +61,6 @@ theorem colBound_mono_core {N M k : ℕ} (hNM : N ≤ M) (hM : 1 ≤ M) :
     colBound N k ≤ colBound M k := by
   unfold colBound
   gcongr <;> exact Nat.one_le_pow _ _ (by decide)
-
-/-- A letter in an upper block belongs to the original lower dictionary. -/
-theorem mem_lower_dictionary [DecidableEq α] [Inhabited α] {w : List α}
-    (hw : w ≠ []) {j : ℕ} {X : Alph α (j + 1)}
-    (hX : X ∈ hierOf w (j + 1)) {a : Alph α j} (ha : a ∈ X) :
-    a ∈ hierOf w j := by
-  rw [← expand_hierOf hw j]
-  exact mem_expand.mpr ⟨X, hX, List.mem_append_left _ ha⟩
 
 /-- A duplicate-free list of letters of a positive level has at most `g` entries under a
 positive dictionary bound. -/
@@ -123,11 +94,7 @@ theorem admissible_update_map (ℓ'' : (i : ℕ) → Alph α i) {j : ℕ} (φ₀
     rw [hinj z (hF X hX z hz) hzeq] at hz
     exact hav X hX hz
   · rw [hℓ'j, admissible_congr j hℓ'lt]
-    refine admissible_of_subset ℓ'' j _ (F.map φ₀) hadm (by
-      intro he
-      have := List.mem_map_of_mem (f := φ₀) hm
-      rw [he] at this
-      simp at this) ?_
+    refine admissible_of_subset ℓ'' j _ (F.map φ₀) hadm (by simp [List.ne_nil_of_mem hm]) ?_
     intro a ha
     obtain ⟨Y, hY, haY⟩ := mem_expand.mp ha
     obtain ⟨X, hX, rfl⟩ := List.mem_map.mp hY
@@ -181,9 +148,6 @@ theorem shorten_level_supported (D0 : Lettered α Q) [Fintype Q]
       exact ⟨markOf w, id, Agree.refl _ _, trivial, fun x _ => by simp [expandTo]⟩
   | succ j ih =>
       let ℓ := markOf w
-      have hadm : Admissible ℓ (j + 1) E :=
-        admissible_of_subset ℓ (j + 1) E _ (admissible_hierOf hw _)
-          (hierOf_ne_nil hw _) hsub
       set N := Fintype.card Q with hN
       set D := tower D0 ℓ j with hD
       obtain ⟨ψ, hψA, hψ⟩ := exists_short_letters D (ℓ j) g E
@@ -205,21 +169,18 @@ theorem shorten_level_supported (D0 : Lettered α Q) [Fintype Q]
         ih (by omega) (fun t ht htd => hg t ht (by omega)) Ebig
           (List.nodup_dedup _) hsubBig
       set ℓ' : (i : ℕ) → Alph α i := Function.update ℓ'' j (φ₀ (ℓ j)) with hℓ'
-      have hℓ'j : ℓ' j = φ₀ (ℓ j) := Function.update_self _ _ _
-      have hℓ'lt : ∀ t < j, ℓ' t = ℓ'' t := fun t ht =>
-        Function.update_of_ne (by omega) _ _
-      have htw : tower D0 ℓ' j = tower D0 ℓ'' j := tower_congr D0 j hℓ'lt
       have htw1 : tower D0 ℓ' (j + 1) = der (tower D0 ℓ'' j) (φ₀ (ℓ j)) := by
         show der (tower D0 ℓ' j) (ℓ' j) = _
-        rw [htw, hℓ'j]
+        rw [tower_congr D0 (ℓ' := ℓ'') j (fun t ht => by simp [hℓ', Nat.ne_of_lt ht]), hℓ',
+          Function.update_self]
       refine ⟨ℓ', fun X => (ψ X).map φ₀, ?_, ?_, ?_⟩
       · rw [htw1]
         exact hψA.comp (hA.derive hℓBig (E.map ψ) (by
-          intro Y hY a ha
+          rintro _ hY a ha
           obtain ⟨X, hX, rfl⟩ := List.mem_map.mp hY
           exact hmemBig X hX a ha))
       · exact admissible_update_map ℓ'' φ₀ hℓBig (fun a ha h => hA.inj a ha (ℓ j) hℓBig h)
-          hadm'' ψ hmemBig (fun X hX h => hadm.1 X hX ((hψ X hX).1.subset h))
+          hadm'' ψ hmemBig (fun X hX h => avoid_hierOf j X (hsub X hX) ((hψ X hX).1.subset h))
       · intro X hX
         refine (length_expandTo_update_le ℓ'' φ₀ (ℓ j) (ψ X)
           (B := descentFactor N d g ^ j) fun y hy => hsize y ?_).trans ?_

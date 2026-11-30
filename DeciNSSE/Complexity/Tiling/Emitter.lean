@@ -82,8 +82,8 @@ start marker is its lower backbone. -/
 def emit (M : StoppingTable (Fin n)) : Query n :=
   ⟨K M, system M, u M M.start, l M M.start⟩
 
-/-- Concatenating one list of length at most `b` per entry of `xs` uses at most `xs.length * b`
-letters. -/
+/-- Concatenating lists of length at most `b`, one per entry of `xs`, produces at most
+`xs.length * b` entries. -/
 theorem flatMap_length_le {α β : Type*} (xs : List α) (f : α → List β) (b : ℕ)
     (h : ∀ x ∈ xs, (f x).length ≤ b) : (xs.flatMap f).length ≤ xs.length * b := by
   induction xs with

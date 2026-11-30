@@ -19,8 +19,8 @@ are exactly the images of the binary words that extend a word rejected by `A`
 
 The literals are
 
-- `b = ⊥`, `g ≤ f(g, g, b, …)` and `x ≤ f(g, g, b, …)`, which keep `x` free of
-  top and bottom off the binary paths;
+- `b = ⊥`, `g ≤ f(g, g, b, …)`, and `x ≤ f(g, g, b, …)`, which prevent `x` from
+  taking `⊤` anywhere and force `x` to evaluate to `⊥` off binary paths;
 - `f(b, …, b) ≤ y`, and `f(b, …, b) ≤ Y_q` for every state `q`;
 - `f(Y_r @ a, b, …) ≤ Y_q` for every transition `q →a r`, with `Y_r` in the
   direction `a` and `b` in every other direction;

@@ -5,7 +5,7 @@ import DeciNSSE.Complexity.Tiling.Controller
 ## Main declarations
 
 - `Controller.read_run` relates register execution to the numbered table.
-- `Controller.final_iff` characterizes rejection by a completed parse.
+- `Controller.final_iff` characterizes target reachability by a completed parse.
 -/
 
 namespace DeciNSSE.Complexity.Tiling.Controller

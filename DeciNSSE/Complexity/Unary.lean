@@ -1,4 +1,4 @@
-import DeciNSSE.Main
+import DeciNSSE.Monitor.Decision
 
 /-! # Holes and entailment at arity one
 
@@ -54,7 +54,7 @@ theorem prefix_of_length_le {u v : List α} (h : u.length ≤ v.length) : u <+: 
 
 variable (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
 
-/-- Cutting a hole back to a cut whose state is in the target gives a hole. -/
+/-- Truncating a hole to any prefix whose endpoint lies in the target yields a hole. -/
 theorem isReaderHole_take {w : List α} (hw : IsReaderHole M R T w) {J : ℕ}
     (hJ : J ≤ w.length) (hT : M.eval (w.take J) ∈ T) :
     IsReaderHole M R T (w.take J) := by
@@ -68,11 +68,9 @@ theorem isReaderHole_take {w : List α} (hw : IsReaderHole M R T w) {J : ℕ}
 theorem eval_take_add {w : List α} {i j t : ℕ} (hij : i ≤ j) (hjt : j + t ≤ w.length)
     (h : M.eval (w.take i) = M.eval (w.take j)) :
     M.eval (w.take (i + t)) = M.eval (w.take (j + t)) := by
-  have happ (u v : List α) : M.eval (u ++ v) = M.evalFrom (M.eval u) v :=
-    M.evalFrom_of_append M.start u v
-  rw [List.take_add, List.take_add, happ, happ, h,
-    eq_of_length_eq (u := (w.drop i).take t) (v := (w.drop j).take t)
-      (by simp only [List.length_take, List.length_drop]; omega)]
+  simp only [DFA.eval, List.take_add, DFA.evalFrom_of_append] at h ⊢
+  rw [h, eq_of_length_eq (u := (w.drop i).take t) (v := (w.drop j).take t)
+    (by simp only [List.length_take, List.length_drop]; omega)]
 
 /-- The states at the cuts up to the first rejected cut are pairwise distinct. -/
 theorem eval_take_ne {w : List α} {J : ℕ} (hJ : IsFirstRejectedPrefix M T w J) {i j : ℕ}
@@ -111,8 +109,8 @@ section Scan
 
 variable {α Q : Type*} (M : DFA α Q) (T : Set Q) [DecidablePred (· ∈ T)] (a : α)
 
-/-- Read the letter `a` from the state `q` until a rejected state, one in the target, for
-fewer than `fuel` letters; the result is the number of letters read. -/
+/-- Advance along letter `a` from state `q` for fewer than `fuel` steps until a target state is
+reached, returning the number of steps taken. -/
 def firstRejectedCut : ℕ → Q → Option ℕ
   | 0, _ => none
   | fuel + 1, q => if q ∈ T then some 0 else (firstRejectedCut fuel (M.step q a)).map (· + 1)
@@ -126,27 +124,20 @@ theorem firstRejectedCut_eq_some_iff {fuel : ℕ} {q : Q} {J : ℕ} :
   induction fuel generalizing q J with
   | zero => simp [firstRejectedCut]
   | succ fuel ih =>
-    by_cases hq : q ∈ T
-    · simp only [firstRejectedCut, hq, ↓reduceIte, Option.some.injEq]
-      constructor
-      · rintro rfl
-        exact ⟨by omega, by simpa using hq, fun i hi => absurd hi (by omega)⟩
-      · rintro ⟨-, -, hi⟩
-        by_contra hJ
-        exact hi 0 (by omega) (by simpa using hq)
-    · simp only [firstRejectedCut, hq, ↓reduceIte, Option.map_eq_some_iff, ih]
-      constructor
-      · rintro ⟨J, ⟨hJ, hT, hi⟩, rfl⟩
-        refine ⟨by omega, by simpa [List.replicate_succ] using hT, fun i hi' => ?_⟩
+    cases J with
+    | zero =>
+      by_cases hq : q ∈ T <;> simp [firstRejectedCut, hq]
+    | succ J =>
+      by_cases hq : q ∈ T
+      · refine ⟨by simp [firstRejectedCut, hq], fun h => (h.2.2 0 (Nat.succ_pos J) (by simpa using hq)).elim⟩
+      · simp only [firstRejectedCut, hq, ↓reduceIte, Option.map_eq_some_iff,
+          Nat.succ.injEq, exists_eq_right, ih, List.replicate_succ, DFA.evalFrom_cons,
+          Nat.succ_lt_succ_iff]
+        refine and_congr_right fun _ => and_congr_right fun _ =>
+          ⟨fun hi i hi' => ?_, fun hi i hi' => hi (i + 1) (Nat.succ_lt_succ hi')⟩
         cases i with
         | zero => simpa using hq
-        | succ i => simpa [List.replicate_succ] using hi i (by omega)
-      · rintro ⟨hJ, hT, hi⟩
-        cases J with
-        | zero => exact absurd (by simpa using hT) hq
-        | succ J =>
-          refine ⟨J, ⟨by omega, by simpa [List.replicate_succ] using hT, fun i hi' => ?_⟩, rfl⟩
-          simpa [List.replicate_succ] using hi (i + 1) (by omega)
+        | succ i => exact hi i (Nat.lt_of_succ_lt_succ hi')
 
 end Scan
 
@@ -164,17 +155,12 @@ theorem hole_iff_firstRejectedCut {N : ℕ} (hN : Fintype.card Q = N) :
         IsReaderHole M R T (List.replicate J default) := by
   subst hN
   simp only [Option.mem_toList, firstRejectedCut_eq_some_iff]
-  constructor
-  · rintro ⟨w, hw⟩
-    obtain ⟨J, hJ⟩ := exists_firstRejectedPrefix M T ((isReaderHole_iff M R T w).mp hw).1
-    have hrep (i : ℕ) (hi : i ≤ J) : w.take i = List.replicate i default :=
-      eq_of_length_eq (by simp only [List.length_take, List.length_replicate]; have := hJ.1; omega)
-    refine ⟨J, ⟨firstRejected_lt_card M T hJ, ?_, fun i hi => ?_⟩, ?_⟩
-    · rw [← hrep J le_rfl]; exact hJ.2.1
-    · rw [← hrep i hi.le]; exact hJ.2.2 i hi
-    · rw [← hrep J le_rfl]; exact isReaderHole_take M R T hw hJ.1 hJ.2.1
-  · rintro ⟨J, -, hJ⟩
-    exact ⟨_, hJ⟩
+  refine ⟨fun ⟨w, hw⟩ => ?_, fun ⟨_, _, hJ⟩ => ⟨_, hJ⟩⟩
+  obtain ⟨J, hJ⟩ := exists_firstRejectedPrefix M T ((isReaderHole_iff M R T w).mp hw).1
+  have hrep (i : ℕ) (hi : i ≤ J) : w.take i = List.replicate i default :=
+    eq_of_length_eq (by simp only [List.length_take, List.length_replicate]; have := hJ.1; omega)
+  exact ⟨J, ⟨firstRejected_lt_card M T hJ, hrep J le_rfl ▸ hJ.2.1,
+    fun i hi => hrep i hi.le ▸ hJ.2.2 i hi⟩, hrep J le_rfl ▸ isReaderHole_take M R T hw hJ.1 hJ.2.1⟩
 
 /-- The hole decision over a one-letter alphabet, for a reader with `N` states. It reads
 fewer than `N` letters to the first rejected cut and tests the single word up to that cut. -/

@@ -9,9 +9,9 @@ word but not a prefix `u` of the binary word `w`. A finite solution of
 `rejectionSystem n A` of depth `h = |w| + 1` takes for `x` the path tree of `w`,
 for `g` the full binary tree of depth `h`, and for `Y_q` and `y` the truncations
 at depth `h` of the languages accepted from `q` and by `A` (`FiniteTrees.trunc`).
-In it, `x` is a constructor along `w` and `y` is bottom at `u`, so `w` is right
-unsafe (`unsafe_of_not_accepts`). One finite countermodel thus refutes entailment
-over finite, regular and arbitrary trees.
+In this valuation, `x` stays non-`⊥` along `w` while `y` reaches `⊥` at `u`, so `w`
+is right unsafe (`unsafe_of_not_accepts`). One finite countermodel thus refutes
+entailment over finite, regular, and arbitrary trees.
 
 For the language of the words without the prefix `W`, with `W` nonempty, the
 unsafe words are exactly the binary words that extend `W`, all on the right side
@@ -35,11 +35,11 @@ section Countermodel
 
 variable (hn : 2 ≤ n) (A : BinNFA m)
 
-/-- The images of the words accepted from `q`. -/
+/-- Embedded paths corresponding to words accepted from state `q`. -/
 def stateLang (q : Fin m) (σ : List (Fin n)) : Prop :=
   ∃ u, A.AcceptsFrom q u ∧ σ = u.map (embedDir hn)
 
-/-- The images of the words accepted by `A`. -/
+/-- Embedded paths corresponding to words accepted by `A`. -/
 def lang (σ : List (Fin n)) : Prop :=
   ∃ u, A.Accepts u ∧ σ = u.map (embedDir hn)
 
@@ -84,7 +84,7 @@ theorem sat_counterValuation (hfin : ∀ q, A.final q = true) (hnil : A.Accepts 
 
 variable {A}
 
-/-- In the countermodel, `x` is a constructor along `w`, and `y` is bottom along `w` if `A`
+/-- In the countermodel, `x` is non-`⊥` at `w`, whereas `y` evaluates to `⊥` at `w` whenever `A`
 rejects a prefix of `w`. -/
 theorem trace_counterValuation {u w : List (Fin 2)} (hu : ¬ A.Accepts u) (huw : u <+: w) :
     trace (counterValuation hn A w xVar).toTree (w.map (embedDir hn)) ≠ Tree.bot ∧
@@ -120,8 +120,8 @@ theorem not_entailsFin_of_not_accepts (hfin : ∀ q, A.final q = true) (hnil : A
 
 end Countermodel
 
-/-- The system always has a finite solution: `x`, `g` and `b` bottom, `y` and all `Y_q`
-top. -/
+/-- The rejection system always has a finite solution: assign `⊥` to `x`, `g`, and `b`, and
+`⊤` to `y` and every `Y_q`. -/
 theorem satisfiableFin_rejectionSystem (A : BinNFA m) :
     SatisfiableFin (fun _ => false) (rejectionSystem n A) := by
   refine ⟨valuation .bot .top .bot .bot fun _ => .top, ?_⟩

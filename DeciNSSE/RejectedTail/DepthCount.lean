@@ -1,3 +1,5 @@
+import DeciNSSE.Holes.Depth
+import DeciNSSE.Holes.Supports
 import DeciNSSE.Holes.StartCores
 
 /-! # Counting hierarchy support plateaus
@@ -73,7 +75,8 @@ theorem depth_le_level_add_length (hw : w ≠ []) (q : ℕ) :
     have := List.length_pos_iff.mpr (hierOf_ne_nil hw (depth w))
     omega
 
-/-- With no ordinary cores, the whole level consists of at most q start cores. -/
+/-- If level `q` has empty support, then it consists of at most `q` start cores, so
+`depth w ≤ 2 * q - 1`. -/
 theorem depth_le_of_empty_support (hw : w ≠ []) {q : ℕ} (he : supp E w q = ∅) :
     depth w ≤ 2 * q - 1 := by
   have hall : ∀ x < (hierOf w q).length,
@@ -101,6 +104,7 @@ theorem depth_le_of_support_width [Fintype Q] (hw : w ≠ []) {B : ℕ} (hB : 0 
       (supp E w a).Nonempty → b + 1 - a ≤ B) :
     depth w ≤ 2 * Fintype.card Q * B - 1 := by
   classical
+  rw [Nat.mul_assoc]
   by_cases hex : ∃ q, q ≤ depth w ∧ supp E w q = ∅
   · let q := Nat.find hex
     have hq := Nat.find_spec hex
@@ -112,16 +116,12 @@ theorem depth_le_of_support_width [Fintype Q] (hw : w ≠ []) {B : ℕ} (hB : 0 
     have hc := support_prefix_count E hw hB hn
       (fun a b hab hb he => hs a b hab (by dsimp [q] at hb; omega) he (hn a (by omega)))
     have hd := depth_le_of_empty_support E hw hq.2
-    have he : 2 * Fintype.card Q * B = 2 * (Fintype.card Q * B) := Nat.mul_assoc _ _ _
-    rw [he]
     omega
   · have hn : ∀ j < depth w + 1, (supp E w j).Nonempty := by
       intro j hj
       exact Finset.nonempty_iff_ne_empty.mpr (fun he => hex ⟨j, by omega, he⟩)
     have hc := support_prefix_count E hw hB hn
       (fun a b hab hb he => hs a b hab (by omega) he (hn a (by omega)))
-    have he : 2 * Fintype.card Q * B = 2 * (Fintype.card Q * B) := Nat.mul_assoc _ _ _
-    rw [he]
     omega
 end
 end DeciNSSE.RejectedTail

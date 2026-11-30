@@ -89,8 +89,8 @@ theorem UpperAt.chain {π : List (Fin n)} {z y : V k}
   FiniteSat.pathChain_of_nonempty _ (fun u => .nil (.refl u))
     (fun h₁ h₂ => h₁.comp h₂) (fun hp => hp.factor) hπ h
 
-/-- Use just the first `k*k+1` positions, ensuring that the repeated
-pair encloses a nonempty path of length at most `k*k`. -/
+/-- Any path of length exceeding `k * k` carrying both lower and upper bounds yields a
+cycle clash on a nonempty path of length at most `k * k`. -/
 theorem cycleClash_bounded_of_long_path (π : List (Fin n)) (x y z : V k)
     (hl : LowerAt ϕ π x z) (hu : UpperAt ϕ π z y) (hlen : k * k < π.length) :
     ∃ ρ x' y', 0 < ρ.length ∧ ρ.length ≤ k * k ∧
@@ -170,44 +170,23 @@ theorem toTree_ofTree {d : ℕ} {t : Tree n}
     (hdepth : ∀ π, (t.fn π).isSome → π.length ≤ d) : (ofTree d t).toTree = t := by
   induction d generalizing t with
   | zero =>
-    cases hr : t.fn [] with
-    | none => exact False.elim (t.wf.1 hr)
-    | some a =>
-      cases a with
-      | bot =>
-        simpa [ofTree, hr, toTree] using ((Tree.root_eq_bot_iff t).mp hr).symm
-      | top =>
-        simpa [ofTree, hr, toTree] using ((Tree.root_eq_top_iff t).mp hr).symm
-      | f =>
-        have hc : ∀ i, (Tree.top : Tree n) = t.branch i hr := fun i => by
-          have hd := hdepth [i] ((t.child_isSome_iff [] i).mpr hr)
-          simp at hd
-        calc (ofTree 0 t).toTree = Tree.node fun _ => Tree.top := by
-                simp [ofTree, hr]
-          _ = Tree.node fun i => t.branch i hr := by
-                congr 1
-                funext i
-                exact hc i
-          _ = t := (t.eq_node_of_root_eq_f hr).symm
+    rcases t.eq_bot_or_eq_top_or_node with rfl | rfl | ⟨a, rfl⟩
+    · simp [ofTree]
+    · simp [ofTree]
+    · simp only [ofTree, Tree.node_fn_nil, toTree_node, Tree.node_eq_node_iff]
+      funext i
+      have hd := hdepth [i] (by simp [(a i).root_isSome])
+      simp at hd
   | succ d ih =>
-    cases hr : t.fn [] with
-    | none => exact False.elim (t.wf.1 hr)
-    | some a =>
-      cases a with
-      | bot =>
-        simpa [ofTree, hr, toTree] using ((Tree.root_eq_bot_iff t).mp hr).symm
-      | top =>
-        simpa [ofTree, hr, toTree] using ((Tree.root_eq_top_iff t).mp hr).symm
-      | f =>
-        have hb (i : Fin n) : ∀ π, ((t.branch i hr).fn π).isSome → π.length ≤ d := by
-          intro π hp
-          have hd := hdepth (i :: π) hp
-          simp only [List.length_cons] at hd
-          omega
-        have hc : ∀ i, (ofTree d (t.branch i hr)).toTree = t.branch i hr :=
-          fun i => ih (hb i)
-        simp only [ofTree, dite_eq_left hr, toTree_node, hc]
-        exact (t.eq_node_of_root_eq_f hr).symm
+    rcases t.eq_bot_or_eq_top_or_node with rfl | rfl | ⟨a, rfl⟩
+    · simp [ofTree]
+    · simp [ofTree]
+    · simp only [ofTree, Tree.node_fn_nil, ↓reduceDIte, toTree_node, Tree.node_eq_node_iff]
+      funext i
+      exact ih fun π hp => by
+        have hd := hdepth (i :: π) hp
+        simp only [List.length_cons] at hd
+        omega
 
 /-- An assignment of trees of uniformly bounded depth is an assignment of finite trees. -/
 theorem exists_eq_of_depth {α : Type*} {ρ : α → Tree n} {d : ℕ}

@@ -1,4 +1,4 @@
-import DeciNSSE.Holes.Packets
+import DeciNSSE.Holes.Basic
 import DeciNSSE.Words
 
 /-! # Finite covering products

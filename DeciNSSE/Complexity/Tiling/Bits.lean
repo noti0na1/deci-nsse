@@ -19,7 +19,7 @@ def digits (k x : ℕ) : List (Fin 2) :=
 /-- Read a binary word as a natural number, most significant bit first. -/
 def value (s : List (Fin 2)) := s.foldl (fun (n : ℕ) b => 2*n + b.val) 0
 
-/-- A binary spelling of width `k` has exactly `k` letters. -/
+/-- A binary numeral of width `k` has length `k`. -/
 @[simp] theorem length_digits (k x : ℕ) : (digits k x).length = k := by simp [digits]
 
 /-- Appending a bit doubles the previous value and adds the bit. -/
@@ -56,7 +56,7 @@ theorem value_digits {k x : ℕ} (hx : x < 2 ^ k) : value (digits k x) = x := by
     rw [digits_succ, value_snoc, ih (by rw [pow_succ] at hx; omega)]
     simp; omega
 
-/-- The value of a binary word is less than two raised to its length. -/
+/-- The numeric value of a binary word is less than `2 ^ s.length`. -/
 theorem value_lt (s : List (Fin 2)) : value s < 2 ^ s.length := by
   induction s using List.reverseRecOn with
   | nil => decide
@@ -85,12 +85,19 @@ private theorem phase_lt (p : List (Fin 2)) (k : ℕ) : phase p < phases k ↔ p
     rw [pow_succ] at hl
     omega
 
-/-- Extend a proper binary prefix by one bit, moving to a new prefix state or decoding the
+/-- Extend a proper binary prefix by one bit, returning the next prefix phase or decoding the
 completed numeral. -/
 def parse {α : Type*} (k : ℕ) (decode : ℕ → Option α) (j : ℕ) (b : Fin 2) :
     Option (ℕ ⊕ α) :=
   let next := 2*j + 1 + b.val
   if next < 2 ^ k - 1 then some (.inl next) else (decode (next - (2 ^ k - 1))).map Sum.inr
+
+private theorem parse_phase {α : Type*} (k : ℕ) (decode : ℕ → Option α)
+    (p : List (Fin 2)) (b : Fin 2) :
+    parse k decode (phase p) b =
+      if (p ++ [b]).length < k then some (.inl (phase (p ++ [b])))
+      else (decode (phase (p ++ [b]) - (2 ^ k - 1))).map Sum.inr := by
+  simp only [parse, ← phase_snoc, ← phase_lt (p ++ [b]) k, phases]
 
 /-- Build a fixed-width binary code for symbols numbered below `2 ^ k`, given a decoder for the
 assigned numbers. -/
@@ -111,46 +118,39 @@ def binaryCode {α : Type*} (k : ℕ) (hk : 0 < k) (number : α → ℕ)
   parse := parse k decode
   partialWord p i := p.length < k ∧ phase p = i
   initial := ⟨hk, rfl⟩
-  bounded := fun {p i} ⟨hl,he⟩ => he ▸ (phase_lt p k).mpr hl
-  boundary := by
-    intro p h
-    by_contra ne
+  bounded := fun {p i} ⟨hl, he⟩ => he ▸ (phase_lt p k).mpr hl
+  boundary := fun {p} h => by
     have := (phase_lt p 1).mp (by rw [h.2]; decide)
-    simp_all
+    simpa using this
   advance := by
-    rintro p _ b v ⟨hl,rfl⟩ h
-    change (if 2*phase p+1+b.val < phases k then _ else _) = some v at h
-    rw [← phase_snoc] at h
+    rintro p _ b v ⟨hl, rfl⟩ h
+    rw [parse_phase] at h
     split at h
-    · next he => cases h; exact ⟨(phase_lt _ _).mp he, rfl⟩
-    · next he =>
-      have len : (p++[b]).length = k := by
-        rw [phase_lt] at he; simp at he ⊢; omega
-      have eq : phase (p ++ [b]) - (2^k-1) = value (p ++ [b]) := by simp [phase, len]
+    · next hlt => cases h; exact ⟨hlt, rfl⟩
+    · next hge =>
+      have len : (p ++ [b]).length = k := by simp at hge ⊢; omega
+      have eq : phase (p ++ [b]) - (2 ^ k - 1) = value (p ++ [b]) := by simp [phase, len]
       simp only [eq, Option.map_eq_some_iff] at h
       obtain ⟨a, ha, rfl⟩ := h
       change digits k (number a) = p ++ [b]
       rw [(inverse _ _).mp ha, ← len, digits_value]
   complete := by
-    rintro a p b r _ ⟨hl,rfl⟩ he
+    rintro a p b r _ ⟨hl, rfl⟩ he
     have len := congrArg List.length he
     rw [length_digits, List.length_append, List.length_cons] at len
     by_cases hr : r = []
     · subst r
       have leq : (p ++ [b]).length = k := by simp_all
-      have ge : ¬phase (p ++ [b]) < phases k := by rw [phase_lt, leq]; omega
-      have eq : phase (p ++ [b]) - (2^k-1) = value (p ++ [b]) := by simp [phase, leq]
       have hv := congrArg value he
       rw [value_digits (bound a)] at hv
-      simp only [ite_true, parse, ← phase_snoc]
-      change (if phase _ < phases k then _ else _) = _
-      rw [ite_eq_right ge, eq, (inverse _ _).mpr hv]; rfl
-    · have lt : (p++[b]).length < k := by have := List.length_pos_iff.mpr hr; simp_all
-      have bnd := (phase_lt _ _).mpr lt
+      simp only [ite_true]
+      rw [parse_phase]
+      simp only [leq, lt_self_iff_false, ↓reduceIte, phase, add_tsub_cancel_left,
+        Option.map_eq_some_iff, Sum.inr.injEq, exists_eq_right]
+      exact (inverse _ _).mpr hv
+    · have lt : (p ++ [b]).length < k := by have := List.length_pos_iff.mpr hr; simp_all
       simp only [hr, ite_false]
-      refine ⟨phase (p++[b]), ?_, lt, rfl⟩
-      change (if 2*phase p+1+b.val < phases k then _ else _) = _
-      rw [← phase_snoc, ite_eq_left bnd]
+      exact ⟨phase (p ++ [b]), by rw [parse_phase, ite_eq_left lt], lt, rfl⟩
 
 end Bits
 end DeciNSSE.Complexity.Tiling

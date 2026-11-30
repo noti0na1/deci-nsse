@@ -1,6 +1,6 @@
 import Mathlib.Data.Set.Finite.Lemmas
-import Mathlib.Order.Interval.Finset.Nat
 import DeciNSSE.Holes.CoreOccurrences
+import DeciNSSE.Holes.Hierarchy.Reader
 import DeciNSSE.RejectedTail.DepthCount
 import DeciNSSE.RejectedTail.ReturnGap
 
@@ -14,7 +14,7 @@ by the number of reader states and the rejected-tail length.
 
 - `equal_support_gap`, `equal_support_width`: a plateau of equal nonempty
   supports is at most one level wider than the rejected tail.
-- `rejected_depth`: the depth bound for a nonempty hole.
+- `rejected_depth`: the depth bound for a nonempty rejected word.
 
 The declarations are in the namespace `DeciNSSE.RejectedTail`.
 -/
@@ -41,12 +41,12 @@ theorem cores_anti (hw : w ≠ []) {a b : ℕ} (hab : a ≤ b) :
   | base => exact Set.Subset.rfl
   | succ b hab ih => exact (cores_succ_subset hw b).trans ih
 
-/-- Every nonempty core set has an actual greatest original position. -/
+/-- Every nonempty set of ordinary core positions has a greatest element. -/
 theorem cores_greatest (hw : w ≠ []) (j : ℕ) (hne : (ordinaryCores w j).Nonempty) :
     ∃ f, IsGreatest (ordinaryCores w j) f := by
-  have hf : (ordinaryCores w j).Finite := (Set.finite_Iio w.length).subset (by
+  have hf : (ordinaryCores w j).Finite := ((Finset.range w.length).finite_toSet).subset (by
     rintro p ⟨x, hx, hp⟩
-    exact corePos_lt hw j x hx p hp)
+    exact Finset.mem_coe.mpr (Finset.mem_range.mpr (corePos_lt hw j x hx p hp)))
   obtain ⟨f, hf, hm⟩ := Set.exists_max_image (ordinaryCores w j) id hf hne
   exact ⟨f, hf, hm⟩
 

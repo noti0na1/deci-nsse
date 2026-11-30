@@ -1,3 +1,4 @@
+import Mathlib.Data.Fintype.Option
 import DeciNSSE.Holes.Hierarchy.Derived
 
 /-! # The canonical hierarchy
@@ -155,6 +156,31 @@ instance instInhabitedAlph {α : Type u} [Inhabited α] : ∀ i, Inhabited (Alph
   | 0 => (inferInstance : Inhabited α)
   | _ + 1 => ⟨[]⟩
 
+/-- The cores of every level have decidable equality. -/
+instance instDecEqCores {Q : Type v} [DecidableEq Q] : ∀ i, DecidableEq (Cores Q i)
+  | 0 => (inferInstance : DecidableEq Q)
+  | i + 1 =>
+      letI : DecidableEq (Cores Q i) := instDecEqCores i
+      (inferInstance : DecidableEq (Option (Cores Q i)))
+
+/-- The cores of every level are finite. -/
+instance instFintypeCores {Q : Type v} [Fintype Q] : ∀ i, Fintype (Cores Q i)
+  | 0 => (inferInstance : Fintype Q)
+  | i + 1 =>
+      letI : Fintype (Cores Q i) := instFintypeCores i
+      (inferInstance : Fintype (Option (Cores Q i)))
+
+/-- Size of the derived instances: level `i` has `|Q| + i` cores (the reader's states plus
+one start core per level). -/
+theorem card_cores {Q : Type v} [Fintype Q] : ∀ i, Fintype.card (Cores Q i) = Fintype.card Q + i
+  | 0 => rfl
+  | i + 1 => by
+      have e : @Fintype.card (Cores Q (i + 1)) (instFintypeCores (i + 1)) =
+          @Fintype.card (Cores Q i) (instFintypeCores i) + 1 :=
+        @Fintype.card_option (Cores Q i) (instFintypeCores i)
+      rw [e, card_cores i]
+      omega
+
 variable {α : Type u} {Q : Type v}
 
 /-- The tower `𝔇_0 = D0`, `𝔇_{i+1} = Der(𝔇_i, ℓ_i)` along a marker sequence `ℓ`. -/
@@ -221,12 +247,8 @@ theorem admissible_of_subset (ℓ : (i : ℕ) → Alph α i) : ∀ (j : ℕ) (v 
       refine ⟨fun X hX => hav X (hsub X hX), admissible_of_subset ℓ j _ _ had
         (by simpa [expand_eq_nil] using hv₀) ?_⟩
       intro a ha
-      obtain ⟨X, hX, haX⟩ := mem_expand.mp ha
-      rw [List.mem_append, List.mem_singleton] at haX
-      rcases haX with haX | rfl
-      · exact mem_expand.mpr ⟨X, hsub X hX, List.mem_append_left _ haX⟩
-      · obtain ⟨Y, hY⟩ := List.exists_mem_of_ne_nil v₀ hv₀
-        exact mem_expand.mpr ⟨Y, hY, by simp⟩
+      obtain ⟨X, hX, haX⟩ := List.mem_flatMap.mp ha
+      exact List.mem_flatMap.mpr ⟨X, hsub X hX, haX⟩
 
 /-- Expansion keeps nonempty words nonempty. -/
 theorem expandTo_ne_nil (ℓ : (i : ℕ) → Alph α i) :
@@ -260,6 +282,12 @@ def markOf (w : List α) (i : ℕ) : Alph α i := (hierOf w i).getLastD default
 theorem hierOf_succ (w : List α) (i : ℕ) :
     hierOf w (i + 1) = cutAt (markOf w i) (hierOf w i) := rfl
 
+private theorem getLast?_eq_some_getLastD {β : Type*} [Inhabited β] {u : List β} (hu : u ≠ []) :
+    u.getLast? = some (u.getLastD default) := by
+  rw [List.getLastD_eq_getLast?]
+  obtain ⟨a, ha⟩ := Option.ne_none_iff_exists'.mp (by simpa using hu : u.getLast? ≠ none)
+  simp [ha]
+
 section Canonical
 variable {w : List α} (hw : w ≠ [])
 include hw
@@ -267,24 +295,22 @@ include hw
 /-- Every level of the hierarchy of a nonempty word is nonempty. -/
 theorem hierOf_ne_nil : ∀ i, hierOf w i ≠ []
   | 0 => hw
-  | i + 1 => by
-      rw [hierOf_succ]
-      refine cutAt_ne_nil ?_
-      rw [markOf, List.getLastD_eq_getLast?]
-      obtain ⟨a, ha⟩ := Option.ne_none_iff_exists'.mp
-        (by simpa using hierOf_ne_nil i : (hierOf w i).getLast? ≠ none)
-      simp [ha]
+  | i + 1 => cutAt_ne_nil (getLast?_eq_some_getLastD (hierOf_ne_nil i))
 
 /-- Every level of the hierarchy of a nonempty word ends with its marker. -/
-theorem getLast?_hierOf (i : ℕ) : (hierOf w i).getLast? = some (markOf w i) := by
-  rw [markOf, List.getLastD_eq_getLast?]
-  obtain ⟨a, ha⟩ := Option.ne_none_iff_exists'.mp
-    (by simpa using hierOf_ne_nil hw i : (hierOf w i).getLast? ≠ none)
-  simp [ha]
+theorem getLast?_hierOf (i : ℕ) : (hierOf w i).getLast? = some (markOf w i) :=
+  getLast?_eq_some_getLastD (hierOf_ne_nil hw i)
 
 /-- Expanding level `i + 1` at the marker `ℓ_i` gives level `i`. -/
 theorem expand_hierOf (i : ℕ) : expand (markOf w i) (hierOf w (i + 1)) = hierOf w i := by
   rw [hierOf_succ, expand_cutAt (getLast?_hierOf hw i)]
+
+/-- A letter in an upper block belongs to the original lower dictionary. -/
+theorem mem_lower_dictionary {j : ℕ} {X : Alph α (j + 1)}
+    (hX : X ∈ hierOf w (j + 1)) {a : Alph α j} (ha : a ∈ X) :
+    a ∈ hierOf w j := by
+  rw [← expand_hierOf hw j]
+  exact mem_expand.mpr ⟨X, hX, List.mem_append_left _ ha⟩
 
 omit hw in
 /-- The letters of level `i + 1` avoid the marker `ℓ_i`. -/

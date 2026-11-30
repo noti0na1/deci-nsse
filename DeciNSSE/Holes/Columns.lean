@@ -16,7 +16,7 @@ states.
 
 ## Main declarations
 
-- `ColumnSummary`: Boolean states recording exits, admissions, and track equality.
+- `ColumnSummary`: automaton states recording exit cores, admissions, and track equality.
 - `ColumnSummary.step`, `ColumnSummary.start`, `colDFA`: the column automaton.
 - `summ`, `colEval`: the intended summary of a tuple, computed by the automaton.
 - `colBound`, `card_columnSummary`: the number of states.
@@ -43,29 +43,6 @@ theorem zlab_zero (c : Option C) (X : List Γ) : zlab D ℓ c X 0 = lab0 ℓ c :
   · rfl
   · simp [zlab, labFrom, lab0]
 
-/-- Appending a letter to a block moves its exit core by `κ`. -/
-theorem fcore_snoc (c : Option C) (X : List Γ) (z : Γ) :
-    fcore D ℓ c (X ++ [z]) = D.κ z (fcore D ℓ c X) := by
-  rcases c with _ | c
-  · simp only [fcore, kst_append]; rfl
-  · simp only [fcore]; rw [← List.cons_append, kst_append]; rfl
-
-/-- Appending a letter keeps the earlier labels of a shifted block. -/
-theorem zlab_snoc_le (c : Option C) (X : List Γ) (z : Γ) {p : ℕ} (hp : p ≤ X.length) :
-    zlab D ℓ c (X ++ [z]) p = zlab D ℓ c X p := by
-  rcases c with _ | c
-  · exact labFrom_append_le D _ X [z] hp
-  · simp only [zlab]
-    rw [← List.cons_append]
-    exact labFrom_append_le D _ (ℓ :: X) [z] (by simp; omega)
-
-/-- The label of an appended letter is read from the old exit core. -/
-theorem zlab_snoc_last (c : Option C) (X : List Γ) (z : Γ) :
-    zlab D ℓ c (X ++ [z]) (X.length + 1) = some (fcore D ℓ c X, z) := by
-  rcases c with _ | c
-  · simp [zlab, labFrom, fcore]
-  · simp [zlab, labFrom, fcore]
-
 /-- The terminal admissions of a block extended by one letter. -/
 theorem blockΛf_snoc (c : Option C) (X : List Γ) (z : Γ) (L : Lab Γ C) :
     (∃ p ≤ (X ++ [z]).length, D.Λf (zlab D ℓ c (X ++ [z]) p) L) ↔
@@ -76,9 +53,9 @@ theorem blockΛf_snoc (c : Option C) (X : List Γ) (z : Γ) (L : Lab Γ C) :
     rcases Nat.lt_or_ge X.length p with h | h
     · obtain rfl : p = X.length + 1 := by omega
       rw [zlab_snoc_last] at hΛ; exact Or.inr hΛ
-    · rw [zlab_snoc_le D ℓ c X z h] at hΛ; exact Or.inl ⟨p, h, hΛ⟩
+    · rw [zlab_append_le D ℓ c X [z] h] at hΛ; exact Or.inl ⟨p, h, hΛ⟩
   · rintro (⟨p, hp, hΛ⟩ | hΛ)
-    · exact ⟨p, by simp; omega, by rw [zlab_snoc_le D ℓ c X z hp]; exact hΛ⟩
+    · exact ⟨p, by simp; omega, by rw [zlab_append_le D ℓ c X [z] hp]; exact hΛ⟩
     · exact ⟨X.length + 1, by simp, by rw [zlab_snoc_last]; exact hΛ⟩
 
 /-- The terminal admissions of the empty block. -/
@@ -90,48 +67,44 @@ theorem blockΛf_nil (c : Option C) (L : Lab Γ C) :
     rwa [zlab_zero] at hΛ
   · intro hΛ; exact ⟨0, le_rfl, by rwa [zlab_zero]⟩
 
-/-- The ladder of two empty blocks. -/
-theorem derΛ_nil_nil (c c' : Option C) :
-    derΛ D ℓ (some (c, [])) (some (c', [])) ↔ D.Λ (lab0 ℓ c) (lab0 ℓ c') := by
+private theorem derΛ_nil_left (c c' : Option C) (Y : List Γ) :
+    derΛ D ℓ (some (c, [])) (some (c', Y)) ↔ D.Λ (lab0 ℓ c) (zlab D ℓ c' Y Y.length) := by
   simp only [derΛ]
   constructor
   · rintro ⟨x, x', y, hx, hx', hΛ⟩
     obtain ⟨rfl, rfl⟩ := List.append_eq_nil_iff.mp hx.symm
-    obtain ⟨rfl, -⟩ := List.append_eq_nil_iff.mp hx'.symm
+    rw [List.append_nil] at hx'; subst hx'
     simpa [zlab_zero] using hΛ
-  · intro hΛ; exact ⟨[], [], [], rfl, rfl, by simpa [zlab_zero] using hΛ⟩
+  · intro hΛ
+    exact ⟨[], Y, [], rfl, (List.append_nil _).symm, by simpa [zlab_zero] using hΛ⟩
+
+private theorem derΛ_nil_right (c c' : Option C) (X : List Γ) :
+    derΛ D ℓ (some (c, X)) (some (c', [])) ↔ D.Λ (zlab D ℓ c X X.length) (lab0 ℓ c') := by
+  simp only [derΛ]
+  constructor
+  · rintro ⟨x, x', y, hx, hx', hΛ⟩
+    obtain ⟨rfl, rfl⟩ := List.append_eq_nil_iff.mp hx'.symm
+    rw [List.append_nil] at hx; subst hx
+    simpa [zlab_zero] using hΛ
+  · intro hΛ
+    exact ⟨X, [], [], (List.append_nil _).symm, rfl, by simpa [zlab_zero] using hΛ⟩
+
+/-- The ladder of two empty blocks. -/
+theorem derΛ_nil_nil (c c' : Option C) :
+    derΛ D ℓ (some (c, [])) (some (c', [])) ↔ D.Λ (lab0 ℓ c) (lab0 ℓ c') := by
+  simpa [zlab_zero] using derΛ_nil_left D ℓ c c' []
 
 /-- The ladder of an empty block and an extended block. -/
 theorem derΛ_nil_snoc (c c' : Option C) (Y : List Γ) (z' : Γ) :
     derΛ D ℓ (some (c, [])) (some (c', Y ++ [z'])) ↔
       D.Λ (lab0 ℓ c) (some (fcore D ℓ c' Y, z')) := by
-  simp only [derΛ]
-  constructor
-  · rintro ⟨x, x', y, hx, hx', hΛ⟩
-    obtain ⟨rfl, rfl⟩ := List.append_eq_nil_iff.mp hx.symm
-    rw [List.append_nil] at hx'
-    subst hx'
-    rwa [List.length_nil, zlab_zero, List.length_append, List.length_singleton,
-      zlab_snoc_last] at hΛ
-  · intro hΛ
-    refine ⟨[], Y ++ [z'], [], rfl, (List.append_nil _).symm, ?_⟩
-    rwa [List.length_nil, zlab_zero, List.length_append, List.length_singleton, zlab_snoc_last]
+  simpa [zlab_snoc_last] using derΛ_nil_left D ℓ c c' (Y ++ [z'])
 
 /-- The ladder of an extended block and an empty block. -/
 theorem derΛ_snoc_nil (c c' : Option C) (X : List Γ) (z : Γ) :
     derΛ D ℓ (some (c, X ++ [z])) (some (c', [])) ↔
       D.Λ (some (fcore D ℓ c X, z)) (lab0 ℓ c') := by
-  simp only [derΛ]
-  constructor
-  · rintro ⟨x, x', y, hx, hx', hΛ⟩
-    obtain ⟨rfl, rfl⟩ := List.append_eq_nil_iff.mp hx'.symm
-    rw [List.append_nil] at hx
-    subst hx
-    rwa [List.length_nil, zlab_zero, List.length_append, List.length_singleton,
-      zlab_snoc_last] at hΛ
-  · intro hΛ
-    refine ⟨X ++ [z], [], [], (List.append_nil _).symm, rfl, ?_⟩
-    rwa [List.length_nil, zlab_zero, List.length_append, List.length_singleton, zlab_snoc_last]
+  simpa [zlab_snoc_last] using derΛ_nil_right D ℓ c c' (X ++ [z])
 
 /-- The ladder of two extended blocks: a mismatch at the new letters, or equal new letters and the
 ladder of the shorter blocks. -/
@@ -154,18 +127,18 @@ theorem derΛ_snoc_snoc (c c' : Option C) (X Y : List Γ) (z z' : Γ) :
       simp only [List.cons.injEq, and_true] at hz hz'
       right
       refine ⟨hz.trans hz'.symm, x, x', y0, hX, hY, ?_⟩
-      rwa [zlab_snoc_le D ℓ c X z (p := x.length) (by rw [hX]; simp),
-        zlab_snoc_le D ℓ c' Y z' (p := x'.length) (by rw [hY]; simp)] at hΛ
+      rwa [zlab_append_le D ℓ c X [z] (p := x.length) (by rw [hX]; simp),
+        zlab_append_le D ℓ c' Y [z'] (p := x'.length) (by rw [hY]; simp)] at hΛ
   · rintro (hΛ | ⟨hzz, x, x', y, hX, hY, hΛ⟩)
     · refine ⟨X ++ [z], Y ++ [z'], [], (List.append_nil _).symm, (List.append_nil _).symm, ?_⟩
       rwa [List.length_append, List.length_singleton, zlab_snoc_last,
         List.length_append, List.length_singleton, zlab_snoc_last]
     · refine ⟨x, x', y ++ [z], by rw [hX, List.append_assoc], by
         rw [hY, List.append_assoc, hzz], ?_⟩
-      rwa [zlab_snoc_le D ℓ c X z (p := x.length) (by rw [hX]; simp),
-        zlab_snoc_le D ℓ c' Y z' (p := x'.length) (by rw [hY]; simp)]
+      rwa [zlab_append_le D ℓ c X [z] (p := x.length) (by rw [hX]; simp),
+        zlab_append_le D ℓ c' Y [z'] (p := x'.length) (by rw [hY]; simp)]
 
-/-- Boolean summaries of a tuple of blocks. -/
+/-- Finite-state summary of a `k`-tuple of blocks in `Der(D, ℓ)`. -/
 @[ext]
 structure ColumnSummary (C : Type*) (k : ℕ) where
   /-- The exit core of each track from each start core. -/
@@ -286,12 +259,7 @@ theorem colEval [DecidableEq Γ] (Λ Λf : Lab Γ C → Lab Γ C → Bool)
       · rw [hpad a hca]; simp
       · rw [hpad b hcb]; simp
       · simp only [Option.toList_some, Option.some.injEq]
-        constructor
-        · rintro ⟨h1, rfl⟩; rw [h1]
-        · intro h
-          obtain ⟨e1, e2⟩ := List.append_inj' h rfl
-          simp only [List.cons.injEq, and_true] at e2
-          exact ⟨e1, e2⟩
+        exact ⟨by rintro ⟨h1, rfl⟩; rw [h1], fun h => by simpa using List.append_inj' h rfl⟩
     · funext a b c c'
       dsimp only
       apply Bool.eq_iff_iff.mpr
@@ -330,7 +298,7 @@ instance instDecEqColumnSummary : DecidableEq (ColumnSummary C k) := fun s s' =>
       s.equalTracks = s'.equalTracks ∧ s.ladderAdmission = s'.ladderAdmission)
     (by cases s; cases s'; simp)
 
-/-- The number of Boolean summaries is the number of column-automaton states. -/
+/-- The cardinality of `ColumnSummary C k` equals `colBound (Fintype.card C) k`. -/
 theorem card_columnSummary : Fintype.card (ColumnSummary C k) = colBound (Fintype.card C) k := by
   rw [@Fintype.card_congr _ _ _ (fieldsFintype k) ColumnSummary.equivProd, fieldsFintype,
     Fintype.card_prod, Fintype.card_prod, Fintype.card_prod]
@@ -418,19 +386,17 @@ theorem exists_short_letters [Fintype C] [DecidableEq C] (E : List (List Γ))
   · intro X hX c
     rw [hψ X hX, (hT (idx X hX) (idx X hX)).2.2.1, hWsidx X hX]
   · intro L L' hL hL'
-    rcases L with _ | ⟨c, X⟩ <;> rcases L' with _ | ⟨c', Y⟩
-    · simp [derΛ]
-    · simp [derΛ]
-    · simp [derΛ]
-    · simp only [mapLab_some]
-      rw [hψ X hL, hψ Y hL', (hT (idx X hL) (idx Y hL')).2.2.2.1, hWsidx X hL, hWsidx Y hL']
+    rcases L with _ | ⟨c, X⟩ <;> rcases L' with _ | ⟨c', Y⟩ <;>
+      first
+      | exact Iff.rfl
+      | (simp only [mapLab_some]
+         rw [hψ X hL, hψ Y hL', (hT (idx X hL) (idx Y hL')).2.2.2.1, hWsidx X hL, hWsidx Y hL'])
   · intro L L' hL hL'
-    rcases L with _ | ⟨c, X⟩ <;> rcases L' with _ | ⟨c', Y⟩
-    · simp [derΛf]
-    · simp [derΛf]
-    · simp [derΛf]
-    · simp only [mapLab_some]
-      rw [hψ X hL, hψ Y hL', (hT (idx X hL) (idx Y hL')).2.2.2.2, hWsidx X hL, hWsidx Y hL']
+    rcases L with _ | ⟨c, X⟩ <;> rcases L' with _ | ⟨c', Y⟩ <;>
+      first
+      | exact Iff.rfl
+      | (simp only [mapLab_some]
+         rw [hψ X hL, hψ Y hL', (hT (idx X hL) (idx Y hL')).2.2.2.2, hWsidx X hL, hWsidx Y hL'])
   · rw [hψ X hX]
     refine ⟨?_, hlen _⟩
     have := hsub (idx X hX)

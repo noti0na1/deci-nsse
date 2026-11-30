@@ -1,9 +1,8 @@
 import DeciNSSE.Complexity.BinNFA
-import Mathlib.Tactic.Ring
 
 /-! # A small automaton for the words that do not extend a binary counter
 
-Over the tokens `0`, `1`, `#` and `$`, let `H = C₀ # C₁ # ⋯ # C_{2^k-1} $`, where
+Over the token alphabet `{0, 1, #, $}`, let `H = C₀ # C₁ # ⋯ # C_{2^k-1} $`, where
 `Cⱼ` is the `k`-bit binary expansion of `j`, least significant bit first; it has
 length `(k + 1) 2^k`. A nondeterministic automaton with `3 k + 9` states, all
 final, has a run on a word exactly when the word does not begin with `H`. Its
@@ -21,7 +20,7 @@ states are
   checks that `#` follows only blocks that are not all ones and that `$` follows
   the all-ones block.
 
-A run of the step function `next` is a `Runs` run (module `Complexity.BinNFA`); all
+A run of the step function `next` is given by `Runs` (module `Complexity.BinNFA`); all
 states are final, so a branch survives as long as it has a transition. A branch
 reaches `E` when it finds a deviation from `H`, and dies where it confirms its part
 of `H`. Each component has a closed form on a word cut
@@ -74,7 +73,7 @@ inductive State (k : ℕ)
 
 open State
 
-/-- One step down in `Fin (k + 1)`, stopping at zero. -/
+/-- Decrement an index in `Fin (k + 1)`, saturating at zero. -/
 def down (j : Fin (k + 1)) : Fin (k + 1) := ⟨(j : ℕ) - 1, by omega⟩
 
 @[simp] theorem val_down (j : Fin (k + 1)) : (down j : ℕ) = j - 1 := rfl
@@ -138,13 +137,13 @@ theorem toBits_zero (k : ℕ) : toBits k 0 = List.replicate k false := by
   | zero => rfl
   | succ k ih => simp [toBits, ih, List.replicate_succ]
 
-/-- Below the top count, adding one to the expansion of `j` gives that of `j + 1`. -/
+/-- Below `2^k - 1`, adding `1` to the `k`-bit expansion of `j` yields that of `j + 1`. -/
 theorem addCarry_toBits {k j : ℕ} (hj : j + 1 < 2 ^ k) :
     addCarry true (toBits k j) = toBits k (j + 1) := by
   induction k generalizing j with
   | zero => simp at hj
   | succ k ih =>
-    rw [pow_succ] at hj
+    rw [Nat.pow_succ] at hj
     rcases Nat.mod_two_eq_zero_or_one j with h | h
     · have h1 : (j + 1) % 2 = 1 := by omega
       have h2 : (j + 1) / 2 = j / 2 := by omega
@@ -153,13 +152,13 @@ theorem addCarry_toBits {k j : ℕ} (hj : j + 1 < 2 ^ k) :
       have h2 : (j + 1) / 2 = j / 2 + 1 := by omega
       simp [toBits, addCarry, h, h1, h2, ih (j := j / 2) (by omega)]
 
-/-- The expansion of `j < 2^k` is all ones exactly for the top count. -/
+/-- The `k`-bit expansion of `j < 2^k` is all ones iff `j = 2^k - 1`. -/
 theorem all_toBits {k j : ℕ} (hj : j < 2 ^ k) :
     (toBits k j).all id = true ↔ j = 2 ^ k - 1 := by
   induction k generalizing j with
   | zero => simp at hj; simp [toBits, hj]
   | succ k ih =>
-    rw [pow_succ] at hj ⊢
+    rw [Nat.pow_succ] at hj ⊢
     have := ih (j := j / 2) (by omega)
     simp only [toBits, List.all_cons, id, Bool.and_eq_true, decide_eq_true_eq] at this ⊢
     rw [this]
@@ -181,9 +180,10 @@ theorem length_record {B : List Bool} {Bs : List (List Bool)} (hB : B.length = k
     rw [record_cons, List.length_append, List.length_cons,
       ih (hBs B' List.mem_cons_self) fun B'' h => hBs B'' (List.mem_cons_of_mem _ h)]
     simp only [List.length_map, hB, List.length_cons]
-    ring
+    rw [Nat.add_one_mul (Bs.length + 1)]
+    omega
 
-/-- Expansions have `k` bits. -/
+/-- Every block in a mapped list of `k`-bit expansions has length `k`. -/
 theorem length_of_mem_map_toBits {l : List ℕ} {B : List Bool} (hB : B ∈ l.map (toBits k)) :
     B.length = k := by
   obtain ⟨j, -, rfl⟩ := List.mem_map.1 hB
@@ -193,7 +193,7 @@ theorem length_of_mem_map_toBits {l : List ℕ} {B : List Bool} (hB : B ∈ l.ma
 theorem length_counterRecord (k : ℕ) : (counterRecord k).length = (k + 1) * 2 ^ k := by
   rw [counterRecord, length_record (length_toBits k 0) fun _ => length_of_mem_map_toBits]
   simp only [List.length_map, List.length_range']
-  rw [Nat.sub_add_cancel Nat.one_le_two_pow, mul_comm]
+  rw [Nat.sub_add_cancel Nat.one_le_two_pow, Nat.mul_comm]
 
 /-! ### The components in closed form -/
 
@@ -203,7 +203,7 @@ theorem length_counterRecord (k : ℕ) : (counterRecord k).length = (k + 1) * 2 
   | nil => trivial
   | cons a w ih => exact ⟨done, by simp [next], ih⟩
 
-/-- A checker `W b j` with `j > 0` reads a token other than `$` one step down. -/
+/-- A checker `W b j` with `j > 0` decrements `j` on any token other than `$`. -/
 theorem next_wait_of_ne {b : Bool} {j : Fin (k + 1)} (hj : (j : ℕ) ≠ 0) {a : Token}
     (ha : a ≠ stop) : next k (wait b j) a = [wait b (down j)] := by
   cases a with
@@ -211,41 +211,39 @@ theorem next_wait_of_ne {b : Bool} {j : Fin (k + 1)} (hj : (j : ℕ) ≠ 0) {a :
   | sep => simp [next, hj]
   | stop => exact absurd rfl ha
 
+private theorem runs_wait_append {b : Bool} {u : List Token} (hu : stop ∉ u) {j : Fin (k + 1)}
+    (hj : u.length ≤ j) (w : List Token) :
+    Runs (next k) (wait b j) (u ++ w) ↔
+      Runs (next k) (wait b ⟨j - u.length, by omega⟩) w := by
+  induction u generalizing j with
+  | nil => simp
+  | cons a u ih =>
+    simp only [List.length_cons, List.mem_cons, not_or] at hj hu
+    rw [List.cons_append, runs_cons, next_wait_of_ne (by omega) (Ne.symm hu.1)]
+    simp only [List.mem_singleton, exists_eq_left]
+    have h := ih hu.2 (j := down j) (by simp; omega)
+    simpa [Nat.sub_sub, Nat.add_comm] using h
+
 /-- A checker `W b j` survives `j` tokens other than `$` followed by `t` iff `t` is the
 bit other than the expected `b`. -/
 theorem runs_wait_iff {b : Bool} {u : List Token} (hu : stop ∉ u) {j : Fin (k + 1)}
     (hj : (j : ℕ) = u.length) (t : Token) (v : List Token) :
     Runs (next k) (wait b j) (u ++ t :: v) ↔ t = bit (!b) := by
-  induction u generalizing j with
-  | nil =>
-    simp only [List.length_nil] at hj
-    cases t with
-    | bit b' => cases b <;> cases b' <;> simp [next, hj]
-    | sep => simp [next, hj]
-    | stop => simp [next]
-  | cons a u ih =>
-    simp only [List.length_cons] at hj
-    simp only [List.mem_cons, not_or] at hu
-    rw [List.cons_append, runs_cons, next_wait_of_ne (by omega) (Ne.symm hu.1)]
-    simp only [List.mem_singleton, exists_eq_left]
-    exact ih hu.2 (by simp; omega)
+  rw [runs_wait_append hu hj.ge]
+  cases t with
+  | bit b' => cases b <;> cases b' <;> simp [next, hj]
+  | sep => simp [next, hj]
+  | stop => simp [next]
 
 /-- A checker dies at a `$` that comes before the expected bit. -/
 theorem not_runs_wait_stop {b : Bool} {u : List Token} (hu : stop ∉ u) {j : Fin (k + 1)}
     (hj : u.length < j) (v : List Token) : ¬ Runs (next k) (wait b j) (u ++ stop :: v) := by
-  induction u generalizing j with
-  | nil => simp [next]
-  | cons a u ih =>
-    simp only [List.length_cons] at hj
-    simp only [List.mem_cons, not_or] at hu
-    rw [List.cons_append, runs_cons, next_wait_of_ne (by omega) (Ne.symm hu.1)]
-    simp only [List.mem_singleton, exists_eq_left]
-    exact ih hu.2 (by simp; omega)
+  rw [runs_wait_append hu hj.le]
+  simp [next]
 
-/-- The increment checker with carry `c` on a block `B`, then `#` and the next block
-`Q ++ R`, where `Q` sits at the offsets of the bits of the current block already read:
-some branch survives iff `R` is not `B` plus `c`, or the checker survives from the next
-block on. -/
+/-- From carry `c` on a remaining suffix `B` of the current block followed by `#` and the next
+block `Q ++ R` (where `Q` matches the already-read prefix of the current block), some branch
+survives iff `addCarry c B ≠ R` or the increment checker survives from the next block on. -/
 theorem runs_carry_block_iff {B Q R : List Bool} (c : Bool) (hk : B.length + Q.length = k)
     (hR : R.length = B.length) (u : List Token) :
     Runs (next k) (carry c) (B.map bit ++ sep :: (Q ++ R).map bit ++ u) ↔
@@ -298,7 +296,7 @@ theorem runs_carry_record_cons {B B' : List Bool} (hB : B.length = k) (hB' : B'.
   simp only [List.nil_append] at h
   simpa [record, List.append_assoc] using h
 
-/-- The all-ones checker reads a block of bits. -/
+/-- Reading a block of bits updates the all-ones flag by conjunction with all bits in `B`. -/
 theorem runs_ones_bits (o : Bool) (B : List Bool) (u : List Token) :
     Runs (next k) (ones o) (B.map bit ++ u) ↔ Runs (next k) (ones (o && B.all id)) u := by
   induction B generalizing o with
@@ -322,18 +320,16 @@ theorem runs_ones_record_cons (B B' : List Bool) (Bs : List (List Bool)) (v : Li
 /-- The zero checker survives iff the first block contains a one. -/
 theorem runs_zero_record_iff (B : List Bool) (Bs : List (List Bool)) (v : List Token) :
     Runs (next k) zero (record B Bs ++ v) ↔ true ∈ B := by
-  obtain ⟨t, w, ht, hw⟩ :
-      ∃ t w, (t = sep ∨ t = stop) ∧ record B Bs ++ v = B.map bit ++ t :: w := by
-    cases Bs with
-    | nil => exact ⟨stop, v, Or.inr rfl, by simp [record_nil]⟩
-    | cons B' Bs => exact ⟨sep, record B' Bs ++ v, Or.inl rfl, by simp [record_cons]⟩
-  rw [hw]
-  clear hw
-  induction B with
-  | nil => rcases ht with rfl | rfl <;> simp [next]
-  | cons b B ih => cases b <;> simp [next, ih]
+  have hgo (t : Token) (ht : t = sep ∨ t = stop) (w : List Token) :
+      Runs (next k) zero (B.map bit ++ t :: w) ↔ true ∈ B := by
+    induction B with
+    | nil => rcases ht with rfl | rfl <;> simp [next]
+    | cons b B ih => cases b <;> simp [next, ih]
+  cases Bs with
+  | nil => simpa [record_nil] using hgo stop (Or.inr rfl) v
+  | cons B' Bs => simpa [record_cons] using hgo sep (Or.inl rfl) (record B' Bs ++ v)
 
-/-- The format checker reads a partial block of bits. -/
+/-- Reading the remaining `k - p` bits of a block advances `F p` to `F k`. -/
 theorem runs_fmt_bits {P : List Bool} {p : Fin (k + 1)} (hP : (p : ℕ) + P.length = k)
     (u : List Token) :
     Runs (next k) (fmt p) (P.map bit ++ u) ↔ Runs (next k) (fmt (Fin.last k)) u := by
@@ -345,10 +341,8 @@ theorem runs_fmt_bits {P : List Bool} {p : Fin (k + 1)} (hP : (p : ℕ) + P.leng
     simp only [List.length_cons] at hP
     have hp : (p : ℕ) < k := by omega
     simp only [List.map_cons, List.cons_append, runs_cons, next, hp, dite_true,
-      List.mem_cons, exists_eq_left, List.not_mem_nil, or_false]
-    refine ih ?_
-    simp only
-    omega
+      List.mem_singleton, exists_eq_left]
+    exact ih (by simp only; omega)
 
 /-- The format checker dies on every record of blocks of length `k`. -/
 theorem not_runs_fmt_record {B : List Bool} {Bs : List (List Bool)} (hB : B.length = k)
@@ -374,16 +368,13 @@ theorem not_runs_fmt_cases {p : Fin (k + 1)} {w : List Token} (h : ¬ Runs (next
     cases t with
     | bit b =>
       by_cases hp : (p : ℕ) < k
-      · simp only [runs_cons, next, hp, dite_true, List.mem_cons, exists_eq_left,
-          List.not_mem_nil, or_false] at h
+      · simp only [runs_cons, next, hp, dite_true, List.mem_singleton, exists_eq_left] at h
         obtain ⟨P, hP, hw⟩ := ih h
-        refine ⟨b :: P, by simp at hP ⊢; omega, ?_⟩
-        simpa using hw
+        exact ⟨b :: P, by simp at hP ⊢; omega, by simpa using hw⟩
       · simp [next, hp] at h
     | sep =>
       by_cases hp : (p : ℕ) = k
-      · simp only [runs_cons, next, hp, ite_true, List.mem_cons, exists_eq_left,
-          List.not_mem_nil, or_false] at h
+      · simp only [runs_cons, next, hp, ite_true, List.mem_singleton, exists_eq_left] at h
         exact ⟨[], by simpa using hp, Or.inr ⟨w, rfl, h⟩⟩
       · simp [next, hp] at h
     | stop =>
@@ -430,12 +421,8 @@ theorem not_runs_carry_ones_iff {j : ℕ} (hj : j < 2 ^ k) {Bs : List (List Bool
       have hsplit : 2 ^ k - 1 - j = (2 ^ k - 1 - (j + 1)) + 1 := by omega
       rw [addCarry_toBits hj', hall, hsplit, List.range'_succ, List.map_cons,
         List.cons.injEq, ← ih hj' hBs']
-      simp only [ne_eq, not_or, not_not, Bool.false_eq_true, false_or]
-      constructor
-      · rintro ⟨⟨rfl, hc⟩, ho⟩
-        exact ⟨rfl, hc, ho⟩
-      · rintro ⟨rfl, hc, ho⟩
-        exact ⟨⟨rfl, hc⟩, ho⟩
+      simp only [ne_eq, not_or, not_not, Bool.false_eq_true, false_or, and_assoc]
+      constructor <;> rintro ⟨rfl, h⟩ <;> exact ⟨rfl, h⟩
 
 /-- **The counter automaton.** Some initial state has a run on `w` exactly when `w` does
 not begin with the counter record `H`. -/
@@ -453,7 +440,7 @@ theorem exists_runs_iff (w : List Token) :
       exact ⟨hB, fun b hb => by cases b <;> simp_all⟩
     subst hB0
     have hcount := (not_runs_carry_ones_iff (Nat.two_pow_pos k) hBs v).1 ⟨hC, hO⟩
-    rw [Nat.sub_zero, zero_add] at hcount
+    rw [Nat.sub_zero, Nat.zero_add] at hcount
     exact ⟨v, by rw [counterRecord, hcount]⟩
   · rintro ⟨v, rfl⟩
     have hBs : ∀ B ∈ (List.range' 1 (2 ^ k - 1)).map (toBits k), B.length = k :=
