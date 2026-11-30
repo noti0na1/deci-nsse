@@ -1,23 +1,22 @@
 Subtype entailment asks whether every solution of a finite system of subtype constraints
-satisfies a further inequality; it underlies the simplification of constraints in type
-inference with subtyping. In non-structural subtyping, a least type $\bot$ and a greatest
-type $\top$ relate trees of different shapes. Whether entailment is decidable in this setting
-has been open since 1996; it is Problem~16
-of the TLCA List of Open Problems. We prove that non-structural subtype entailment is
-decidable, and coNEXPTIME-complete, for types built from $\bot$, $\top$, and one binary
-constructor that is covariant, that is, ordered componentwise like a product type, over
+satisfies a further inequality; it underlies constraint simplification in type inference
+with subtyping. In non-structural subtyping, a least type $\bot$ and a greatest type $\top$
+relate trees of different shapes. Decidability of entailment in this setting has been open
+since 1996 (Problem~16 of the TLCA List of Open Problems). We prove that non-structural
+subtype entailment is decidable and coNEXPTIME-complete for types built from $\bot$, $\top$,
+and one covariant binary constructor (ordered componentwise, like a product type), over
 arbitrary, regular, and finite trees.
 
-Niehren and Priesnitz reduced the problem to a universality problem for finite automata
-extended by a test for periodic repetition, which defeats pumping arguments. We restate their reduction for a deterministic automaton with a set of rejected states and a
-relation on pairs of states, and show that a shortest counterexample word, called a hole,
-has length at most exponential in a polynomial of the number of variables. A hole can be
-extended through rejected states. Either this goes on forever, which yields a short hole,
-or it stops at a dead end, a rejected state from which every letter leads to a state that
-is not rejected. A word that ends at a dead end has a hierarchy of repeated blocks of
-linear depth, and a hole of bounded depth is shortened level by level, all blocks of a
-level together. For the matching lower bound we reduce tilability of a torus of
-exponential side to non-entailment; comparisons of suffixes authenticate an exponentially
-long table that is read in two orders. The results extend to one constructor of any arity
-at least two with covariant and contravariant arguments. The length bound and the
-reduction are mechanized in Lean~4.
+Niehren and Priesnitz reduced entailment to universality of finite automata with
+periodic-repetition tests (cap automata), which defeats standard pumping arguments. We
+reformulate this reduction via a deterministic finite automaton with rejected states and an
+admission relation on state pairs, and show that any shortest counterexample word (a
+\emph{hole}) has length at most $2^{O(k^4)}$ for $k$ variables. Extending a hole through
+rejected states either continues indefinitely, yielding a short hole, or stops at a
+\emph{dead end}, a rejected state whose outgoing transitions all leave the rejected set.
+Every word ending at a dead end has a linear-depth block hierarchy, and any hole of bounded
+depth is shortened level by level by compressing all blocks of each level simultaneously on
+a compact trie. For the matching lower bound, we reduce exponential-size torus tiling to
+non-entailment: suffix comparisons authenticate an exponentially large grid read in two
+orders. The results extend to one constructor of any arity at least two with covariant and
+contravariant arguments. The length bound and hardness reduction are mechanized in Lean~4.

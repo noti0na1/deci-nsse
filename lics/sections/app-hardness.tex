@@ -36,16 +36,16 @@ $r_0=\delta(q,0)$ and $r_1=\delta(q,1)$,
  f(\beta_{r_0},b)\le l_q\ \text{ for }b\in B(r_1).
 \end{array}
 \]
-There are $O(M^2)$ literals. The lists of upper literals with root $u_q$ realize the set
-$A(r_i)$ as the set of $i$-th children; a single literal cannot, since it has one child at
-each position. The variable $u_*$ is needed because every upper literal has a child at
-each position, also where no tag and no variable $u_r$ is wanted. The construction adapts
-the back translation of restricted cap automata into constraints
+There are $O(M^2)$ literals. The upper literals with root $u_q$ realize the set $A(r_i)$ as
+the set of $i$-th children (a single literal supplies only one child per position). The
+dummy variable $u_*$ is needed because every upper literal requires a child at each
+position, even when neither a tag nor $u_r$ belongs to $A(r_i)$. This construction adapts
+the back-translation of restricted cap automata into constraints
 \cite[Section~12, Definition~5 and Table~7]{NiehrenPriesnitz03}: the variables $u_q$ and
-$l_q$ correspond to the two variables $l(q)$ and $r(q)$ of a state there, the tags among
-the children of $u_q$ to the rule \emph{P-edges}, and the literals $f(t,t)\le l_q$ to the
-rule \emph{top}. Here the tags carry an irreflexive admission relation of a deterministic reader,
-and the correctness proof is direct (compare \cref{app:np03}).
+$l_q$ correspond to $l(q)$ and $r(q)$ there, the tags among the children of $u_q$ to the
+rule \emph{P-edges}, and the literals $f(t,t)\le l_q$ to the rule \emph{top}. Here the tags
+implement an irreflexive admission relation on a deterministic reader, yielding a direct
+correctness proof (cf.\ \cref{app:np03}).
 
 \begin{theorem}[Emitter]\label{thm:emitter}
 Let $\mathcal S$ be a stopping reader over $\{0,1\}$. Then $\phi_{\mathcal S}$ is satisfiable
@@ -110,7 +110,7 @@ first cut $j$ with $q_j\in\Rej$, the cut $j+1$ is ready, and no later cut is rej
 Domino systems, tilings of the torus $\mathbb Z_S\times\mathbb Z_S$, and initial conditions
 are defined in \cref{sec:complexity}, following
 \cite[Definition~6.1.1]{BGG97}; the first coordinate of a cell $(c,r)$ is its column.
-\Torus{} is the problem to decide, given a domino system $(D,H,V)$, a word
+\Torus{} is the problem of deciding, given a domino system $(D,H,V)$, a word
 $w\in D^*$, and a number $p$ in unary with $\len w\le2^p$, whether the system tiles the torus of
 side $2^p$ with initial condition $w$.
 
@@ -161,8 +161,8 @@ elements written $(d,a,b)$, and
  S_{\mathrm{left}}&=\{a=d\},\quad S_{\mathrm{top}}=\{b=d\},\quad
  S_{\mathrm{right}}=\{(d,a)\in H\},\quad S_{\mathrm{bot}}=\{(d,b)\in V\},
 \end{align*}
-and $S_i=\{d=b=w_i\}$ for $i<n_0$; a condition such as $a=d$ stands for the set of the
-triples $(d,a,b)$ that satisfy it. Then $\tau\mapsto g_\tau$ with
+and $S_i=\{d=b=w_i\}$ for $i<n_0$, where a condition such as $a=d$ denotes
+$\{(d,a,b)\in D^3:a=d\}$. Then $\tau\mapsto g_\tau$ with
 $g_\tau(c,r)=(\tau(c,r),\tau(0,r),\tau(c,0))$ is a bijection from the tilings of the torus
 of side $S$ with initial condition $w$ onto the valid grids of this instance.
 \end{lemma}
@@ -191,12 +191,12 @@ and whose part $P=A_1\#A_2\#\cdots A_u\#$ consists of $u\ge0$ \emph{probes}
 $A_i\in\Delta^*$, each followed by $\#$. Consider a word $W=\Pi_1\Pi_2\cdots\Pi_\nu$ of $\nu\ge1$
 packets $\Pi_j=P_j\,!\,B_j\,\#$; the packets are determined by $W$. A cut of $W$ is a
 \emph{$P$-cut of packet $j$} if it lies in the factor $P_j$, from its first cut to the cut
-in front of the symbol $!$, and a \emph{$B$-cut of packet $j$} if it lies in the factor
-$B_j$, from the cut after $!$ to the cut in front of the closing $\#$. Every cut except
+before the symbol $!$, and a \emph{$B$-cut of packet $j$} if it lies in the factor
+$B_j$, from the cut after $!$ to the cut before the closing $\#$. Every cut except
 the last cut of $W$ is of exactly one of these kinds. The \emph{color} of a cut is the
-symbol in front of it, except that the first $P$-cut and the first $B$-cut of each packet
-have the \emph{start color} $\stc$, which is not a symbol. A pair of cuts $s<e$ of $W$ is \emph{admitted} if their
-colors differ and one of the following holds:
+symbol immediately preceding it, except that the first $P$-cut and the first $B$-cut of each
+packet carry the \emph{start color} $\stc\notin\Delta\cup\{\#,!\}$. A pair of cuts $s<e$ of
+$W$ is \emph{admitted} if their colors differ and one of the following holds:
 \begin{description}[nosep,font=\normalfont]
 \item[(BB)] $s$ is a $B$-cut of a packet $j<\nu$ and $e$ is a $B$-cut of packet $\nu$;
 \item[(PP)] $s$ is a $P$-cut of a packet $j<\nu$ and $e$ is a $P$-cut of packet $\nu$;
@@ -215,12 +215,12 @@ Let $e$ be the $B$-cut of packet $\nu$ at offset $e'$ of $B_\nu$, and $s$ a cut 
 $s'\ge1$ of a probe $A$ of $P_\nu$. The suffix of $W$ at $e$ is $\wsuf{B_\nu}{e'}\,\#$, and the
 suffix at $s$ begins with $\wsuf A{s'}\,\#$. Neither $\wsuf{B_\nu}{e'}$ nor $\wsuf A{s'}$
 contains $\#$, so $(s,e)$ is a comparison iff $\wsuf A{s'}=\wsuf{B_\nu}{e'}$. If $A$ is a
-suffix of $B_\nu$, then at every such pair the symbols in front of the two cuts are equal
-data symbols, and no pair is admitted. Otherwise, let $Z$ be the longest common suffix of
-$A$ and $B_\nu$, so $\len Z<\len A$. The cuts in front of $Z$ in $A$ and in $B_\nu$ form a
-comparison. The first has the color of a data symbol, and the second has either the color
-$\stc$ or, by the maximality of $Z$, a different data symbol. So this comparison
-is admitted.
+suffix of $B_\nu$, then at every such pair the symbols immediately preceding the two cuts
+are equal data symbols, so no pair is admitted. Otherwise, let $Z$ be the longest common
+suffix of $A$ and $B_\nu$, so $\len Z<\len A$. The cuts immediately preceding $Z$ in $A$ and
+in $B_\nu$ form a comparison. The first has the color of a data symbol, and the second has
+either the start color $\stc$ or, by the maximality of $Z$, a different data symbol. So this
+comparison is admitted.
 \end{proof}
 
 \begin{lemma}[Copy lemma]\label{lem:copy}
@@ -231,9 +231,9 @@ $\Pi_1=\dots=\Pi_\nu$.
 Let $j<\nu$. As in the previous proof, a $B$-cut of packet $j$ at offset $s'$ and a $B$-cut
 of packet $\nu$ at offset $e'$ form a comparison iff $\wsuf{B_j}{s'}=\wsuf{B_\nu}{e'}$. If
 $B_j=B_\nu$, this forces $s'=e'$, and the colors are equal. If $B_j\ne B_\nu$, consider the
-cuts in front of their longest common suffix. At most one of them is the first cut of its
-master, so either both colors are data symbols, which differ by maximality, or exactly one
-is $\stc$; the comparison is admitted by (BB). So (BB) admits no comparison iff
+cuts immediately preceding their longest common suffix. At most one of them is the first cut
+of its master, so either both colors are data symbols (which differ by maximality) or
+exactly one is $\stc$; the comparison is admitted by (BB). So (BB) admits no comparison iff
 all masters are equal.
 
 Assume now that all masters are equal. The suffix of $W$ at a $P$-cut of packet $\nu$ at
@@ -267,67 +267,65 @@ of $B(g)$ that begins with its record, and $P(g)$ lists the probes of all cells 
 It has length exponential in $p$; the reduction never writes it.
 
 \subparagraph*{Checks.}
-We define properties $C_0,\dots,C_{2p}$ of a packet $\Pi=P\,!\,B\,\#$. Each of them
-includes the \emph{syntax}: $B$ is a nonempty sequence of records, there is at least one
-probe, and every probe begins with a record, its \emph{exposed} record, followed by
-arbitrary data symbols. The \emph{master list} of $\Pi$ is the sequence of the records of
-$B$, and the \emph{probe list} the sequence of the exposed records of its probes. In the
-master list, bit $b_i$ is \emph{lower} than bit $b_{i'}$ if $i<i'$, so that columns count
-faster than rows; in the probe list the row bits $b_p,\dots,b_{2p-1}$ are lower than the
-column bits, and otherwise the order is by index.
+We define properties $C_0,\dots,C_{2p}$ of a packet $\Pi=P\,!\,B\,\#$. Each includes the
+\emph{syntax} condition: $B$ is a nonempty sequence of records, there is at least one probe,
+and every probe begins with a record, its \emph{exposed} record, followed by an arbitrary
+\emph{payload} of data symbols. The \emph{master list} of $\Pi$ is the sequence of records
+in $B$, and the \emph{probe list} is the sequence of exposed records of its probes. In the
+master list, bit $b_i$ is \emph{lower} than bit $b_{i'}$ if $i<i'$, so columns increment
+faster than rows; in the probe list, the row bits $b_p,\dots,b_{2p-1}$ are lower than the
+column bits, ordered by index within each group.
 \begin{itemize}[nosep]
-\item $C_j$, for $j<2p$: in each of the two lists, bit $b_j$ of the first record is $0$,
-  and bit $b_j$ of every further record equals bit $b_j$ of its predecessor, flipped iff
-  all lower bits of the predecessor are $1$.
+\item $C_j$, for $j<2p$: in each list, bit $b_j$ of the first record is $0$, and bit $b_j$
+  of every subsequent record equals bit $b_j$ of its predecessor, flipped iff all lower bits
+  of the predecessor are $1$.
 \item $C_{2p}$: in each list, the last record and only the last has all bits $1$. For
-  consecutive records with tiles $a,a'$ of the master list, $(a,a')\in H$ unless the
-  column of the second is $0$; for consecutive records of the probe list, $(a,a')\in V$
-  unless the row of the second is $0$. For every record of the master list, its tile lies
-  in $S_{\mathrm{left}}$ if its column is $0$, in $S_{\mathrm{right}}$ if all its column
-  bits are $1$, in $S_{\mathrm{bot}}$ if all its row bits are $1$, and, if it is the $i$-th
-  record with row $0$, counted from $0$, in $S_i$ if $i<n_0$ and in $S_{\mathrm{top}}$
-  otherwise.
+  consecutive records with tiles $a,a'$ of the master list, $(a,a')\in H$ unless the column
+  of the second is $0$; for consecutive records of the probe list, $(a,a')\in V$ unless the
+  row of the second is $0$. For every record of the master list, its tile lies in
+  $S_{\mathrm{left}}$ if its column is $0$, in $S_{\mathrm{right}}$ if all its column bits
+  are $1$, in $S_{\mathrm{bot}}$ if all its row bits are $1$, and, if it is the $i$-th
+  record with row $0$ (0-indexed), in $S_i$ if $i<n_0$ and in $S_{\mathrm{top}}$ otherwise.
 \end{itemize}
-Each $C_j$ with $j<2p$ is recognized by a deterministic automaton with $O(p)$ states: it
-stores the position inside the current record, the expected and the current value of
-$b_j$, whether all lower bits read so far in the record are $1$, and whether it is in the
-payload of a probe; the lower bits may come after $b_j$ in the record, so the expected
-value for the next record is fixed at the end of the record. The property $C_{2p}$ is
-recognized with $O(p\cdot(t+1)\cdot(n_0+1))$ states: the position in the record, the previous
-tile, five flags for all bits, column bits, and row bits being $0$ or $1$ so far, and a
-counter up to $n_0$.
+Each $C_j$ ($j<2p$) is recognized by a DFA with $O(p)$ states, tracking the position within
+the current record, the expected and current value of $b_j$, whether all lower bits read so
+far in the record are $1$, and whether it is in the payload of a probe (lower bits may occur
+after $b_j$ in a record, so the expected value for the next record is fixed at the end of
+the record). Property $C_{2p}$ is recognized by a DFA with $O(p\cdot(t+1)\cdot(n_0+1))$
+states, tracking the position in the record, the previous tile, five flags for whether all
+bits, column bits, or row bits seen so far are $0$ or $1$, and a counter up to $n_0$.
 
 \begin{lemma}[Checks]\label{lem:checks}
 A packet $\Pi=P\,!\,B\,\#$ satisfies $C_0,\dots,C_{2p}$ and has only probes that are
 suffixes of $B$ iff $\Pi=\Pi(g)$ for a valid grid $g$.
 \end{lemma}
 \begin{proof}
-The packet of a valid grid has these properties by construction. Conversely, by
-$C_0,\dots,C_{2p-1}$ the first address of each list is $0$ and every further address is
-the successor of its predecessor modulo $4^p$, in the order of the list: a bit of a binary
-counter flips iff all lower bits are $1$. By $C_{2p}$ the address with all bits $1$ occurs
-at the end of the list and only there. So each list has exactly $4^p$ records, and its
-$i$-th record has the address of value $i$ in the order of the list. Hence $B=B(g)$ for
-the grid $g$ of the tiles of its records, and by $C_{2p}$ this grid satisfies $H$ inside
-the rows and all boundary conditions; the $i$-th record with row $0$ is the one with
-column $i$. A probe is a suffix of $B$ and begins with the symbol $@$, which occurs in $B$
-only at the beginning of records. So the probe is the suffix of $B$ at a record, and its
-exposed record is this record: it carries the tile $g(c,r)$ of the cell $(c,r)$ that it
-addresses. The exposed records count the cells in column-major order, so the $i$-th probe
-is the probe of the $i$-th cell in this order, $P=P(g)$, and the test of $C_{2p}$ on the
-probe list is $(g(c,r-1),g(c,r))\in V$ for all $r\ge1$. So $g$ is valid.
+The packet of a valid grid satisfies these properties by construction. Conversely, by
+$C_0,\dots,C_{2p-1}$, the first address of each list is $0$ and each subsequent address is
+the successor of its predecessor modulo $4^p$ in that list's bit order (a bit of a binary
+counter flips iff all lower bits are $1$). By $C_{2p}$, the all-$1$ address occurs at the
+end of each list and nowhere earlier. Hence each list has exactly $4^p$ records, with its
+$i$-th record carrying the $i$-th address in that order. Thus $B=B(g)$ for the grid $g$ read
+from its records, and by $C_{2p}$ the grid $g$ satisfies $H$ within each row and all
+boundary conditions (the $i$-th record with row $0$ has column $i$). Because each probe is a
+suffix of $B$ beginning with $@$, which occurs in $B$ only at record starts, each probe is
+the suffix of $B$ starting at some record, so its exposed record carries the tile $g(c,r)$
+of its cell $(c,r)$. Since the exposed records enumerate all cells in column-major order,
+the $i$-th probe is the probe of the $i$-th cell in column-major order, $P=P(g)$, and
+$C_{2p}$ on the probe list enforces $(g(c,r-1),g(c,r))\in V$ for all $r\ge1$. Thus $g$ is
+valid.
 \end{proof}
 
 \subparagraph*{The token reader.}
 The reader $\mathcal T$ over $\Delta\cup\{\#,!\}$ parses a word as a sequence of $2p+1$
-packets, numbered from $0$. In packet $j$ it runs the automaton for $C_j$, and it records
-whether the current cut is a $P$-cut or a $B$-cut, and its color. Its states are the tuples
-of a packet number, a kind, a color, and a state of the automaton for $C_j$, a state $F$,
-and a sink. After the closing $\#$ of packet $2p$, if all checks have succeeded, it enters
-$F$, which is its only rejected state; on any violation, and from $F$, it enters the sink.
-A pair of states is admitted iff the two states determine packet numbers, kinds, and colors
-of an admitted pair of cuts in the sense of \cref{sec:packets}, where packet $2p$ is the
-last packet.
+packets, indexed $0,\dots,2p$. In packet $j$ it simulates the DFA for $C_j$ while recording
+whether the current cut is a $P$-cut or a $B$-cut and its color. Its states consist of
+tuples of a packet index, a cut kind, a color, and a state of the DFA for $C_j$, together
+with a state $F$ and a sink. After the closing $\#$ of packet $2p$, if all checks have
+succeeded, $\mathcal T$ enters $F$, its sole rejected state; on any violation, and from $F$,
+it enters the sink. A pair of states is admitted iff their packet indices, cut kinds, and
+colors satisfy the admission condition of \cref{sec:packets} (with $\nu=2p+1$ and packet
+$2p$ playing the role of the last packet).
 The relation is irreflexive because admitted cuts have different colors. So $\mathcal T$ is
 a stopping reader, and it has $O((p+1)^2(t+6)^2(n_0+1))$ states.
 

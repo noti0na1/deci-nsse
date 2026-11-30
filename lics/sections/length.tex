@@ -1,100 +1,99 @@
 \section{Bounded Depth Gives Bounded Length}
 \label{sec:length}
 
-The last step turns a bound on the depth of a hole into a bound on the length of some hole,
-for every reader. Each level of the hierarchy is treated as a hole problem of its own, for
-a machine that reads blocks as letters, and a hole is shortened from the top level down.
-All blocks of a level are shortened together, at a cost that is governed by the number of
-maps on states that words induce (proofs in \cref{app:length}).
+The final step of the upper bound turns a depth bound on a hole into a length bound, for
+arbitrary readers. Each level of the hierarchy is framed as its own hole problem for an
+automaton reading blocks as letters, and we shorten a hole top-down level by level. All
+blocks at a given level are compressed simultaneously, at a cost governed by the size of the
+transition monoid (full proofs are in \cref{app:length}).
 
 \subsection{Each Level Is a Hole Problem}
 \label{sec:lettered}
 
-We want to read the block word of a hole as a hole of a machine whose letters are blocks.
-The tests of a reader look at the states at single cuts, but a letter of the block word
-stands for a whole block, and the cuts that matter lie inside it. What the machine knows
-when it reads a block is the state in which it enters and the block itself. So we let the
-tests look at \emph{transitions}, pairs $(\zeta,a)$ of a state and the letter read from it.
+We wish to view the block word of a hole as a hole of a machine whose letters are blocks.
+Because a block encodes internal cuts, the machine's tests must depend on both the entry
+state and the block read; we therefore generalize readers so that rejection and admission
+inspect \emph{transitions}, pairs $(\zeta,a)$ of a state and the letter read from it, rather
+than states alone.
 
-A \emph{transition reader} $\mathcal M$ has a finite set $\mathcal Q$ of states, a start
-state $\zeta_0$, and a transition function $\delta:\mathcal Q\times\Gamma\to\mathcal Q$;
-its alphabet $\Gamma$ may be infinite. Reading a word $v$ gives states
-$\zeta_{i+1}=\delta(\zeta_i,v[i])$. A cut $i>0$ is reached by the transition
-$(\zeta_{i-1},v[i-1])$. Cut $0$ is reached by no transition, and the \emph{start symbol}
-$\triangleright$ takes its place. The set of rejected states is replaced by a set $\Tfin$
-of transitions, the \emph{final target}. The admission relation is replaced by two
-relations $\Lambda$ and $\Lfin$ on $(\mathcal Q\times\Gamma)\cup\{\triangleright\}$. A
-nonempty word
-$v$ is a \emph{hole} of $\mathcal M$ if its last transition lies in $\Tfin$, no comparison
-$(s,\len v)$ has its two transitions related by $\Lfin$, and no other comparison has them
-related by $\Lambda$. A reader determines a transition reader with the same states and
-transitions: $\Tfin(\zeta,a)$ holds iff $\delta(\zeta,a)\in\Rej$, and both $\Lambda$ and
-$\Lfin$ are $\Adm$ on the states reached, which are $q_0$ for $\triangleright$ and
-$\delta(\zeta,a)$ for $(\zeta,a)$. The two have the same nonempty holes.
+A \emph{transition reader} $\mathcal M$ has a finite state set $\mathcal Q$, an initial
+state $\zeta_0$, and a transition function $\delta:\mathcal Q\times\Gamma\to\mathcal Q$ over
+a (possibly infinite) alphabet $\Gamma$. On a word $v$, the run produces states
+$\zeta_{i+1}=\delta(\zeta_i,v[i])$. Each cut $i>0$ is entered by the transition
+$(\zeta_{i-1},v[i-1])$; cut $0$ has no incoming transition and carries the \emph{start
+symbol} $\triangleright$. The rejected states are replaced by a \emph{final target} set
+$\Tfin\subseteq\mathcal Q\times\Gamma$, and the admission relation by two binary relations
+$\Lambda$ and $\Lfin$ on $(\mathcal Q\times\Gamma)\cup\{\triangleright\}$. A nonempty word
+$v$ is a \emph{hole} of $\mathcal M$ if its last transition lies in $\Tfin$, no terminal
+comparison $(s,\len v)$ satisfies $\Lfin$, and no nonterminal comparison $(s,e)$ ($e<\len v$)
+satisfies $\Lambda$. Every reader induces a transition reader with the same states and
+transitions by setting $\Tfin(\zeta,a)\iff\delta(\zeta,a)\in\Rej$ and defining both
+$\Lambda$ and $\Lfin$ as $\Adm$ on the target states ($q_0$ for $\triangleright$ and
+$\delta(\zeta,a)$ for $(\zeta,a)$); the two share the same nonempty holes.
 
-Two relations are needed because of what happens one level up. In \cref{ex:loop}, the
-comparison $(0,2)$ of $0101$ joins the first cuts of its two blocks. In the block word
-$[0][0]$ the two blocks form the comparison $(1,2)$, which ends at the last cut although
-$(0,2)$ does not. A comparison of the block word that ends at its
-last cut stands for more comparisons of the word than an earlier one. The next lemma says
-which comparisons these are; pairs that end at the last cut always are.
+Two admission relations are needed because lifting merges nonterminal and terminal
+comparisons. In \cref{ex:loop}, the nonterminal comparison $(0,2)$ of $0101$ joins the
+initial cuts of its two blocks, corresponding in $[0][0]$ to the terminal comparison
+$(1,2)$. A terminal comparison of the block word thus represents both nonterminal and
+terminal comparisons of its expansion. The next lemma characterizes the nonterminal
+comparisons of an expansion (terminal pairs $(s,\len u)$ are always comparisons).
 
 \begin{lemma}[Alignment]\label{lem:alignment}
-Let $u$ be the expansion of a nonempty block word $v=[X_0]\cdots[X_{h-1}]$ with marker $\ell$,
-and let $s<e<\len u$ be cuts of $u$. Then $(s,e)$ is a comparison of $u$ iff $s$ and $e$ lie
-in the expansions $X_{i}\ell$ and $X_{i'}\ell$ of two blocks with $i<i'$, at the same distance
-from the markers that end them, the letters between each of the two cuts and its marker
-agree, and $(i+1,i'+1)$ is a comparison of $v$.
+Let $u$ be the expansion of a nonempty block word $v=[X_0]\cdots[X_{h-1}]$ with marker
+$\ell$, and let $s<e<\len u$ be cuts of $u$. Then $(s,e)$ is a comparison of $u$ iff $s$ and
+$e$ lie in the expansions $X_i\ell$ and $X_{i'}\ell$ of two blocks with $i<i'$ at the same
+distance from their closing markers, the factors between each cut and its closing marker
+coincide, and $(i+1,i'+1)$ is a comparison of $v$.
 \end{lemma}
-The proof (\cref{app:cores}) aligns the first markers after the two cuts.
+The proof (\cref{app:cores}) aligns the first occurrences of $\ell$ after cuts $s$ and $e$.
 
-A test concerns the transition into a cut, and the first cut of a block is entered by the
-marker in front of it. So the machine for the block word reads a block together with this
-marker, as for cores. Fix a marker $\ell\in\Gamma$ and a block
-$X\in(\Gamma\setminus\{\ell\})^*$. The \emph{shifted block} of $X$ read from a state
-$\zeta\in\mathcal Q$ is the word $\ell X$ read from $\zeta$. The first block of a word has
-no marker in front of it; read from a new state $\star$, the shifted block is $X$ read from
-$\zeta_0$. The shifted block has a transition $\tr_p(\zeta,X)$ at each position
-$p=0,\dots,\len X$: for $\zeta\in\mathcal Q$, the transition into the cut after
-$\ell\,\wpre Xp$; for $\zeta=\star$, the start symbol $\triangleright$ at $p=0$ and the
-transition into the cut after $\wpre Xp$ for $p\ge1$. Its \emph{exit state}
-$\delta_\ell(\zeta,X)$ is the state at its end. In $0101$, the first cuts of the two blocks
-have the transitions $\triangleright$ and $(a,1)$, which reach $q$ and $b$.
+Because the initial cut of every non-first block is entered by the preceding marker, the
+derived machine reads each block together with that marker (just as in the definition of
+cores). Fix a marker $\ell\in\Gamma$ and a block $X\in(\Gamma\setminus\{\ell\})^*$. The
+\emph{shifted block} of $X$ from a state $\zeta\in\mathcal Q$ is $\ell X$ read from $\zeta$;
+for the initial block, which has no preceding marker, we introduce a fresh state $\star$
+from which the shifted block is $X$ read from $\zeta_0$. At each cut $p\in\{0,\dots,\len X\}$
+of $X$, the shifted block yields a transition $\tr_p(\zeta,X)$: for $\zeta\in\mathcal Q$,
+the transition entering the cut after $\ell\,\wpre Xp$; for $\zeta=\star$, the start symbol
+$\triangleright$ if $p=0$ and the transition after $\wpre Xp$ if $p\ge1$. Its \emph{exit
+state} $\delta_\ell(\zeta,X)$ is the state reached at the end of the shifted block. In
+$0101$, the initial cuts of the two blocks carry transitions $\triangleright$ and $(a,1)$,
+reaching $q$ and $b$.
 
-The machine has one test for each way in which a comparison of the expanded word can sit
-in the blocks. Two cuts in different blocks, neither of them the last cut, must have the
-same distance from the ends of their blocks and the same letters after them
-(\cref{lem:alignment}); the relation $\Lambda_\ell$ tests such pairs. A cut of an earlier
-block also forms a comparison with the last cut, which is reached by the closing marker of
-the last block; $\Lfin_\ell$ tests these pairs too. A cut of the last block and the last cut
-form a comparison that no two cuts of the block word stand for, and this test becomes part
-of the final target.
+The derived machine has one clause for each way a comparison of the expanded word $u$ can
+lie across blocks. Two nonterminal cuts in different blocks must share the same remaining
+suffix within their blocks (\cref{lem:alignment}); $\Lambda_\ell$ tests such pairs. A cut in
+an earlier block also forms a terminal comparison with $\len u$, which is entered by the
+closing marker $\ell$ of the last block; $\Lfin_\ell$ tests both possibilities. Finally, a
+cut inside the last block and cut $\len u$ form a comparison internal to the last block,
+which is absorbed into the final target $\Tfin_\ell$.
 
 \begin{definition}[Derived reader]\label{def:derived}
-The \emph{derived reader} $\mathcal M_\ell$ is the transition reader over the alphabet
-$(\Gamma\setminus\{\ell\})^*$ with states $\mathcal Q\sqcup\{\star\}$, start state $\star$,
-transition function $\delta_\ell$, and, for transitions $(\zeta,X)$ and $(\zeta',X')$:
+The \emph{derived reader} $\mathcal M_\ell$ is the transition reader over
+$(\Gamma\setminus\{\ell\})^*$ with state set $\mathcal Q\sqcup\{\star\}$, initial state
+$\star$, transition function $\delta_\ell$, and, for transitions $(\zeta,X)$ and
+$(\zeta',X')$:
 \begin{itemize}[nosep]
 \item $\Lambda_\ell((\zeta,X),(\zeta',X'))$ iff
-  $\Lambda(\tr_p(\zeta,X),\tr_{p'}(\zeta',X'))$ for some positions
+  $\Lambda(\tr_p(\zeta,X),\tr_{p'}(\zeta',X'))$ for some cuts
   $p\le\len X$, $p'\le\len{X'}$ with $\wsuf Xp=\wsuf{X'}{p'}$;
 \item $\Lfin_\ell((\zeta,X),(\zeta',X'))$ iff $\Lambda_\ell((\zeta,X),(\zeta',X'))$, or
-  $\Lfin(\tr_p(\zeta,X),(\delta_\ell(\zeta',X'),\ell))$ for some $p\le\len X$;
+  $\Lfin(\tr_p(\zeta,X),(\delta_\ell(\zeta',X'),\ell))$ for some cut $p\le\len X$;
 \item $\Tfin_\ell(\zeta,X)$ iff $\Tfin(\delta_\ell(\zeta,X),\ell)$ and
-  $\Lfin(\tr_p(\zeta,X),(\delta_\ell(\zeta,X),\ell))$ fails for every $p\le\len X$.
+  $\Lfin(\tr_p(\zeta,X),(\delta_\ell(\zeta,X),\ell))$ fails for every cut $p\le\len X$.
 \end{itemize}
 Every relation involving the start symbol of $\mathcal M_\ell$ is false.
 \end{definition}
 
-The start symbol needs no test, as the cuts of the first block belong to cut~$1$. In
-$00101$ the state $q$ is at position $0$ of the block $00$, with rest $00$. No position of
-the block $0$ has this rest, so the first clause finds no partner for $q$, and no pair is
-admitted.
+The start symbol needs no tests because all cuts of the first block are represented at
+cut~$1$ of the block word. In $00101$, state $q$ sits at cut~$0$ of block $00$ with
+remaining suffix $00$; no cut of block $0$ has suffix $00$, so $\Lambda_\ell$ finds no
+partner for $q$, and no pair is admitted.
 
 \begin{lemma}[Holes under block words]\label{lem:der-holes}
-Let $v$ be a nonempty word of blocks that avoid $\ell$, and $u$ its expansion. Then $u$ is a
+Let $v$ be a nonempty word of blocks avoiding $\ell$, and $u$ its expansion. Then $u$ is a
 hole of $\mathcal M$ iff $v$ is a hole of $\mathcal M_\ell$. Consequently, if $\mathcal M_0$
-is the transition reader of a reader with $N$ states and
+is the transition reader of an $N$-state reader and
 $\mathcal M_{j+1}=(\mathcal M_j)_{\ell_j}$ along the hierarchy of a nonempty word $w$, then
 $w$ is a hole of the reader iff $u_j$ is a hole of $\mathcal M_j$, and $\mathcal M_j$ has
 $N+j$ states.
@@ -104,106 +103,105 @@ $N+j$ states.
 \label{sec:trie}
 
 Fix a transition reader $\mathcal M$, a marker $\ell$, and a set $\mathcal B$ of $h\ge1$
-blocks, that is, words that avoid $\ell$. We shorten the blocks of $\mathcal B$ so that
-every hole of $\mathcal M_\ell$ with letters from $\mathcal B$ stays a hole. A block is
-entered in different states at its occurrences, so the shortening must respect what a word
-does to all states at once. An \emph{action} of $\mathcal M$ is a map
-$\zeta\mapsto\delta(\zeta,v)$ on $\mathcal Q$ induced by a word $v$, that is, an element of
-its transition monoid; the empty word induces the identity. Suppose that $\mathcal M$ has at
-most $K$ actions.
+blocks (words avoiding $\ell$). We shorten all blocks of $\mathcal B$ simultaneously so that
+every hole of $\mathcal M_\ell$ over $\mathcal B$ remains a hole. Because a block may be
+entered in different states across occurrences, shortening must preserve the effect of a
+word on every state simultaneously. An \emph{action} (or state transformation) of
+$\mathcal M$ is a map $\zeta\mapsto\delta(\zeta,v)$ on $\mathcal Q$ induced by a word $v$,
+that is, an element of the transition monoid of $\mathcal M$ \cite{Sakarovitch09}; $\eps$
+induces the identity. Suppose $\mathcal M$ has at most $K$ actions.
 
 \emph{Erasing.}
-Let $Y$ be a word and $F_i$ the action of its prefix $\wpre Yi$. If $F_i=F_j$ for cuts
-$i<j$, erase the factor $\wsub Yij$: from every state, the rest of $Y$ is then read from the
-same state as before, so every remaining letter is read by the same transition as before,
-and the exit state is the same. Repeating this leaves fewer than $K$ letters
-(\cref{lem:erasure}).
+For a word $Y$, let $F_i$ be the action of $\wpre Yi$. Whenever $F_i=F_j$ for cuts $i<j$,
+erasing $\wsub Yij$ leaves the remaining suffix of $Y$ read from the exact same state as
+before for every entry state, so every retained letter undergoes the same transition and the
+exit state is unchanged. Iterating this leaves fewer than $K$ letters (\cref{lem:erasure}).
 
 \emph{The trie.}
-Erasing in each block separately is the loop deletion of \cref{ex:loop} and fails:
-$\Lambda_\ell$ relates positions of two blocks with equal remaining suffixes, and an erasure
-can make two remaining suffixes equal that were different. We therefore erase in a common
-suffix of several blocks once, for all of them, and never erase a letter at which two
-blocks part. Consider the trie \cite{Fredkin60} of the reversed blocks
-(\cref{fig:trie}): its nodes are the suffixes of the blocks of $\mathcal B$, its root is
-$\eps$, and the parent of a nonempty suffix is that suffix without its first letter.
-\emph{Mark} the root, the blocks themselves, and the nodes with at least two children. As
-in a compact trie \cite{Morrison68}, a marked node other than the root is joined to the
-nearest marked node toward the root by an \emph{edge}, a nonempty word $Yz$ with last
-letter $z$; there are at most $2h-1$ edges. Erase in the part $Y$ of every edge as above
-and keep $z$. Each block $X$ is the concatenation of the edges on its path to the root; let
-$X^\circ$ be the concatenation of the shortened edges.
+Erasing within each block independently is the loop deletion of \cref{ex:loop} and fails:
+$\Lambda_\ell$ compares cuts sharing a remaining suffix, and independent erasures can make
+distinct suffixes collide. We therefore compress any shared suffix once for all blocks using
+it, without erasing letters where blocks diverge. Form the trie \cite{Fredkin60} of the
+reversed blocks (\cref{fig:trie}): its nodes are the suffixes of blocks in $\mathcal B$, its
+root is $\eps$, and the parent of a nonempty suffix drops its first letter. \emph{Mark} the
+root, every block in $\mathcal B$, and every node with at least two children. As in a
+compact trie \cite{Morrison68}, each non-root marked node connects to its nearest marked
+ancestor toward the root by an \emph{edge}, a nonempty word $Yz$ with last letter $z$ (at
+most $2h-1$ edges). Erase inside $Y$ as above while keeping $z$. Each $X\in\mathcal B$
+concatenates the edges on its path to the root; let $X^\circ$ concatenate the shortened
+edges.
 
 \input{figures/trie}
 
 \begin{lemma}[Shortening on a trie]\label{lem:trie}
-The map $X\mapsto X^\circ$ is injective on $\mathcal B$. Each $X^\circ$ is obtained from $X$ by
-deleting letters and has at most $(2h-1)K$ letters, and the words $X^\circ$ together use at most
-$(2h-1)K$ distinct letters. If a nonempty word $v$ over $\mathcal B$ is a hole of
-$\mathcal M_\ell$, then so is the word obtained from $v$ by replacing every letter $[X]$ by
-$[X^\circ]$.
+The map $X\mapsto X^\circ$ is injective on $\mathcal B$. Each $X^\circ$ is a subsequence of
+$X$ of length at most $(2h-1)K$, and the words $X^\circ$ together use at most $(2h-1)K$
+distinct letters. If a nonempty word $v$ over $\mathcal B$ is a hole of $\mathcal M_\ell$,
+then so is the word obtained from $v$ by replacing each letter $[X]$ with $[X^\circ]$.
 \end{lemma}
 \begin{proof}[Proof idea]
-Every position of $X^\circ$ corresponds to a position of $X$ with the same transition, for
-every entry state, and the exit states agree. The kept letters $z$ make the shortened
-blocks part where the old ones did. Hence $X\mapsto X^\circ$ is injective, and equal
-remaining suffixes at positions of two shortened blocks give equal ones at the
-corresponding positions of the old blocks (\cref{lem:cut-map}). So $\Lambda_\ell$ and
-$\Lfin_\ell$ relate new transitions only if they relate the old ones, and final targets
-are kept.
+Every cut of $X^\circ$ corresponds to a cut of $X$ carrying the same transition for every
+entry state, and the exit states agree. The retained letters $z$ ensure that shortened
+blocks diverge at the same branching nodes as the originals. Hence $X\mapsto X^\circ$ is
+injective, and equal remaining suffixes in two shortened blocks lift to equal remaining
+suffixes at the corresponding cuts of the original blocks (\cref{lem:cut-map}). Therefore
+$\Lambda_\ell$ and $\Lfin_\ell$ hold on shortened blocks only if they held on the originals,
+and final targets are preserved.
 \end{proof}
 
-The converse may fail, because shortening can remove admitted pairs. This does no harm: the
-descent only needs that a hole stays a hole. In \cref{ex:loop}, the blocks $00$ and $0$ of
-$00101$ lie on one path of the trie, and both of their letters are kept.
+The converse may fail because shortening can eliminate admitted pairs; this is harmless, as
+the descent only requires holes to be preserved. In \cref{ex:loop}, the blocks $00$ and $0$
+of $00101$ lie on a single path in the trie, and both of their letters are retained.
 
 \subsection{The Descent}
 \label{sec:descent}
 
-We now go down the hierarchy of a hole $w$, from its top level to level $0$, and keep at
-each level $j$ a hole of $\mathcal M_j$ that is short and has few distinct letters.
+We now descend the hierarchy of a hole $w$ from its top level to level~$0$, maintaining at
+each level $j$ a hole of $\mathcal M_j$ that is short and uses few distinct letters.
 
 \begin{theorem}[Bounded length]\label{thm:search}
-Let $\mathcal M_0$ be a transition reader with $N$ states, $w$ a nonempty hole of
-$\mathcal M_0$ of depth $d$, and $\mathcal M_{j+1}=(\mathcal M_j)_{\ell_j}$ the derived
-readers along the hierarchy of $w$. If each $\mathcal M_j$ with $j<d$ has at most $K$
-actions, then $\mathcal M_0$ has a hole of length at most $(N+d)\,(1+2K)^{d(d+1)/2}$.
+Let $\mathcal M_0$ be an $N$-state transition reader, $w$ a nonempty hole of $\mathcal M_0$
+of depth $d$, and $\mathcal M_{j+1}=(\mathcal M_j)_{\ell_j}$ the derived readers along the
+hierarchy of $w$. If each $\mathcal M_j$ ($j<d$) has at most $K$ actions, then $\mathcal M_0$
+has a hole of length at most $(N+d)\,(1+2K)^{d(d+1)/2}$.
 \end{theorem}
 \begin{proof}
-We start at the top level, where loop deletion works. By \cref{lem:der-holes}, $u_d$ is a
-hole of $\mathcal M_d$, and it is unary, so every pair of its cuts is a comparison and a
-deletion cannot create a new one. Deleting the letters between two cuts with the same
-state, neither of them the last cut, leaves a word whose transitions form a subsequence of
-the old ones with the same last transition. So $\mathcal M_d$ has a unary hole $v_d$ of at
-most $N+d$ letters.
+We start at the top level $d$, where loop deletion works. By \cref{lem:der-holes}, $u_d$ is
+a unary hole of $\mathcal M_d$; because every pair of cuts in a unary word is already a
+comparison, excising a factor between two nonfinal cuts with the same state creates no new
+comparisons and leaves a subsequence of the original transitions with the same final
+transition. Thus $\mathcal M_d$ has a unary hole $v_d$ of length at most $N+d$.
 
-Each step down shortens the blocks and then expands them. Let $1\le j\le d$, and let $v_j$
-be a hole of $\mathcal M_j$ with $h_j$ distinct letters; these are blocks that avoid
-$\ell_{j-1}$. Apply \cref{lem:trie} to $\mathcal M_{j-1}$, $\ell_{j-1}$, and the set of
-these blocks, and expand the resulting hole of $\mathcal M_j$: by \cref{lem:der-holes},
-the expansion $v_{j-1}$ is a hole of $\mathcal M_{j-1}$. With $C=1+2K$, a shortened block
-with its closing marker has at most $1+(2h_j-1)K\le C\,h_j$ letters, and $v_{j-1}$ has at
-most that many distinct letters. Hence $h_{j-1}\le C\,h_j$ and
-$\len{v_{j-1}}\le C\,h_j\,\len{v_j}$. From $h_d=1$ we get $h_j\le C^{d-j}$ and
-$\len{v_0}\le(N+d)\,C^{1+2+\dots+d}$.
+At each downward step from level $j$ ($1\le j\le d$) to level $j-1$, let $v_j$ be a hole of
+$\mathcal M_j$ using $h_j$ distinct letters (blocks avoiding $\ell_{j-1}$). Applying
+\cref{lem:trie} to $\mathcal M_{j-1}$, $\ell_{j-1}$, and this set of blocks and expanding
+the resulting hole of $\mathcal M_j$ gives, by \cref{lem:der-holes}, a hole $v_{j-1}$ of
+$\mathcal M_{j-1}$. Setting $C=1+2K$, each shortened block plus its closing marker has at
+most $1+(2h_j-1)K\le C\,h_j$ letters, and $v_{j-1}$ uses at most that many distinct letters.
+Hence $h_{j-1}\le C\,h_j$ and $\len{v_{j-1}}\le C\,h_j\,\len{v_j}$. Starting from $h_d=1$
+and $\len{v_d}\le N+d$, induction yields $h_j\le C^{d-j}$ and
+$\len{v_0}\le(N+d)\,C^{1+2+\dots+d}=(N+d)\,C^{d(d+1)/2}$.
 \end{proof}
 
-The hierarchy of $v_{j-1}$ need not be the one of $w$: the induction keeps holes of the fixed readers $\mathcal M_j$. A machine with $n$ states can have $n^n$ actions, too
-many for the readers of $(\phi,x,y)$, which have $2^{2k+1}$ states. For \cref{sec:decision} we count their actions through the variables.
+Note that the hierarchy of $v_{j-1}$ need not coincide with that of $w$: the induction
+tracks holes of the fixed derived readers $\mathcal M_j$. While a general $N$-state machine
+can have up to $N^N$ actions (which is doubly exponential for the $2^{2k+1}$-state
+constraint readers), we bound their transition monoids directly via the $k$ variables.
 
 \begin{lemma}[Actions]\label{lem:actions}
 \begin{enumerate}[nosep]
-\item The automaton of the readers of $(\phi,x,y)$ has at most $2^{3k^2+2k}$ actions on its
+\item The DFA \eqref{eq:reader} of $(\phi,x,y)$ has at most $2^{3k^2+2k}$ actions on its
   $2\cdot4^k$ states.
 \item If $\mathcal M_0$ has $N$ states and at most $A$ actions, then $\mathcal M_j$ has at
   most $A\,(N+j)^j$ actions.
 \end{enumerate}
 \end{lemma}
 \begin{proof}[Proof idea]
-(1) The maps $E_i$ and $G_i$ commute with unions, so a word acts on $U$ and $L$ through two
-relations on $V$, of $2k^2$ bits. Its effect on the bit is determined by $2k+k^2$ bits,
-which record readiness at the cuts before its end. (2) On the states of
-$\mathcal M_0$, a word of $\mathcal M_j$ acts as a word of $\mathcal M_0$, and each of the
-$j$ added states has at most $N+j$ images.
+(1) Because $E_i$ and $G_i$ distribute over unions, a word $v$ acts on $U$ and $L$ via two
+binary relations on $V$ ($2k^2$ bits). Its effect on the latch bit is determined by two
+subsets and one binary relation on $V$ ($2k+k^2$ bits) recording which variables trigger
+readiness at cuts $c<\len v$. (2) On the states of $\mathcal M_0$, every word of
+$\mathcal M_j$ acts like some word of $\mathcal M_0$, while each of the $j$ added start
+states has at most $N+j$ possible images.
 \end{proof}
 

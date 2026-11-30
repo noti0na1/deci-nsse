@@ -117,7 +117,7 @@ variable from above are the $Y$-literals with roots $Y_j$, $j\le m$, and label $
 $B=\Bot$. (As an upper bound, a literal $z=\Top$ is compatible with every lower bound, and
 dually for $z=\Bot$.)
 
-\emph{Every clash is inherited or an event.} Let a lower literal with root $u$ and an upper
+\emph{Every clash is inherited or satisfies (a)--(c).} Let a lower literal with root $u$ and an upper
 literal with root $v$ form a label clash, with $\Psi_w\der u\le v$. If both literals are old,
 then $\phi\der u\le v$ by \cref{lem:separation}, and $\phi$ has a label clash. The literal
 $T=\Top$ is not involved: $\Psi_w\der T\le v$ forces $v=T$, and no literal bounds $T$ from
@@ -135,7 +135,7 @@ $\gamma=\alpha$, then $\ready(U_\alpha,L_\alpha)$, which is (a). If $\gamma<\alp
 $s=\gamma$ and $e=\alpha$; then $\wsuf we=\wsub ws{s+m-e}$ is a prefix of $\wsuf ws$, so
 $(s,e)$ is a comparison with $L_s\cap U_e\ne\emptyset$, which is (c).
 
-\emph{Every event gives a clash.} A label clash of $\phi$ is one of $\Psi_w$. If
+\emph{Each of (a)--(c) yields a clash.} A label clash of $\phi$ is one of $\Psi_w$. If
 $v\in U_j\cap\VBot$, then $\Psi_w\der P_j\le v$, and the lower bound of $P_j$, with label
 $f$ or $\Top$, clashes with $v=\Bot$. If $v\in L_j\cap\VTop$, then $\Psi_w\der v\le Y_j$
 clashes with the constructor bound of $Y_j$. If $v\in U_j\cap L_j$, then

@@ -1,13 +1,11 @@
 \section*{Use of LLM-Based Tools}
 \todo{confirm wording}
-Tools based on large language models (LLMs) were used substantively in this work. They
-assisted with proof attempts and with checks of arguments and of candidate lemmas, they were
-used to write exploratory programs and to search for counterexamples, they produced large
-parts of the Lean formalization under the direction of the author, and they were used to
-draft and revise the text of this paper. Results of computer searches were treated as
-evidence, not as proofs of universal claims. The correctness of the decision procedures for
-flat constraints does not rest on these tools: it is established by proofs checked by the
-Lean kernel (\cref{sec:mechanization}). So are the correctness and the output size of the
-reduction. The complexity bounds, the flattening of nested terms, and the closed form of
-the length bound in the binary presentation are proved on paper only. The author is
-responsible for all statements and proofs in the paper.
+Large language models (LLMs) were used substantively in this work: to assist with proof
+attempts and check candidate lemmas, to write exploratory scripts and search for
+counterexamples, to generate large parts of the Lean formalization under the authors'
+direction, and to draft and revise this paper. Computer-search results were treated solely
+as heuristic evidence. Correctness of the decision procedures for flat constraints, as well
+as the correctness and polynomial output size of the hardness reduction, does not rely on
+LLMs and is verified by the Lean~4 kernel (\cref{sec:mechanization}). The complexity bounds,
+flattening of nested terms, and tightened binary length bound are proved on paper only. The
+authors take full responsibility for all statements and proofs in the paper.

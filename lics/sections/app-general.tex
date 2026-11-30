@@ -428,8 +428,8 @@ Let $\mathcal R$ be the reader of a side, with $N=2\cdot4^{2k}=2^{4k+1}$ states 
 alphabet $\Dir$, and let $n\ge1$. The three steps of the main text apply as follows.
 
 \emph{Two kinds of holes.} The reader has the rejected-path property, so by
-\cref{thm:kinds} a reader with a hole has a hole of length at most $N^2+3N\le2^{8k+3}$ or a
-hole that ends at a dead end.
+\cref{thm:kinds} a reader with a hole has a hole of length at most $N^2+3N\le4N^2=2^{8k+4}$
+or a hole that ends at a dead end.
 
 \emph{Depth.} A rejected state $(U,L,0)$ has $U\cap\Fup=\emptyset$, so its successor under
 a letter $a\in\Dir$ is $(\emptyset,G_a(L),0)$, which is rejected unless $G_a(L)$ meets
@@ -451,12 +451,11 @@ For $n\ge1$, the reader of a side has a hole iff it has a hole of length at most
 $e=4k+2+(2k+1)(4k+1)(28k^2+16k+4)\le224(k+1)^4$.
 \end{theorem}
 \begin{proof}
-As in the proof of \cref{thm:hole-decision}: a hole $w\ne\eps$ that ends at a dead end has
-depth $d\le4k+1$, the derived readers $\mathcal M_j$ with $j<d$ of the reader with the dead
-ends as rejected states have at most $K=2^{12k^2+4k}(N+d)^d$ actions, and $N+d\le2^{4k+2}$.
-So $K\le2^{28k^2+16k+2}$, $1+2K\le2^{28k^2+16k+4}$, and $d(d+1)/2\le(2k+1)(4k+1)$, and
-\cref{thm:search} gives a hole of length at most $2^e$. Moreover
-$e=224k^4+296k^3+156k^2+44k+6$, and $2^{8k+3}\le2^e$.
+As in the proof of \cref{thm:hole-decision}: a nonempty hole $w$ ending at a dead end has
+depth $d\le4k+1$, the derived readers $\mathcal M_j$ ($j<d$) of $\mathcal R$ have at most
+$K=2^{12k^2+4k}(N+d)^d$ actions, and $N+d\le2^{4k+2}$. Thus $K\le2^{28k^2+16k+2}$,
+$1+2K\le2^{28k^2+16k+4}$, and $d(d+1)/2\le(2k+1)(4k+1)$, so \cref{thm:search} yields a hole
+of length at most $2^e$. Moreover $e=224k^4+296k^3+156k^2+44k+6$, and $2^{8k+4}\le2^e$.
 \end{proof}
 
 \begin{proof}[Proof of the upper bound of \cref{thm:general}]
@@ -572,8 +571,8 @@ $w$ of $\mathcal S$, and \cref{prop:unsafe,thm:holes} for covariant systems of a
 \end{proof}
 
 The completeness assertion of \cref{thm:general} follows from
-\cref{thm:general-hardness} and the upper bound. Without the second reading of every
-letter the lift is incorrect: for $c=(1,0)$, a comparison whose gap has odd polarity
-relates cuts whose label sets lie in different copies, so an admitted comparison of the
-stopping reader would be lost. The systems $Z^c$ contain one literal $z=\Top$ and one
-literal $z=\Bot$, the two copies of $t=\Top$.
+\cref{thm:general-hardness} and the upper bound. Without doubling every letter, the variance
+lift fails: for $c=(1,0)$, a comparison whose gap has odd polarity relates cuts whose label
+sets reside in opposite signed copies, causing admitted comparisons of the stopping reader
+to be lost. The systems $Z^c$ contain one literal $z=\Top$ and one literal $z=\Bot$, the two
+copies of $t=\Top$.

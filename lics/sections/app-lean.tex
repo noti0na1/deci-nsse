@@ -129,8 +129,8 @@ the word $w^{(2)}$ & \lean{Complexity.Tiling.doubleWord}\\
   the dual system for the right side. Lean's proof for entailment uses only the general
   construction of \cref{app:general}: the signed system on $2k$ variables, four spines, and
   one reader with $2\cdot4^{2k}$ states (\lean{Monitor.card_state}) started at the roots of
-  either side. \Cref{rem:covariant-instance} relates the two. Proved in this paper only are
-  therefore: the statements of \cref{sec:spines,sec:bridge,sec:readers,app:spines} in their
+  either side. \Cref{rem:covariant-instance} relates the two. The following items are
+  therefore proved on paper only: the statements of \cref{sec:spines,sec:bridge,sec:readers,app:spines} in their
   two-spine form (\cref{lem:spine,thm:spine,lem:bridge,thm:clashes,thm:holes}),
   \cref{lem:rpp} for $\mathcal R_{\lside}$ and $\mathcal R_{\rside}$,
   \cref{lem:right-reader}, \cref{rem:covariant-instance}, and the closed form
@@ -151,8 +151,12 @@ the word $w^{(2)}$ & \lean{Complexity.Tiling.doubleWord}\\
   Lean's steps. Lean's proof for entailment applies the two statements to the signed
   system, where $m=2k$: depth at most $4k+1$ (\lean{Shortening.depth_le_of_deadEnd}), at
   most $2^{3b^2+2b}$ actions with $b=2k$ (\lean{Shortening.side_actionBound}), and holes of
-  length at most $2^{512(k+1)^4}$ (\lean{Shortening.sideBound}), a closed form that is
-  larger than the bound $2^e$ of \cref{thm:general-holes}.
+  length at most $2^{512(k+1)^4}$ (\lean{Shortening.sideBound}), a closed form larger than
+  the bound $2^e$ of \cref{thm:general-holes}. In addition,
+  \lean{Shortening.short_deadEnd_sideHole} restricts the rejected states to dead ends before
+  invoking \lean{Shortening.exists_short_hole}, so that the resulting short hole again ends
+  at a dead end, whereas \cref{thm:hole-decision,thm:general-holes} apply \cref{thm:search}
+  directly to the reader itself.
 \item \emph{One-letter steps.} The maps $E_i$ and $G_i$ of \eqref{eq:reader} require the
   root of a literal to lie in the given set. Lean's steps \lean{upperStep} and
   \lean{lowerStep} first close the set under the closure of the system:
@@ -258,8 +262,10 @@ the word $w^{(2)}$ & \lean{Complexity.Tiling.doubleWord}\\
   and the system has at most $18m+8$ variables and $128\,(n+1)(m+1)^2$ literals for a
   constructor of arity $n$; for the torus, $t$ is the cube of the number of tiles. That the
   reduction runs in polynomial time is not mechanized.
-\item \emph{Not mechanized.} Besides the items above: the translation of systems with
-  arbitrary terms (\cref{prop:flattening}); the remarks on cap automata in
+\item \emph{Not mechanized.} Besides the items above: the flattening of systems with
+  arbitrary nested terms (\cref{prop:flattening}; the flat expressibility of variable
+  inequalities at positive arity and its failure at arity zero are proved as
+  \lean{Characterization.le_definable_iff}); the remarks on cap automata in
   \cref{sec:readers,sec:rpp,app:spines}; and the counterexample of \cref{app:np03}.
 \end{itemize}
 \end{sloppypar}

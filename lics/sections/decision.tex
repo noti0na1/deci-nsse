@@ -2,64 +2,62 @@
 \label{sec:decision}
 \label{fig:algorithm}% the decision procedure is stated in the text of this section
 
-Steps 4 to 6 combine into a bound in the number $k$ of variables. A reader of
-$(\phi,x,y)$ with a hole has a short hole or a hole that ends at a dead end
-(\cref{thm:kinds}). The latter has depth at most $2k+1$ (\cref{thm:depth}) and is
-shortened by \cref{thm:search} with the counts of \cref{lem:actions}. The proof passes to a reader $\mathcal R'$ whose only rejected states are the dead ends, so
-that the short hole again ends at a dead end, as in the mechanized statement
-(\cref{app:lean}).
+Steps~4--6 now combine into an explicit length bound in terms of the number $k$ of
+variables: any constraint reader with a hole has either a hole of length at most $N^2+3N$ or
+a dead-end hole (\cref{thm:kinds}), which has depth at most $2k+1$ (\cref{thm:depth}) and
+compresses via \cref{thm:search} using the action bound of \cref{lem:actions}.
 
 \begin{theorem}[Short holes]\label{thm:hole-decision}
-Let $\mathcal R$ be one of the readers $\mathcal R_{\lside}$ and $\mathcal R_{\rside}$ of
+Let $\mathcal R$ be one of the readers $\mathcal R_{\lside}$ or $\mathcal R_{\rside}$ of
 $(\phi,x,y)$, where $\phi$ has $k$ variables. Then $\mathcal R$ has a hole iff it has a hole
 of length at most $\Lenb=2^{14(k+1)^4}$.
 \end{theorem}
 \begin{proof}
-Let $\mathcal R$ have a hole, and let $N=2^{2k+1}$ be its number of states. The reader has
-the rejected-path property (\cref{lem:rpp}), so by \cref{thm:kinds} it has a hole of length
-at most $N^2+3N\le2^{4k+3}\le\Lenb$, or a hole $w$ that ends at a dead end. In the second case,
-let $\mathcal R'$ be $\mathcal R$ with the dead ends as its only rejected states; its holes
-are the holes of $\mathcal R$ that end at a dead end. If $w=\eps$, we are done. Otherwise
-$d=\depth(w)\le2k+1$ by \cref{thm:depth}, and $w$ is a hole of the transition reader
-$\mathcal M_0$ of $\mathcal R'$. By \cref{lem:actions}, each derived reader $\mathcal M_j$
-with $j<d$ has at most $K=2^{3k^2+2k}(N+d)^d$ actions, so \cref{thm:search} gives a hole of
-$\mathcal R'$ of length at most $(N+d)(1+2K)^{d(d+1)/2}$. Here $N+d\le2^{2k+2}$, hence
-$K\le2^{7k^2+8k+2}$ and $1+2K\le2^{7k^2+8k+4}$, and $d(d+1)/2\le(2k+1)(k+1)$. The length is
-therefore at most $2^e$ with
+Suppose $\mathcal R$ has a hole, and let $N=2^{2k+1}$ be its number of states. Because
+$\mathcal R$ has the rejected-path property (\cref{lem:rpp}), \cref{thm:kinds} yields either
+a hole of length at most $N^2+3N\le4N^2=2^{4k+4}\le\Lenb$, or a hole $w$ ending at a dead
+end. In the second case, if $w=\eps$ we are done. Otherwise $d=\depth(w)\le2k+1$ by
+\cref{thm:depth}, and $w$ is a hole of the transition reader $\mathcal M_0$ of $\mathcal R$.
+By \cref{lem:actions}, each derived reader $\mathcal M_j$ ($j<d$) has at most
+$K=2^{3k^2+2k}(N+d)^d$ actions, so \cref{thm:search} yields a nonempty hole of
+$\mathcal M_0$ (and hence of $\mathcal R$) of length at most $(N+d)(1+2K)^{d(d+1)/2}$. Since
+$N+d\le2^{2k+2}$, we have $K\le2^{7k^2+8k+2}$, $1+2K\le2^{7k^2+8k+4}$, and
+$d(d+1)/2\le(2k+1)(k+1)$. The length is therefore at most $2^e$, where
 $e=2k+2+(2k+1)(k+1)(7k^2+8k+4)=14k^4+37k^3+39k^2+22k+6\le14(k+1)^4$.
 \end{proof}
 
-Whether a word is a hole is checked directly from \cref{def:reader}, so
-\cref{thm:hole-decision} gives a decision procedure. Its input is a flat system $\phi$ over
-$k$ variables and a query $x\le y$.
+Because checking whether a word is a hole directly implements \cref{def:reader},
+\cref{thm:hole-decision} yields a decision procedure for a flat system $\phi$ over $k$
+variables and a query $x\le y$:
 \begin{enumerate}[nosep]
 \item Answer \emph{entailed} if $\phi$ has a label clash or, over finite trees, a cycle clash.
-\item For each word $w$ of length at most $\Lenb$, including $\eps$, compute its run in the
-  automaton \eqref{eq:reader}. If some $w$ is a hole of $\mathcal R_{\lside}$ or
+\item For each word $w\in\{0,1\}^*$ of length at most $\Lenb$ (including $\eps$), compute
+  its run in the DFA \eqref{eq:reader}. If some $w$ is a hole of $\mathcal R_{\lside}$ or
   $\mathcal R_{\rside}$, answer \emph{not entailed}; otherwise answer \emph{entailed}.
 \end{enumerate}
 
 \begin{theorem}[Decidability]\label{thm:correct}
-This procedure decides $\phi\entails_{\Cls}x\le y$ for each of the tree
-classes $\Trees$, $\TreesReg$, and $\TreesFin$. Moreover,
+This procedure decides $\phi\entails_{\Cls}x\le y$ for each of the tree classes $\Trees$,
+$\TreesReg$, and $\TreesFin$. Moreover,
 \begin{equation}\label{eq:transfer}
  \phi\entails_{\mathrm{reg}}x\le y\iff\phi\entails x\le y,\qquad
  \phi\entails_{\mathrm{fin}}x\le y\iff\lnot\Sat_{\mathrm{fin}}(\phi)\ \lor\ \phi\entails x\le y .
 \end{equation}
 \end{theorem}
 \begin{proof}
-Let $\Cls$ be one of the classes. By \cref{thm:sat}, step~1 answers \emph{entailed} exactly
-when $\phi$ is unsatisfiable in $\Cls$, and then the entailment holds vacuously. Otherwise, by
+For any tree class $\Cls$, \cref{thm:sat} ensures that step~1 answers \emph{entailed} iff
+$\phi$ is unsatisfiable in $\Cls$ (in which case entailment holds vacuously). Otherwise, by
 \cref{prop:unsafe,thm:holes}, $\phi\not\entails_{\Cls}x\le y$ iff $\mathcal R_{\lside}$ or
-$\mathcal R_{\rside}$ has a hole, and by \cref{thm:hole-decision} step~2 finds a hole iff one
-exists. The readers do not depend on $\Cls$, which gives \eqref{eq:transfer}, as
-$\Sat_{\mathrm{reg}}(\phi)\iff\Sat(\phi)$.
+$\mathcal R_{\rside}$ has a hole, and by \cref{thm:hole-decision} step~2 detects a hole iff
+one exists. Since the readers do not depend on $\Cls$ and
+$\Sat_{\mathrm{reg}}(\phi)\iff\Sat(\phi)$, the transfer equivalences \eqref{eq:transfer}
+follow immediately.
 \end{proof}
 
-Together with the flattening of general systems (\cref{prop:flattening}), this proves the
-decidability assertion of \cref{thm:main}. That one automaton serves all three tree
-classes is already part of the reduction of \cite[Theorem~2]{NiehrenPriesnitz03}. The
-exception for finite trees in \eqref{eq:transfer} is needed:
-$\{x\le f(x,x),\ f(x,x)\le x\}$, the binary form of
-\cite[Example~1]{NiehrenPriesnitz03}, has no finite solution, so it entails every query
-over finite trees, but not over arbitrary trees.
+Combined with flattening (\cref{prop:flattening}), this proves the decidability assertion of
+\cref{thm:main}. That the same automaton serves all three tree classes was already part of
+the reduction of \cite[Theorem~2]{NiehrenPriesnitz03}. The satisfiability guard for finite
+trees in \eqref{eq:transfer} is necessary: $\{x\le f(x,x),\ f(x,x)\le x\}$, the binary
+version of \cite[Example~1]{NiehrenPriesnitz03}, has no finite solution and therefore
+entails $x\le y$ (for any fresh variable $y$) over finite trees, though not over arbitrary
+or regular trees.

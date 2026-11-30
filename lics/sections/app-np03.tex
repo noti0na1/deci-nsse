@@ -166,8 +166,7 @@ Induction on path length justifies the latter assertion even for infinite
 trees. Applying these two preservation facts to the remaining lower
 bounds proves the property for $Y$.
 
-For a tree $s$, let $s|_w$ denote its subtree at $w$, when $w$ belongs
-to its domain, and write $s(w)$ for its label there. We check the labels of $X$ and $Y$ at every common
+We check the labels of $X$ and $Y$ at every common
 path $w$, which suffices for covariant subtyping. If $Y(w)=\Top$,
 the labels compare. Otherwise, $w=1^j$ and $Y(w)=f$.
 For $j=0$, the bound $X\le f(\sigma(l_U),a)$ excludes a top root
@@ -180,14 +179,14 @@ child at $1$ constructors. The bounds
  a\le f(\Top,b),\qquad
  f(\Top,b)\le Y
 \]
-then force $a$ to be a constructor too: $X|_1\le a$ excludes $\Bot$,
+then force $a$ to be a constructor too: $X.1\le a$ excludes $\Bot$,
 and the upper bound on $a$ excludes $\Top$.
 Since $1^j$ also exists in $Y$, its root is a constructor.
 Decomposing these three inequalities gives the subtree inequalities
 \[
- X|_{11}\le a|_1\le b\le Y|_1.
+ X.11\le a.1\le b\le Y.1.
 \]
-By transitivity, $X|_{11}\le Y|_1$. Comparing at their common path
+By transitivity, $X.11\le Y.1$. Comparing at their common path
 $1^{j-2}$ yields
 $X(1^j)\le Y(1^{j-1})=f$, because $1^{j-1}$ is a proper prefix
 of a path in $Y$. Thus $X(w)\le Y(w)$ in every case, proving $X\le Y$.
@@ -199,8 +198,8 @@ The proof covers arbitrary trees and hence also regular and finite trees.
 
 Write $P_{\lside}(J(P))$ and $P_{\rside}(J(P))$ for the left and
 right cap automata obtained from $J(P)$ by NP03's Table~3.
-The rules used here can be read directly on these constraints: support
-between variables is trivial, as in NP03's Lemma~21.
+The rules used here can be read directly on these constraints: syntactic support
+(i.e., the closure) between variables is trivial, as in NP03's Lemma~21.
 States are pairs $(u,v)$ of variables or a blank
 coordinate, with initial state $(x,y)$, and an accepting sink.
 An upper bound $u\le f(u_0,u_1)$ and a lower bound

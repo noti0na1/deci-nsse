@@ -3,44 +3,46 @@
 \label{sec:closure}% the closure test is the last part of this section (run-in heading)
 
 \subparagraph*{Words.}
-A \emph{word} is a finite sequence of letters; $\eps$ is the empty word and $\len{w}$ the
-length of $w$. In \cref{sec:prelim,sec:holes} the alphabet is $\{0,1\}$. A \emph{cut} of $w$ is
-an integer $0\le j\le\len w$; cut $j$ separates the first $j$ letters from the rest. We write
-$w[i]$ for the letter after cut $i$ (so $0\le i<\len w$), and $\wpre wj$, $\wsub wjh$,
-$\wsuf wj$ for the prefix, factor, and suffix of $w$ delimited by the indicated cuts; for
-example $\wpre{010}{2}=01$ and $\wsuf{010}{1}=10$. We write $u\pre w$ when $u$ is a prefix of
-$w$. A positive integer $p$ is a \emph{period} of $w$ if $w[i]=w[i-p]$ for $p\le i<\len w$,
-and a \emph{border} of $w$ is a word $u\ne w$ that is both a prefix and a suffix of $w$
-\cite{Lothaire02}. For $0<p\le\len w$, the number $p$ is a period of $w$ iff $\wsuf wp\pre w$,
-that is, iff $\wsuf wp$ is a border of $w$.
+A \emph{word} is a finite sequence of letters; $\eps$ is the empty word and $\len{w}$ its
+length. In \cref{sec:prelim,sec:holes} the alphabet is $\{0,1\}$. A \emph{cut} of $w$ is an
+integer $0\le j\le\len w$ separating the first $j$ letters from the rest, and a
+\emph{position} is an index $0\le i<\len w$; $w[i]$ is the letter at position $i$. We write
+$\wpre wj$, $\wsub wjh$, and $\wsuf wj$ for the prefix, factor, and suffix delimited by
+these cuts (e.g., $\wpre{010}{2}=01$, $\wsuf{010}{1}=10$), and $u\pre w$ if $u$ is a prefix
+of $w$. A positive integer $p$ is a \emph{period} of $w$ if $w[i]=w[i-p]$ for
+$p\le i<\len w$, and a \emph{border} of $w$ is a proper factor $u\ne w$ that is both a
+prefix and a suffix of $w$ \cite{Lothaire02}. For $0<p\le\len w$, $p$ is a period of $w$ iff
+$\wsuf wp\pre w$ (i.e., $\wsuf wp$ is a border of $w$).
 
 \subparagraph*{Trees and non-structural subtyping.}
-Types are trees over the signature $\BFT$, in which $f$ is binary and $\Bot,\Top$ are
-constants. Following Niehren and Priesnitz \cite{NiehrenPriesnitz03}, a \emph{tree} is a partial map
-$t:\{0,1\}^*\rightharpoonup\BFT$ whose domain is prefix closed, contains $\eps$, and satisfies
-$wi\in\dom(t)$ iff $t(w)=f$, for all words $w$ and $i\in\{0,1\}$. Thus $\Bot$ and $\Top$ label
-leaves, and every $f$-node has a $0$-child and a $1$-child. We write $f(t_0,t_1)$ for the tree
-with root label $f$ and children $t_0,t_1$, and $t.\eta$ for the subtree $w\mapsto t(\eta w)$
-of $t$ at $\eta\in\dom(t)$. A tree is \emph{finite} if its domain is finite and \emph{regular}
-if it has finitely many distinct subtrees \cite{Courcelle83}; finite trees model simple types,
-regular and arbitrary trees model recursive types. Let $\Trees$, $\TreesReg$, and $\TreesFin$
-be the sets of all, regular, and finite trees; $\Cls$ ranges over these three \emph{tree
-classes}.
+Types are trees over the signature $\BFT$, where $f$ is a binary constructor and $\Bot,\Top$
+are constants. Following Niehren and Priesnitz \cite{NiehrenPriesnitz03}, a \emph{tree} is a
+partial map $t:\{0,1\}^*\rightharpoonup\BFT$ whose domain is prefix-closed, contains $\eps$,
+and satisfies $wi\in\dom(t)$ iff $t(w)=f$, for all words $w$ and $i\in\{0,1\}$. Thus $\Bot$
+and $\Top$ label leaves, while every $f$-node has a $0$-child and a $1$-child. We write
+$f(t_0,t_1)$ for the tree with root label $f$ and children $t_0,t_1$, and $t.\eta$ for the
+subtree $w\mapsto t(\eta w)$ of $t$ at $\eta\in\dom(t)$. A tree is \emph{finite} if its
+domain is finite and \emph{regular} if it has finitely many distinct subtrees
+\cite{Courcelle83}; finite trees model simple types, whereas regular and arbitrary trees
+model recursive types. Let $\Trees$, $\TreesReg$, and $\TreesFin$ denote the sets of all,
+regular, and finite trees; $\Cls$ ranges over these three \emph{tree classes}.
 
-Order the labels by $\Bot<f<\Top$. \emph{Non-structural subtyping}
+Order the labels linearly by $\Bot<f<\Top$. \emph{Non-structural subtyping}
 \cite{AmadioCardelli93,PalsbergWandOKeefe97,NiehrenPriesnitz03} is the relation
 \begin{equation}\label{eq:order}
  t\le u\quad\Longleftrightarrow\quad t(w)\le u(w)\ \text{ for all } w\in\dom(t)\cap\dom(u).
 \end{equation}
-It is a partial order with $\Bot\le t\le\Top$ for every tree $t$, and
-$f(t_0,t_1)\le f(u_0,u_1)$ iff $t_0\le u_0$ and $t_1\le u_1$; it is the coinductive
-reading of these rules, as needed for infinite trees \cite{BrandtHenglein98}. The order
-relates trees of different shapes, for instance $\Bot\le f(\Top,\Bot)$.
+It is a partial order satisfying $\Bot\le t\le\Top$ for every tree $t$, and
+$f(t_0,t_1)\le f(u_0,u_1)$ iff $t_0\le u_0$ and $t_1\le u_1$; equivalently, it is the
+greatest fixed point (coinductive interpretation) of these rules, as required for infinite
+trees \cite{AmadioCardelli93,BrandtHenglein98}. Because of $\Bot$ and $\Top$, the order
+relates trees of different shapes, such as $\Bot\le f(\Top,\Bot)$.
 
-A failure of $t\le u$ can be read off along a single word. The \emph{label of $t$ along $w$},
-written $\lab t(w)$, is the label of $t$ at the longest prefix of $w$ in $\dom(t)$: follow
-$w$ into $t$ and stop early at a leaf. Thus $\lab t(w)=\Top$ iff some prefix of $w$ is a
-$\Top$-leaf of $t$ (the formula $\mathit{pref}^{\Top}_{w}$ of \cite{NiehrenPriesnitz03}).
+Any failure of $t\le u$ can be witnessed along a single word. The \emph{label of $t$ along
+$w$}, written $\lab t(w)$, is the label of $t$ at the longest prefix of $w$ in $\dom(t)$:
+follow $w$ from the root of $t$, stopping early if a leaf is reached. Thus
+$\lab t(w)=\Top$ iff some prefix of $w$ is a $\Top$-leaf of $t$ (corresponding to the
+predicate $\mathit{pref}^{\Top}_{w}$ of \cite{NiehrenPriesnitz03}).
 
 \begin{lemma}[Labels along words; cf.\ {\cite[Proposition~6]{NiehrenPriesnitz99}}]\label{lem:labels}
 For all trees $t,u$: \ $t\le u$ iff $\lab t(w)\le\lab u(w)$ for every word $w$.
@@ -56,7 +58,7 @@ of \emph{literals} of the four forms
 the constraint language of Niehren and Priesnitz \cite{NiehrenPriesnitz03}. We call the first two an
 \emph{upper} and a \emph{lower constructor literal} with \emph{root} $z$. An assignment
 $\sigma:V\to\Cls$ is a \emph{solution} of $\phi$ in $\Cls$, written $\sigma\models\phi$, if it
-satisfies every literal under the order \eqref{eq:order}; $\Sat_{\Cls}(\phi)$ states that such
+satisfies every literal under \eqref{eq:order}; $\Sat_{\Cls}(\phi)$ asserts that such
 a solution exists. For $x,y\in V$,
 \begin{equation}\label{eq:entailment}
  \phi\entails_{\Cls}x\le y\quad\Longleftrightarrow\quad
@@ -66,51 +68,52 @@ We omit $\Cls$ for arbitrary trees and write $\mathrm{reg}$, $\mathrm{fin}$ for 
 classes. An unsatisfiable system entails every query. \emph{Non-structural subtype
 entailment} (\NSSE) is the problem of deciding \eqref{eq:entailment}.
 
-The flat syntax loses no generality \cite[Sections~2.3--2.4]{NiehrenPriesnitz03}: systems
-and queries with arbitrary terms are translated in polynomial time into flat systems with
-linearly many variables and a variable query, with the same answer in each tree class
-(\cref{prop:flattening}).
+Restricting to flat syntax loses no generality \cite[Sections~2.3--2.4]{NiehrenPriesnitz03}:
+systems and queries with arbitrary nested terms translate in polynomial time into flat
+systems with linearly many variables and a variable query, preserving entailment in every
+tree class (\cref{prop:flattening}).
 
 \begin{example}[Running example]\label{ex:running}
-Let $\phi=\{x\le f(y,y)\}$ and consider the query $x\le y$; this simplifies
-\cite[Example~3]{NiehrenPriesnitz03}. The system says that both children of $x$ lie below
-$y$; it does not put $x$ itself below $y$. Indeed
+Let $\phi=\{x\le f(y,y)\}$ with query $x\le y$, simplifying
+\cite[Example~3]{NiehrenPriesnitz03}. The constraint puts both children of $x$ (when $x$ is
+a constructor) below $y$, without putting $x$ itself below $y$. Indeed,
 $\sigma(x)=f(f(\Bot,\Top),\Bot)$ and $\sigma(y)=f(\Bot,\Top)$ form a solution
-(\cref{fig:running-trees}), and $\sigma(x)\not\le\sigma(y)$ because the $0$-child of
-$\sigma(x)$ is a constructor and that of $\sigma(y)$ is $\Bot$. So
-$\phi\not\entails x\le y$. Along the word $01$ the label of $\sigma(x)$ is $\Top$ and that of
-$\sigma(y)$ is $\Bot$.
+(\cref{fig:running-trees}) with $\sigma(x)\not\le\sigma(y)$, since their $0$-children are
+$f(\Bot,\Top)$ and $\Bot$; thus $\phi\not\entails x\le y$. Along $01$,
+$\lab{\sigma(x)}(01)=\Top$ and $\lab{\sigma(y)}(01)=\Bot$.
 \end{example}
 
 \input{figures/running-trees}
 
 \subparagraph*{Satisfiability: closure and clashes.}
-Satisfiability is decided by a classical test. The \emph{closure} of $\phi$ is the least
-reflexive and transitive relation $\phi\der u\le v$ on $V$ that is closed under \emph{decomposition}:
+Satisfiability is decided by a classical closure test. The \emph{closure} of $\phi$ is the
+least reflexive and transitive relation $\phi\der u\le v$ on $V$ closed under
+\emph{decomposition}:
 \begin{equation}\label{eq:decomposition}
  f(a_0,a_1)\le u\in\phi,\quad \phi\der u\le v,\quad v\le f(b_0,b_1)\in\phi
  \quad\Longrightarrow\quad \phi\der a_0\le b_0\ \text{ and }\ \phi\der a_1\le b_1 .
 \end{equation}
-It has at most $k^2$ pairs, is computed by saturation, and is sound: $\phi\der u\le v$ implies
-$\sigma(u)\le\sigma(v)$ in every solution. A \emph{label clash} of $\phi$ consists of a
-literal that bounds a variable $u$ from below, a literal that bounds a variable $v$ from
-above, and $\phi\der u\le v$, such that the two root labels are incompatible: $u=\Top$ with
-$v=\Bot$, or $u=\Top$ with $v\le f(\cdot,\cdot)$, or $f(\cdot,\cdot)\le u$ with $v=\Bot$.
-A \emph{cycle clash} consists of variables $a,b$ with $\phi\der a\le b$ and a nonempty word
-$\eta$ along which lower constructor literals lead from $a$ back to $a$ and upper ones from $b$
-back to $b$: $\phi\der\eta(a)\le a$ and $\phi\der b\le\eta(b)$ in the notation
-of \eqref{eq:path-bounds} below. It forces constructors along all powers of $\eta$. Both
+It contains at most $k^2$ pairs, is computed by fixpoint saturation, and is sound:
+$\phi\der u\le v$ implies $\sigma(u)\le\sigma(v)$ in every solution. A \emph{label clash} of
+$\phi$ consists of a literal bounding $u$ from below, a literal bounding $v$ from above, and
+$\phi\der u\le v$, with incompatible root labels: $u=\Top$ with $v=\Bot$, or $u=\Top$ with
+$v\le f(\cdot,\cdot)$, or $f(\cdot,\cdot)\le u$ with $v=\Bot$. A \emph{cycle clash} consists
+of variables $a,b$ with $\phi\der a\le b$ and a nonempty word $\eta$ along which lower
+constructor literals lead from $a$ back to $a$ and upper ones lead from $b$ back to $b$
+(formally, $\phi\der\eta(a)\le a$ and $\phi\der b\le\eta(b)$ in the path-bound notation of
+\eqref{eq:path-bounds}); it forces constructor nodes along all powers of $\eta$. Both
 notions are those of \cite[Tables~4 and~6]{NiehrenPriesnitz03}.
 
 \begin{theorem}[Satisfiability {\cite[Theorem~3]{NiehrenPriesnitz03}}]\label{thm:sat}
 A flat system is satisfiable in $\Trees$ iff it is satisfiable in $\TreesReg$ iff it has no
 label clash. It is satisfiable in $\TreesFin$ iff it has neither a label clash nor a cycle
-clash. Moreover, every system $\phi$ without a label clash has a solution $\shape^\phi$ in
-regular trees, its \emph{least-shape solution}, which is finite when $\phi$ has no cycle
+clash. Moreover, every system $\phi$ without a label clash has a regular solution
+$\shape^\phi$, its \emph{least-shape solution}, which is finite when $\phi$ has no cycle
 clash.
 \end{theorem}
 
-The least-shape solution has constructors only where every solution has them. Closure
-tests of this kind are classical \cite{KozenPalsbergSchwartzbach94}, for infinite trees
-\cite{PalsbergOKeefe95,Pottier96} and for finite trees and solutions of least shape
-\cite{PalsbergWandOKeefe97}; \cref{app:closure} gives proofs in our notation.
+The least-shape solution places constructors only where every solution must. Closure-based
+satisfiability tests are classical for partial types
+\cite{OKeefeWand92,KozenPalsbergSchwartzbach94}, infinite trees
+\cite{PalsbergOKeefe95,Pottier96}, and finite trees via least-shape solutions
+\cite{PalsbergWandOKeefe97}; \cref{app:closure} gives self-contained proofs in our notation.

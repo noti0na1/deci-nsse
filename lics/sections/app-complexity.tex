@@ -34,15 +34,15 @@ The last claim follows from \cref{thm:sat}.
 \end{proof}
 
 \subparagraph*{Checking a guessed word.}
-In the proof of \cref{thm:complexity}, the nondeterministic procedure writes a side and a
-word $w$ of length at most $\Lenb=2^{14(k+1)^4}$. It then computes the states at the
-$\len w+1$ cuts by \cref{lem:poly-tests}, tests that the last one is rejected, and, for
-each pair of cuts $s<e$, tests whether $\wsuf we$ is a prefix of $\wsuf ws$ by comparing
-at most $\len w$ letters and, if so, whether the pair of states is admitted. This takes
-time $(\len w+1)^3\cdot\operatorname{poly}(\insize\phi)$, which is
-$2^{O(k^4)}\cdot\operatorname{poly}(\insize\phi)$. The empty word is a hole iff the initial
-state is rejected. By \cref{thm:hole-decision}, some guess succeeds iff one of the readers
-has a hole, and by \cref{thm:sat,prop:unsafe,thm:holes} this holds, for a system that is
-satisfiable in $\Cls$, iff the entailment fails in $\Cls$. For systems and queries with
-arbitrary terms, \cref{prop:flattening} first produces in polynomial time a flat system
-with $O(\insize\phi)$ variables and the same answer in each tree class.
+In the proof of \cref{thm:complexity}, the nondeterministic procedure guesses a side and a
+word $w$ of length at most $\Lenb=2^{14(k+1)^4}$. It then computes the states at all
+$\len w+1$ cuts via \cref{lem:poly-tests}, verifies that the final state is rejected, and
+checks for every pair of cuts $s<e$ whether $\wsuf we\pre\wsuf ws$ (by comparing at most
+$\len w$ letters) and, if so, whether the pair of states is admitted. This runs in time
+$(\len w+1)^3\cdot\operatorname{poly}(\insize\phi)=2^{O(k^4)}\cdot\operatorname{poly}(\insize\phi)$.
+The empty word is a hole iff the initial state is rejected. By \cref{thm:hole-decision},
+some guess succeeds iff one of the readers has a hole, and by
+\cref{thm:sat,prop:unsafe,thm:holes} this holds (for a system satisfiable in $\Cls$) iff
+entailment fails in $\Cls$. For systems and queries with arbitrary nested terms,
+\cref{prop:flattening} first constructs in polynomial time an equivalent flat system with
+$O(\insize\phi)$ variables.

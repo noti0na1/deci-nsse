@@ -1,26 +1,26 @@
 \section{Two Kinds of Holes}
 \label{sec:kinds}
 
-Loop deletion fails for readers in general, so we first ask what the readers of
-$(\phi,x,y)$ have that an arbitrary reader lacks. It is a property of their rejected
-states. It does not let us shorten a hole, but we can extend one, and the extension
-either stops or leads to a short hole.
+Because loop deletion fails for arbitrary readers, we isolate a structural property of the
+readers of $(\phi,x,y)$ concerning their rejected states. Although it does not directly
+shorten a hole, it lets us \emph{extend} any hole through rejected states until the
+extension either stops at a dead end or yields a short hole.
 
 \subparagraph*{The rejected-path property.}
 \label{sec:rpp}
-Look again at the left reader of the running example (\cref{fig:reader}). The rejected cuts of a nonempty word are the cuts $1,2,3,\dots$, so they form an interval. And the only
-admitted pair, $(A,B)$, ends at $B$, so a comparison can be admitted only if it ends at
-cut~$1$, the first rejected cut. Both facts hold for all readers of $(\phi,x,y)$
-(\cref{lem:rpp}), and \cref{thm:kinds} needs nothing else. A cut $j$ is
-rejected if $q_j\in\Rej$; for a rejected word $w$, let $J(w)$ be its \emph{first rejected
-cut}.
+Consider again the left reader of \cref{ex:reader} (\cref{fig:reader}). The rejected cuts
+of any nonempty word are $1,2,3,\dots$, forming a contiguous interval; moreover, the sole
+admitted pair $(A,B)$ ends at $B$, so every admitted comparison ends at cut~$1$, the first
+rejected cut. Both properties hold for every constraint reader (\cref{lem:rpp}), and
+\cref{thm:kinds} uses nothing else. Call a cut $j$ \emph{rejected} if $q_j\in\Rej$; for a
+rejected word $w$, let $J(w)$ denote its \emph{first rejected cut}.
 
 \begin{definition}[Rejected-path property]\label{def:rpp}
-A reader has the \emph{rejected-path property} if it satisfies
+A reader has the \emph{rejected-path property} if it satisfies:
 \begin{description}[nosep,font=\normalfont\itshape]
 \item[betweenness:] if two prefixes of a word are rejected, then so is every prefix between
   them;
-\item[early admission:] every admitted comparison $(s,e)$ of a rejected word $w$ has
+\item[early admission:] every admitted comparison $(s,e)$ of a rejected word $w$ satisfies
   $e\le J(w)$.
 \end{description}
 \end{definition}
@@ -30,81 +30,79 @@ The readers $\mathcal R_{\lside}$ and $\mathcal R_{\rside}$ of $(\phi,x,y)$ have
 rejected-path property, whether or not $\phi$ is satisfiable.
 \end{lemma}
 \begin{proof}
-Both conditions rest on one fact about $\mathcal R_{\lside}$: after a rejected cut, the set
-$U$ is empty for good. At a rejected cut, no constructor bounds the subtree of $x$ from
-above, and from the next cut on, no variable bounds it at all: if $(U,L,b)$ is rejected,
-then $U\cap\Fup=\emptyset$, so $E_i(U)=\emptyset$ for both letters, and
-$E_i(\emptyset)=\emptyset$. Hence $U_j=\emptyset$ at every cut $j>J(w)$ of a rejected word
-$w$. An admitted comparison $(s,e)$ needs a variable in $U_e$, so $e\le J(w)$. For
-betweenness, suppose that a cut $j>J(w)$ is not rejected. Since $U_j\cap\Fup=\emptyset$,
-either $b_j=1$ or $\ready(U_j,L_j)$; in both cases the bit is set at all later cuts, and
-none of them is rejected. The argument for $\mathcal R_{\rside}$ is symmetric, with $L$,
-$G_i$, and $\Fdn$.
+Both conditions follow from one fact about $\mathcal R_{\lside}$: after a rejected cut, $U$
+remains empty thereafter. Indeed, $(U,L,b)\in\Rej_{\lside}$ implies $U\cap\Fup=\emptyset$,
+so $E_i(U)=\emptyset$ for both $i\in\{0,1\}$, and $E_i(\emptyset)=\emptyset$; thus
+$U_j=\emptyset$ for all $j>J(w)$ on a rejected word $w$. Since an admitted comparison
+$(s,e)$ needs $L_s\cap U_e\ne\emptyset$, we get $e\le J(w)$ (early admission). For
+betweenness, if a cut $j>J(w)$ is non-rejected, then $U_j\cap\Fup=\emptyset$ forces $b_j=1$
+or $\ready(U_j,L_j)$; either way the latch stays set after $j$, so no later cut is rejected.
+The proof for $\mathcal R_{\rside}$ is symmetric, with $L$, $G_i$, and $\Fdn$.
 \end{proof}
 
-Both conditions are among the restrictions of the cap automata constructed in
-\cite[Definition~3 and Proposition~14]{NiehrenPriesnitz03}; new is their use in
+Both properties appear among the cap-automaton restrictions of
+\cite[Definition~3 and Proposition~14]{NiehrenPriesnitz03}; we use them here for
 \cref{thm:kinds}.
 
 \subparagraph*{Extending a hole.}
-A hole stays a hole when it is extended to a longer rejected word.
+Under early admission, every rejected extension of a hole remains a hole.
 
 \begin{lemma}[Rejected extension]\label{lem:extension}
-In a reader with early admission, let $v$ be a hole and $w$ a rejected word with
-$v\pre w$. Then $w$ is a hole.
+In a reader with early admission, if $v$ is a hole and $w$ is a rejected word with
+$v\pre w$, then $w$ is also a hole.
 \end{lemma}
 \begin{proof}
-Extending a word creates no comparison between its old cuts, and no admitted comparison
-ends at a new cut. Indeed, $v$ is rejected, so $J(w)=J(v)\le\len v$, and an admitted
-comparison $(s,e)$ of $w$ has $e\le J(w)$. So it would be an admitted comparison of $v$.
+Every comparison $(s,e)$ of $w$ with $e\le\len v$ is already a comparison of $v$. Moreover,
+$J(w)=J(v)\le\len v$ since $v$ is rejected, so early admission excludes admitted comparisons
+ending at $e>\len v$. Any admitted comparison of $w$ would thus be one of $v$.
 \end{proof}
 
-How far can a hole be extended? In \cref{ex:reader} there is no
-limit, since every extension of $01$ ends in the rejected state $C$. The reader of
-\cref{ex:loop} also has the rejected-path property, but its hole $00101$ cannot be
-extended at all, because every letter leads from $r$ to the sink, which is not rejected.
-We call a rejected state a \emph{dead end} if every letter leads
-from it to a state that is not rejected. A word that ends at a dead end has no rejected
-proper extension: its extensions by one letter are not rejected, and a longer one cannot
-be rejected either, because the rejected prefixes of a word form an interval (betweenness).
+How far can a hole be extended? In \cref{ex:reader}, every extension of $01$ lands in the
+rejected state $C$, so extension never stops. In \cref{ex:loop} (which also has the
+rejected-path property), $00101$ cannot be extended, since every letter takes $r$ to the
+non-rejected sink $h$. A rejected state is a \emph{dead end} if every letter maps it to a
+non-rejected state. By betweenness, a word ending at a dead end has no rejected proper
+extension: its one-letter extensions are non-rejected, so no longer extension can be
+rejected.
 
 \begin{theorem}[Two kinds of holes]\label{thm:kinds}
-Let $\mathcal R$ be a reader with $N$ states that has the rejected-path property. If
-$\mathcal R$ has a hole, then it has a hole that ends at a dead end or a hole of length at
-most $N^2+3N$.
+Let $\mathcal R$ be an $N$-state reader with the rejected-path property. If $\mathcal R$ has
+a hole, then it has either a hole ending at a dead end or a hole of length at most
+$N^2+3N$.
 \end{theorem}
 \begin{proof}[Proof idea (full proof in \cref{app:kinds})]
-Let $w_0$ be a hole. We extend it letter by letter through rejected states; every word on
-the way is a hole (\cref{lem:extension}). If no extension goes on forever, none visits a
-state twice, and one that cannot be continued ends at a dead end.
+Start from a hole $w_0$ and extend it letter by letter through rejected states; every word
+reached is a hole (\cref{lem:extension}). If no such extension continues indefinitely, no
+extension through rejected states can repeat a state, so a maximal extension terminates at a
+dead end.
 
-Otherwise some extension runs into a cycle of rejected states, of length $\nu\le N$.
-Following the cycle forever spells an infinite word $\Omega$, as for the lasso-shaped
-witnesses of automata on infinite words \cite{Buchi62}. Every prefix of $\Omega$ that
-extends $w_0$ is a hole. So no two cuts of $\Omega$ with equal suffixes have an admitted
-pair of states: they would form an admitted comparison of every long prefix. These holes may all be long, and we obtain a short hole in two moves.
+Otherwise, some extension enters a cycle of rejected states of length $\nu\le N$. Repeating
+this cycle yields an eventually periodic infinite word $\Omega$, analogously to lasso
+witnesses for $\omega$-automata \cite{Buchi62}. Every prefix of $\Omega$ extending $w_0$ is
+a hole, so $\Omega$ has no two cuts $s<e$ with equal suffixes ($\wsuf\Omega s=\wsuf\Omega e$)
+and an admitted pair of states, as they would yield an admitted comparison in every
+sufficiently long prefix. We extract a short finite hole from $\Omega$ in two steps.
 
-First, we shorten the beginning. We replace the part of $\Omega$ before its longest suffix
-of period $\nu$ by a word $u$ of at most $N$ letters that leads to the same state and ends
-with the same letter. This letter breaks the period, so two
-cuts with equal suffixes both lie in the periodic part (\cref{lem:onset}), which has not
-changed. The new word $\Omega'$ thus still has no two cuts with equal suffixes and an
-admitted pair of states.
+First, we compress the prefix preceding the longest $\nu$-periodic suffix of $\Omega$. If
+this prefix is nonempty, we replace it by a word $u$ of length at most $N$ reaching the same
+state and ending with the same letter (otherwise $u=\eps$). Because this final letter breaks
+the period $\nu$, any two cuts of the resulting word $\Omega'$ with equal suffixes must both
+lie in the unchanged $\nu$-periodic suffix (\cref{lem:onset}), so $\Omega'$ still avoids
+admitted equal-suffix pairs.
 
-Second, we cut $\Omega'$ off. Let $J'$ be its first rejected cut; all later cuts are
-rejected too. Let $w'$ be the prefix of $\Omega'$ of length $\len u+J'+\nu$. Suppose that
-it has an admitted comparison $(s,e)$, and let $p=e-s$. Early
-admission gives $e\le J'$, hence $p\le J'$. The comparison says that $w'$ repeats itself
-after a shift by $p$, from the cut $e$ to its end. By the choice of its length, the last
-$\nu$ positions of $w'$ and their shifts by $p$ lie in the periodic part of $\Omega'$. A
-shift that works at $\nu$ consecutive positions of a word of period $\nu$ works at all
-later positions. So $s$ and $e$ have equal suffixes in $\Omega'$, which is excluded
-(\cref{lem:truncation}). Hence $w'$ is a hole. A state and a position in the period determine what follows, so $J'<\len u+N\nu$, and $w'$ has fewer than $N+(N+N^2)+N$
-letters. Both moves are standard for words with two periods
-\cite{FineWilf65,Lothaire02}.
+Second, we truncate $\Omega'$. Let $J'$ be its first rejected cut (by betweenness, all later
+cuts are rejected too), and let $w'$ be the prefix of $\Omega'$ of length $\len u+J'+\nu$.
+Suppose $w'$ had an admitted comparison $(s,e)$, and put $p=e-s$. Early admission gives
+$e\le J'$ and hence $p\le J'$, and the comparison gives $w'[h]=w'[h-p]$ for
+$e\le h<\len{w'}$. Since $\len{w'}=\len u+J'+\nu$ and $p\le J'$, the last $\nu$ positions of
+$w'$ and their shifts by $-p$ all lie in the $\nu$-periodic suffix of $\Omega'$, where
+equality at $\nu$ consecutive positions propagates to all later positions, forcing
+$\wsuf{\Omega'}s=\wsuf{\Omega'}e$, a contradiction (\cref{lem:truncation}). Hence $w'$ is a
+hole. Because the state and residue modulo $\nu$ determine all subsequent states in the
+periodic suffix, $J'<\len u+N\nu$, so $\len{w'}<N+(N+N^2)+N=N^2+3N$. Both steps are standard
+periodic-word arguments \cite{FineWilf65,Lothaire02}.
 \end{proof}
 
-\Cref{thm:kinds} does not shorten a given hole, and the holes that end at a dead end
-remain, such as $00101$ in \cref{ex:loop}. \Cref{sec:depth} bounds their depth for the
-readers of $(\phi,x,y)$, and \cref{sec:length} turns this into a bound on the length, for
-every reader.
+\Cref{thm:kinds} leaves open the holes that end at dead ends, such as $00101$ in
+\cref{ex:loop}. \Cref{sec:depth} bounds their hierarchical depth for constraint readers, and
+\cref{sec:length} converts bounded depth into bounded length for arbitrary readers.

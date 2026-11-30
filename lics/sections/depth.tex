@@ -1,77 +1,78 @@
 \section{Dead-End Holes Are Shallow}
 \label{sec:depth}
 
-Holes that end at a dead end can be long, and \cref{ex:loop} shows that deleting loops can destroy them. To see what a shortening must respect, cut the two
-words of that example after each occurrence of their last letter $1$. The hole $00101$
-consists of the pieces $00$ and $0$, each followed by $1$, whereas $0101$ consists of the
-piece $0$ twice. Deleting the loop made two different pieces equal, and this equality is the
-new comparison. A shortening must keep different pieces different, so we first record which
-parts of a word are equal, in a hierarchy of repeated cuts. \Cref{sec:length} shortens
-a hole level by level along this hierarchy, at a cost that grows with the number of levels.
-This section shows that a word that ends at a dead end of a reader of $(\phi,x,y)$ has
-depth at most $2k+1$.
+Dead-end holes can be arbitrarily long in general, and \cref{ex:loop} shows that loop
+deletion can destroy them. To see what a valid shortening must preserve, factor the two
+words of \cref{ex:loop} after each occurrence of their last letter~$1$: the hole $00101$
+splits into the blocks $00$ and $0$ (each followed by $1$), whereas $0101$ repeats the block
+$0$ twice. Loop deletion collapsed two distinct blocks into equal ones, creating the new
+comparison. To prevent this, we record the repeated-block structure of a word in a
+hierarchical decomposition. \Cref{sec:length} will shorten a hole level by level along this
+hierarchy, at a cost growing with its depth. Here we prove that every nonempty word ending
+at a dead end of a constraint reader has depth at most $2k+1$.
 
 \subsection{The Block Hierarchy}
 
-Let $u$ be a nonempty word over an alphabet $\Gamma$. We call its last letter $\ell$ the
-\emph{marker} and cut $u$ after each occurrence of it:
+Let $u$ be a nonempty word over an alphabet $\Gamma$. Calling its last letter $\ell$ the
+\emph{marker}, we factor $u$ uniquely after every occurrence of $\ell$:
 \[
  u=X_0\,\ell\,X_1\,\ell\cdots X_{h-1}\,\ell\qquad\text{with }X_i\in(\Gamma\setminus\{\ell\})^* .
 \]
-This factorization is unique. The words $X_i$ are the \emph{blocks} of $u$, and the
-\emph{block word} of $u$ is the word $[X_0][X_1]\cdots[X_{h-1}]$ of length $h$ over the
-alphabet $(\Gamma\setminus\{\ell\})^*$: each block is one letter of the block word, and equal
-blocks are equal letters. \emph{Expanding} every letter $[X]$ to $X\ell$ recovers $u$. Block
-words are Durand's derived sequences \cite{Durand98}, for a finite word and its last letter.
+The factors $X_i$ are the \emph{blocks} of $u$, and the \emph{block word} of $u$ is
+$[X_0][X_1]\cdots[X_{h-1}]$ of length $h$ over the alphabet $(\Gamma\setminus\{\ell\})^*$:
+each block forms a single letter, so equal blocks become equal letters. \emph{Expanding}
+each letter $[X]$ to $X\ell$ recovers $u$. Block words are finite-word analogues of Durand's
+\emph{derived sequences} \cite{Durand98}, factoring at occurrences of the last letter rather
+than the first.
 
 \begin{definition}[Hierarchy, depth]\label{def:hierarchy}
-The \emph{hierarchy} of a nonempty word $w$ is the sequence $u_0=w$, $u_{j+1}=$ the block
-word of $u_j$, with markers $\ell_j$, the last letter of $u_j$. We call $u_j$ the
-\emph{level}~$j$ of the hierarchy. A word is \emph{unary} if all its letters are equal. The
+The \emph{hierarchy} of a nonempty word $w$ is the sequence $u_0=w$, with $u_{j+1}$ the
+block word of $u_j$ and $\ell_j$ its marker (the last letter of $u_j$). We call $u_j$
+\emph{level~$j$} of the hierarchy. A word is \emph{unary} if all its letters are equal. The
 \emph{depth} of $w$ is the least $j$ such that $u_j$ is unary.
 \end{definition}
 
-If $u_j$ is not unary, then $\len{u_{j+1}}<\len{u_j}$, so $\depth(w)\le\len w-1$.
+Whenever $u_j$ is non-unary, $\len{u_{j+1}}<\len{u_j}$, so $\depth(w)\le\len w-1$.
 
 \begin{example}\label{ex:hierarchy}
-Let $w=01001101$ (\cref{fig:hierarchy}). Its marker is $1$ and its blocks are $0$, $00$,
-$\eps$, $0$, so $u_1=\alpha\beta\gamma\alpha$ with $\alpha=[0]$, $\beta=[00]$,
-$\gamma=[\eps]$. The marker of $u_1$ is $\alpha$, its blocks are $\eps$ and $\beta\gamma$, and
-$u_2=\alpha'\beta'$ with $\alpha'=[\eps]$ and $\beta'=[\beta\gamma]$. Finally $u_3=[\alpha']$
-is unary, so $\depth(w)=3$.
+For $w=01001101$ (\cref{fig:hierarchy}), the marker is $1$ and the blocks are $0$, $00$,
+$\eps$, $0$, giving $u_1=\alpha\beta\gamma\alpha$ with $\alpha=[0]$, $\beta=[00]$,
+$\gamma=[\eps]$. The marker of $u_1$ is $\alpha$ with blocks $\eps$ and $\beta\gamma$, so
+$u_2=\alpha'\beta'$ with $\alpha'=[\eps]$ and $\beta'=[\beta\gamma]$. Finally
+$u_3=[\alpha']$ is unary, giving $\depth(w)=3$.
 \end{example}
 
 \input{figures/hierarchy}
 
 \subsection{Cores}
 
-A letter of the block word stands for a block of $w$, and the depth bound needs to know
-where in $w$ this block is read. A block begins right after a marker. We tie it to the cut
-of $w$ in front of that marker and call this cut the \emph{core} of the block: from its
-core on, the reader sees the marker and then the block. In \cref{ex:hierarchy} the blocks
-$00$, $\eps$, $0$ follow the markers at the cuts $1$, $4$, $5$ of $w$, and these cuts are
-their cores. The first block has no marker in front and gets a new symbol $\star_1$, a
-\emph{start core}. The same rule applies at every level. Position $i$ of
-$u_0=w$ has the core $i$. Position $0$ of $u_{j+1}$ has the new start core $\star_{j+1}$,
-and position $i\ge1$ of $u_{j+1}$ takes over the core of the marker in front of its block,
-which is the $(i-1)$-st occurrence of $\ell_j$ in $u_j$, counted from $0$. A core that is a
-cut of $w$ is \emph{ordinary}; $\Cores_j$ is the set of ordinary cores of $u_j$.
+Each letter of $u_1$ stands for a block of $w$, and the depth bound tracks where in $w$ each
+block occurs. Every non-initial block starts immediately after a marker; we tie it to the
+cut of $w$ immediately before that marker and call this cut its \emph{core} (starting from
+its core, the reader reads the preceding marker followed by the block). In
+\cref{ex:hierarchy}, the blocks $00$, $\eps$, $0$ follow the markers at cuts $1$, $4$, $5$,
+which are their cores. The initial block has no preceding marker and receives a fresh symbol
+$\star_1$, a \emph{start core}. Inductively: position $i$ of $u_0=w$ has core $i$; position
+$0$ of $u_{j+1}$ receives a fresh start core $\star_{j+1}$; and position $i\ge1$ of
+$u_{j+1}$ inherits the core of the $(i-1)$-st occurrence of $\ell_j$ in $u_j$ (0-indexed),
+the marker preceding its block. A core that is a cut of $w$ is \emph{ordinary}; let
+$\Cores_j$ denote the set of ordinary cores of $u_j$.
 
-The depth bound uses how the ordinary cores change from one level to the next. In
-\cref{ex:hierarchy}, the last position of $w$ has the core $7$, and the suffix
-$\wsuf w7=1$ occurs earlier exactly at the cuts $1,4,5$, the ordinary cores of $u_1$. The
-last of them is $5$, and $\wsuf w5=101$ occurs nowhere earlier; indeed $u_2$ has start
-cores only. Each level thus collects the earlier occurrences of the suffix that starts at
-the last core of the previous level (proof in \cref{app:cores}; compare
-\cite[Proposition~6]{Durand98} on derived sequences of derived sequences).
+The depth bound relies on how $\Cores_j$ evolves across levels. In \cref{ex:hierarchy}, the
+last position of $w$ has core $7$, and $\wsuf w7=1$ occurs earlier precisely at cuts
+$1,4,5$, which form $\Cores_1$. The largest of these is $5$, and $\wsuf w5=101$ has no
+earlier occurrence; accordingly, $u_2$ has only start cores. In general, $\Cores_{j+1}$
+collects all earlier occurrences of the suffix starting at the last ordinary core of level
+$j$ (proved in \cref{app:cores}; cf.\ \cite[Proposition~6]{Durand98} on iterated derived
+sequences).
 
 \begin{lemma}[Cores]\label{lem:cores}
 Let $w$ be a nonempty word.
 \begin{enumerate}[nosep]
 \item $\Cores_{j+1}\subseteq\Cores_j$. The start cores of $u_j$ occupy an initial segment of
-  its positions, are pairwise distinct, and number at most $j$; the ordinary cores increase
-  from left to right.
-\item If $\Cores_j\ne\emptyset$, then the last position of $u_j$ has the ordinary core
+  its positions, are pairwise distinct, and number at most $j$; the ordinary cores strictly
+  increase from left to right.
+\item If $\Cores_j\ne\emptyset$, then the last position of $u_j$ has ordinary core
   $t_j=\max\Cores_j$, and
   $\Cores_{j+1}=\{\,s<t_j:\ \wsuf w{t_j}\pre\wsuf ws\,\}$.
   In particular, $(s,t_j)$ is a comparison of $w$ for every $s\in\Cores_{j+1}$. If
@@ -81,61 +82,62 @@ Let $w$ be a nonempty word.
 
 \subsection{The Depth Bound}
 
-What does it mean for the constraints that a rejected state of $\mathcal R_{\lside}$ is a
-dead end? After a rejected cut the set $U$ is empty, so the only test that can end the run
-of rejected states is the one for $\Top$: the successor of a rejected state $(U,L,0)$ under
-a letter $a$ is $(\emptyset,G_a(L),0)$, which is rejected unless $G_a(L)$ contains a
-variable with a literal $z=\Top$. At a dead end this happens for both letters:
+What does a dead end of $\mathcal R_{\lside}$ mean for the constraints? After any rejected
+cut, $U$ becomes empty, so the successor of $(U,L,0)\in\Rej_{\lside}$ on a letter $a$ is
+$(\emptyset,G_a(L),0)$, which is rejected unless $G_a(L)$ intersects $\VTop$. At a dead end,
+this must happen for both letters:
 \begin{equation}\label{eq:dead-end}
  (U,L,0)\in\Rej_{\lside}\text{ is a dead end}\quad\Longleftrightarrow\quad
  G_0(L)\cap\VTop\ne\emptyset\ \text{ and }\ G_1(L)\cap\VTop\ne\emptyset .
 \end{equation}
-Whichever way the word continues, the constraints give $y$ a $\Top$-leaf. Without this,
-the depth is unbounded: in \cref{ex:reader}, where no rejected state is a dead end, the
-hole $10^i$ has depth $i$.
+Thus whichever letter extends $w$, the constraints force a $\Top$-leaf in $y$. Without a
+dead end, depth can be unbounded: in \cref{ex:reader} (which has no dead end), the hole
+$10^i$ has depth $i$.
 
 \begin{theorem}[Depth at dead ends]\label{thm:depth}
-Let $w$ be a nonempty word whose run in $\mathcal R_{\lside}$ or in $\mathcal R_{\rside}$
-ends at a dead end. Then $\depth(w)\le2k+1$.
+Let $w$ be a nonempty word whose run in $\mathcal R_{\lside}$ or $\mathcal R_{\rside}$ ends
+at a dead end. Then $\depth(w)\le2k+1$.
 \end{theorem}
 \begin{proof}
-The proof has two halves. First, consider two consecutive levels whose last positions have
-ordinary cores, $t_j$ and $t_{j+1}$. The suffix of $w$ from $t_j$ occurs again at $t_{j+1}$,
-followed by some letter, and the dead end gives $y$ a $\Top$-leaf after this letter,
-through a variable that no deeper level can use again. So at most $k+1$ levels have an
-ordinary core. Second, the later levels have start cores only and are no more numerous.
+The argument has two halves. First, for consecutive levels whose last positions have
+ordinary cores $t_j$ and $t_{j+1}$, the suffix from $t_j$ recurs at $t_{j+1}$ followed by
+some letter $a_j$; the dead end forces a $\Top$-leaf in $y$ after $a_j$ through a variable
+that cannot reappear at any deeper level, limiting ordinary-core levels to at most $k+1$.
+Second, the remaining levels contain only start cores and contribute at most $k$ further
+levels.
 
-We give the argument for $\mathcal R_{\lside}$. Let $m=\len w$ and $D=\depth(w)$. By
-\cref{lem:cores}, the levels $j\le D$ with $\Cores_j\ne\emptyset$ are the levels below some
-$r\ge1$. For $j<r$ let $S_j=\wsuf w{t_j}$. If $j+1<r$, then $t_{j+1}\in\Cores_{j+1}$, so
-$t_{j+1}<t_j$, and $S_j$ is a proper prefix of $S_{j+1}$. Let $a_j$ be the letter that
-follows the prefix $S_j$ in $S_{j+1}$. As $S_{j+1}\pre S_{j+2}\pre\cdots$, we get
+We treat $\mathcal R_{\lside}$. Set $m=\len w$ and $D=\depth(w)$. By \cref{lem:cores}, the
+levels $j\le D$ with $\Cores_j\ne\emptyset$ are precisely $0,\dots,r-1$ for some $r\ge1$.
+For $j<r$, write $S_j=\wsuf w{t_j}$. Whenever $j+1<r$, we have $t_{j+1}\in\Cores_{j+1}$, so
+$t_{j+1}<t_j$ and $S_j$ is a proper prefix of $S_{j+1}$. Let $a_j$ be the letter immediately
+following $S_j$ in $S_{j+1}$. Because $S_{j+1}\pre S_{j+2}\pre\cdots$, we obtain
 \begin{equation}\label{eq:continuation}
- S_j\,a_j\pre S_i=\wsuf w{t_i}\qquad\text{for }j<i<r .
+ S_j\,a_j\pre S_i=\wsuf w{t_i}\qquad\text{for all }j<i<r .
 \end{equation}
-The state at cut $m$ is a dead end, so by \eqref{eq:dead-end} some $z_j\in\VTop$ lies in
-$G_{a_j}(L_m)$, which means that $\phi\der(w\,a_j)(z_j)\le y$. Lower bounds can be factored
-and composed (\cref{lem:path-rules}): $\phi\der\eta\tau(z)\le y$ holds iff
-$\phi\der\eta(v)\le y$ and $\phi\der\tau(z)\le v$ for some variable $v$. Factoring our bound
-at the cut $t_j$ of $w\,a_j=\wpre w{t_j}\,S_j\,a_j$ gives a variable $v_j$ with
+Since the state at cut $m$ is a dead end, \eqref{eq:dead-end} gives some
+$z_j\in G_{a_j}(L_m)\cap\VTop$, i.e., $\phi\der(w\,a_j)(z_j)\le y$. By path-bound
+factorization and composition (\cref{lem:path-rules}), $\phi\der\eta\tau(z)\le y$ iff
+$\phi\der\eta(v)\le y$ and $\phi\der\tau(z)\le v$ for some $v\in V$. Factoring
+$w\,a_j=\wpre w{t_j}\,S_j\,a_j$ at cut $t_j$ yields a variable $v_j\in V$ with
 \[
- \phi\der\wpre w{t_j}(v_j)\le y,\ \text{ that is, }v_j\in L_{t_j},\qquad\text{and}\qquad
+ \phi\der\wpre w{t_j}(v_j)\le y\ \ (\text{i.e., }v_j\in L_{t_j}),\qquad\text{and}\qquad
  \phi\der(S_j\,a_j)(z_j)\le v_j .
 \]
-We claim that $v_j\notin L_{t_i}$ for $j<i<r$. Otherwise $\phi\der\wpre w{t_i}(v_j)\le y$,
-and composing with the second bound gives $\phi\der(\wpre w{t_i}\,S_j\,a_j)(z_j)\le y$. By
-\eqref{eq:continuation}, $\wpre w{t_i}\,S_j\,a_j$ is a prefix $\wpre wc$ of $w$. So
-$z_j\in L_c\cap\VTop$ and the cut $c\le m$ is ready, which contradicts that $w$ is rejected.
-As $v_i\in L_{t_i}$, the variables $v_0,\dots,v_{r-2}$ are pairwise distinct, and
-$r\le k+1$.
+We claim that $v_j\notin L_{t_i}$ for all $j<i<r$. Otherwise,
+$\phi\der\wpre w{t_i}(v_j)\le y$, and composing with the second bound yields
+$\phi\der(\wpre w{t_i}\,S_j\,a_j)(z_j)\le y$. By \eqref{eq:continuation},
+$\wpre w{t_i}\,S_j\,a_j$ is a prefix $\wpre wc$ of $w$, so $z_j\in L_c\cap\VTop$; hence cut
+$c\le m$ is ready, contradicting that $w$ is rejected. Since $v_i\in L_{t_i}$, the $r-1$
+variables $v_0,\dots,v_{r-2}$ are pairwise distinct, so $r\le k+1$.
 
-For the second half, if every level up to $D$ has an ordinary core, then $D+1=r\le k+1$.
-Otherwise $r$ is the first level without one, and $1\le r\le k+1$. All cores of $u_r$ are
-start cores, so $\len{u_r}\le r$ by \cref{lem:cores}. Each later level up to $D$ is
-shorter, so $D-r\le\len{u_r}-1\le r-1$, and $D\le2r-1\le2k+1$. The argument for
-$\mathcal R_{\rside}$ is symmetric, with $U$, $E_a$, $\Fdn$, and $\VBot$.
+For the second half, if $\Cores_D\ne\emptyset$, then $D+1=r\le k+1$. Otherwise, $r$ is the
+least level with $\Cores_r=\emptyset$, and $1\le r\le k+1$. Every core of $u_r$ is a start
+core, so $\len{u_r}\le r$ by \cref{lem:cores}. Because each subsequent level up to $D$ is
+strictly shorter, $D-r\le\len{u_r}-1\le r-1$, whence $D\le2r-1\le2k+1$. The proof for
+$\mathcal R_{\rside}$ is symmetric, using upper bounds, $U$, $E_a$, and $\VBot$ in place of
+lower bounds, $L$, $G_a$, and $\VTop$.
 \end{proof}
 
-Each level with an ordinary core uses up one variable. Both letters must lead out of
-the rejected states, because the letter $a_j$ is dictated by the word. The word need not
-be a hole.
+Note that both outgoing transitions from the dead end must leave $\Rej$, because the letter
+$a_j$ is determined by $w$; moreover, the theorem assumes only that $w$ ends at a dead end,
+not that $w$ is a hole.

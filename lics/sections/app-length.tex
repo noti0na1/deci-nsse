@@ -122,10 +122,10 @@ suffixes $\eps=s_0,s_1,\dots,s_r=s$, where $s_{i-1}=s_i^-$; define
 \]
 In particular $X^\circ$ is defined for every block $X\in\mathcal B$; it is the word of
 \cref{sec:trie}.
-The word $X^\circ$ is obtained from $X$ by deleting letters. For a position $p'$ of $X^\circ$, that
-is, $0\le p'\le\len{X^\circ}$, let $\lambda_X(p')$ be the following position of $X$:
-$\lambda_X(0)=0$, and for $p'\ge1$, $\lambda_X(p')$ is the position right after the letter
-of $X$ that was kept as the letter $X^\circ[p'-1]$.
+The word $X^\circ$ is obtained from $X$ by deleting letters. For each cut $p'$ of $X^\circ$
+($0\le p'\le\len{X^\circ}$), define the corresponding cut $\lambda_X(p')$ of $X$ by
+$\lambda_X(0)=0$, and for $p'\ge1$ let $\lambda_X(p')$ be the cut immediately after the
+letter of $X$ retained as $X^\circ[p'-1]$.
 
 \begin{lemma}[Cut map]\label{lem:cut-map}
 Let $s,s'$ be marked suffixes and $X,Y\in\mathcal B$.
@@ -133,138 +133,141 @@ Let $s,s'$ be marked suffixes and $X,Y\in\mathcal B$.
 \item The longest common suffix $c$ of $s$ and $s'$ is marked, and the longest common
   suffix of $s^\circ$ and ${s'}^\circ$ is $c^\circ$. In particular, $s\mapsto s^\circ$ is
   injective on marked suffixes, and $X\mapsto X^\circ$ is injective on $\mathcal B$.
-\item If $\wsuf{X^\circ}{p'}=\wsuf{Y^\circ}{q'}$ for positions $p'$ of $X^\circ$ and $q'$ of $Y^\circ$, then
-  $\wsuf X{\lambda_X(p')}=\wsuf Y{\lambda_Y(q')}$.
-\item For every state $\zeta\in\mathcal Q$, reading $X^\circ$ from $\zeta$ reaches the position
-  $p'$ in the state in which $X$ reaches the position $\lambda_X(p')$, for every position
-  $p'$ of $X^\circ$, and ends in the state $\delta(\zeta,X)$.
-\item Each $X^\circ$ has at most $(2h-1)K$ letters, and at most $(2h-1)K$ distinct letters occur
-  in the words $X^\circ$, $X\in\mathcal B$.
+\item If $\wsuf{X^\circ}{p'}=\wsuf{Y^\circ}{q'}$ for cuts $p'$ of $X^\circ$ and $q'$ of
+  $Y^\circ$, then $\wsuf X{\lambda_X(p')}=\wsuf Y{\lambda_Y(q')}$.
+\item For every state $\zeta\in\mathcal Q$, reading $X^\circ$ from $\zeta$ reaches cut $p'$
+  in the same state in which $X$ reaches cut $\lambda_X(p')$ (for every cut $p'$ of
+  $X^\circ$), and ends in the state $\delta(\zeta,X)$.
+\item Each $X^\circ$ has at most $(2h-1)K$ letters, and at most $(2h-1)K$ distinct letters
+  occur across all words $X^\circ$ ($X\in\mathcal B$).
 \end{enumerate}
 \end{lemma}
 \begin{proof}
-(1) The suffix $c$ lies in $\mathcal S$. If $c$ is $s$ or $s'$, it is marked. Otherwise
-$s$ and $s'$ continue $c$ to the left by different letters $a\ne a'$, so $ac$ and $a'c$ are
+(1) The suffix $c$ lies in $\mathcal S$. If $c$ equals $s$ or $s'$, it is marked. Otherwise
+$s$ and $s'$ extend $c$ to the left by different letters $a\ne a'$, so $ac$ and $a'c$ are
 children of $c$, and $c$ is marked. Thus $c$ occurs among the marked suffixes of $s$ and of
-$s'$, the two factorizations agree on the edges inside $c$, and
-$s^\circ=\alpha\,c^\circ$, ${s'}^\circ=\alpha'\,c^\circ$, where $\alpha$ and $\alpha'$ are
-the concatenations of the shortened edges of $s$ and $s'$ beyond $c$. If both $\alpha$ and
-$\alpha'$ are nonempty, their last letters are the kept letters $z$ of the first edges
-beyond $c$, which are the letters $a\ne a'$. So $c^\circ$ is the longest common suffix. If
-$s\ne s'$, then one of them, say $s$, differs from $c$; then $\alpha$ is nonempty, because
-shortened edges are nonempty, and $s^\circ\ne{s'}^\circ$ since either $\alpha'$ is empty or
-the last letters of $\alpha$ and $\alpha'$ differ.
+$s'$, the two factorizations agree on the edges inside $c$, and $s^\circ=\alpha\,c^\circ$,
+${s'}^\circ=\alpha'\,c^\circ$, where $\alpha$ and $\alpha'$ are the concatenations of the
+shortened edges of $s$ and $s'$ beyond $c$. If both $\alpha$ and $\alpha'$ are nonempty,
+their last letters are the retained letters $z$ of the first edges beyond $c$, namely
+$a\ne a'$. Hence $c^\circ$ is the longest common suffix. If $s\ne s'$, then without loss of
+generality $s\ne c$, so $\alpha$ is nonempty (shortened edges are nonempty), and
+$s^\circ\ne{s'}^\circ$ since either $\alpha'$ is empty or the last letters of $\alpha$ and
+$\alpha'$ differ.
 
-(2) Let $c$ be the longest common suffix of $X$ and $Y$, and $\sigma=\wsuf{X^\circ}{p'}
-=\wsuf{Y^\circ}{q'}$. By~(1), $\sigma$ is a suffix of $c^\circ$. Suppose first that $\sigma$ is
-shorter than $c^\circ$. Then $p',q'\ge1$, and both $X^\circ[p'-1]$ and $Y^\circ[q'-1]$ are the letter
-of $c^\circ$ in front of its suffix $\sigma$. It was kept from one position of $c$, the
-same for $X$ and $Y$, because both end with $c$ and the edges inside $c$ are shortened once.
-Hence $\wsuf X{\lambda_X(p')}$ and $\wsuf Y{\lambda_Y(q')}$ are the same suffix of $c$.
-Suppose now that $\sigma=c^\circ$. If $p'\ge1$, then $X\ne c$, and $X^\circ[p'-1]$ is the last
-letter of the shortened first edge of $X$ beyond $c$. This is the kept letter $z$ of that
-edge, the letter of $X$ in front of its suffix $c$; so $\wsuf X{\lambda_X(p')}=c$. If
-$p'=0$, then $X^\circ=c^\circ$, hence $X=c$ by~(1), and $\wsuf X{\lambda_X(0)}=X=c$. The same
-holds for $Y$ and $q'$, so both suffixes equal $c$.
+(2) Let $c$ be the longest common suffix of $X$ and $Y$, and let
+$\tau=\wsuf{X^\circ}{p'}=\wsuf{Y^\circ}{q'}$. By~(1), $\tau$ is a suffix of $c^\circ$.
+Suppose first that $\len\tau<\len{c^\circ}$. Then $p',q'\ge1$, and both $X^\circ[p'-1]$ and
+$Y^\circ[q'-1]$ are the letter of $c^\circ$ immediately preceding its suffix $\tau$. Because
+both $X$ and $Y$ end with $c$ and the edges inside $c$ are shortened uniformly, this letter
+was retained from the same position of $c$ in both $X$ and $Y$. Hence
+$\wsuf X{\lambda_X(p')}$ and $\wsuf Y{\lambda_Y(q')}$ are the same suffix of $c$. Suppose
+now that $\tau=c^\circ$. If $p'\ge1$, then $X\ne c$, and $X^\circ[p'-1]$ is the last letter
+of the shortened first edge of $X$ beyond $c$, namely the retained letter $z$ immediately
+preceding $c$ in $X$; thus $\wsuf X{\lambda_X(p')}=c$. If $p'=0$, then $X^\circ=c^\circ$,
+hence $X=c$ by~(1), and $\wsuf X{\lambda_X(0)}=X=c$. The same holds for $Y$ and $q'$, so
+both suffixes equal $c$.
 
 (3) Read $X$ from $\zeta$ edge by edge. By \cref{lem:erasure}, in each edge the erasure
-reaches the kept letters of $Y_s$, and then $z_s$, in the states in which the edge reaches
-them, and has the same exit state, whatever the entry state of the edge. By induction along
-the edges, $X^\circ$ read from $\zeta$ reaches every kept letter in the state in which $X$
-reaches it, and the two words end in the same state. The state at a position $p'\ge1$ of
-$X^\circ$ is determined by the state before the letter $X^\circ[p'-1]$ and this letter, and likewise
-at $\lambda_X(p')$ in $X$; for $p'=0$ both states are $\zeta$.
+reaches every retained letter of $Y_s$, and then $z_s$, in the exact states in which the
+original edge reaches them, with the same exit state regardless of entry state. By induction
+along the edges, $X^\circ$ read from $\zeta$ reaches every retained letter in the same state
+as $X$, and both words end in the same state. The state at cut $p'\ge1$ of $X^\circ$ is
+determined by the state before $X^\circ[p'-1]$ and that letter, and likewise at
+$\lambda_X(p')$ in $X$; for $p'=0$, both states equal $\zeta$.
 
-(4) There are at most $2h-1$ edges, each shortened to at most $K$ letters, and every $X^\circ$
-is a concatenation of distinct shortened edges.
+(4) There are at most $2h-1$ edges, each shortened to at most $K$ letters, and every
+$X^\circ$ concatenates distinct shortened edges.
 \end{proof}
 
 \subsection{Proof of the Trie Lemma}
 
 \begin{proof}[Proof of \cref{lem:trie}]
-Injectivity, the deletion of letters, and the two counts are \cref{lem:cut-map}(1) and~(4).
-Let $X,Y\in\mathcal B$ and $\zeta,\zeta'\in\mathcal Q\sqcup\{\star\}$. A shifted block read
-from $\zeta\in\mathcal Q$ enters its block in the state $\delta(\zeta,\ell)$, and read from
-$\star$ in the state $\zeta_0$. By \cref{lem:cut-map}(3), applied to this entry state,
+Injectivity, the subsequence property, and the two size bounds are \cref{lem:cut-map}(1)
+and~(4). Let $X,Y\in\mathcal B$ and $\zeta,\zeta'\in\mathcal Q\sqcup\{\star\}$. A shifted
+block read from $\zeta\in\mathcal Q$ enters its block in state $\delta(\zeta,\ell)$, and
+from $\star$ in state $\zeta_0$. Applying \cref{lem:cut-map}(3) to this entry state gives
 \begin{equation}\label{eq:trie-transitions}
  \delta_\ell(\zeta,X^\circ)=\delta_\ell(\zeta,X),\qquad
  \tr_{p'}(\zeta,X^\circ)=\tr_{\lambda_X(p')}(\zeta,X)\quad\text{for }0\le p'\le\len{X^\circ} .
 \end{equation}
-Indeed, at $p'=0$ both transitions are $(\zeta,\ell)$, or the start symbol if $\zeta=\star$,
-and at $p'\ge1$ both are the pair of the kept letter $X^\circ[p'-1]$ and the state in which it
-is reached. We compare the tables of $\mathcal M_\ell$ (\cref{def:derived}) on old and new
-letters.
+Indeed, at $p'=0$ both transitions are $(\zeta,\ell)$ (or $\triangleright$ if $\zeta=\star$),
+and at $p'\ge1$ both pair the retained letter $X^\circ[p'-1]$ with the state in which it is
+read. We compare the tables of $\mathcal M_\ell$ (\cref{def:derived}) on original and
+shortened blocks.
 
-\emph{Admissions.} Suppose $\Lambda_\ell((\zeta,X^\circ),(\zeta',Y^\circ))$. Then there are positions
-$p',q'$ with $\wsuf{X^\circ}{p'}=\wsuf{Y^\circ}{q'}$ and
-$\Lambda(\tr_{p'}(\zeta,X^\circ),\tr_{q'}(\zeta',Y^\circ))$. By \cref{lem:cut-map}(2) the positions
+\emph{Admissions.} Suppose $\Lambda_\ell((\zeta,X^\circ),(\zeta',Y^\circ))$. Then there are
+cuts $p',q'$ with $\wsuf{X^\circ}{p'}=\wsuf{Y^\circ}{q'}$ and
+$\Lambda(\tr_{p'}(\zeta,X^\circ),\tr_{q'}(\zeta',Y^\circ))$. By \cref{lem:cut-map}(2), cuts
 $\lambda_X(p')$ and $\lambda_Y(q')$ have equal remaining suffixes in $X$ and $Y$, and by
 \eqref{eq:trie-transitions} they carry the same two transitions. Hence
-$\Lambda_\ell((\zeta,X),(\zeta',Y))$. If $\Lfin_\ell((\zeta,X^\circ),(\zeta',Y^\circ))$ holds by its
-second clause, then $\Lfin(\tr_{p'}(\zeta,X^\circ),(\delta_\ell(\zeta',Y^\circ),\ell))$ for some
-$p'$, and \eqref{eq:trie-transitions} gives the same clause for $X$ and $Y$ at the position
-$\lambda_X(p')$. So $\Lfin_\ell$ on new letters implies $\Lfin_\ell$ on the old ones.
+$\Lambda_\ell((\zeta,X),(\zeta',Y))$. If $\Lfin_\ell((\zeta,X^\circ),(\zeta',Y^\circ))$
+holds via its second clause, then
+$\Lfin(\tr_{p'}(\zeta,X^\circ),(\delta_\ell(\zeta',Y^\circ),\ell))$ for some cut $p'$, and
+\eqref{eq:trie-transitions} yields the same clause for $X$ and $Y$ at cut $\lambda_X(p')$.
+Thus $\Lfin_\ell$ on shortened blocks implies $\Lfin_\ell$ on the originals.
 
-\emph{Targets.} Suppose $\Tfin_\ell(\zeta,X)$. Then $\Tfin(\delta_\ell(\zeta,X),\ell)$, which
-is the first condition of $\Tfin_\ell(\zeta,X^\circ)$ by \eqref{eq:trie-transitions}. If the
-second condition failed, some position $p'$ of $X^\circ$ would satisfy
-$\Lfin(\tr_{p'}(\zeta,X^\circ),(\delta_\ell(\zeta,X^\circ),\ell))$, and then the position
-$\lambda_X(p')$ of $X$ would violate $\Tfin_\ell(\zeta,X)$. So $\Tfin_\ell(\zeta,X^\circ)$.
+\emph{Targets.} Suppose $\Tfin_\ell(\zeta,X)$. Then $\Tfin(\delta_\ell(\zeta,X),\ell)$,
+giving the first condition of $\Tfin_\ell(\zeta,X^\circ)$ by \eqref{eq:trie-transitions}. If
+the second condition failed, some cut $p'$ of $X^\circ$ would satisfy
+$\Lfin(\tr_{p'}(\zeta,X^\circ),(\delta_\ell(\zeta,X^\circ),\ell))$, and then cut
+$\lambda_X(p')$ of $X$ would violate $\Tfin_\ell(\zeta,X)$. Hence
+$\Tfin_\ell(\zeta,X^\circ)$.
 
-\emph{Holes.} Let $v=[X_1]\cdots[X_n]$ be a hole of $\mathcal M_\ell$ with all
-$X_i\in\mathcal B$, and $v'=[X_1^\circ]\cdots[X_n^\circ]$. The map is injective, so $v'[i]=v'[j]$ iff
-$v[i]=v[j]$, and the two words have the same comparisons. By \eqref{eq:trie-transitions}
-they have the same run $\zeta'_0=\star,\zeta'_1,\dots,\zeta'_n$. The last transition
-$(\zeta'_{n-1},X_n^\circ)$ of $v'$ is a final target because $(\zeta'_{n-1},X_n)$ is one. If a
-comparison $(s,e)$ of $v'$ were admitted, by $\Lambda_\ell$ if $e<n$ and by $\Lfin_\ell$ if
-$e=n$, then $s\ge1$, since relations with the start symbol are false, and the same
-comparison of $v$ would be admitted by the implications above. So $v'$ is a hole.
+\emph{Holes.} Let $v=[X_1]\cdots[X_n]$ be a hole of $\mathcal M_\ell$ over $\mathcal B$, and
+let $v'=[X_1^\circ]\cdots[X_n^\circ]$. By injectivity, $v'[i]=v'[j]$ iff $v[i]=v[j]$, so
+$v'$ and $v$ have the exact same comparisons. By \eqref{eq:trie-transitions} they follow the
+same run $\zeta'_0=\star,\zeta'_1,\dots,\zeta'_n$. The final transition
+$(\zeta'_{n-1},X_n^\circ)$ of $v'$ lies in $\Tfin_\ell$ because $(\zeta'_{n-1},X_n)$ does.
+If a comparison $(s,e)$ of $v'$ were admitted (by $\Lambda_\ell$ if $e<n$, or $\Lfin_\ell$
+if $e=n$), then $s\ge1$ (since relations involving $\triangleright$ are false), and the same
+comparison of $v$ would be admitted by the implications above. Thus $v'$ is a hole.
 \end{proof}
 
-The implications in this proof cannot be reversed, and the lemma does not claim that a
-word over $\mathcal B$ that is not a hole stays one. Two simplifications of the
-construction fail. If each block is shortened separately, two different blocks can obtain
-equal remaining suffixes that they did not have, as in \cref{ex:loop}. If an erasure is
-justified by the entry state of one occurrence only, the transitions of another occurrence
-of the same block change.
+The implications in this proof cannot be reversed: a non-hole over $\mathcal B$ need not
+remain a non-hole after shortening. Two natural simplifications of the construction fail. If
+each block is shortened independently, distinct blocks can acquire equal remaining suffixes
+that they did not originally share, as in \cref{ex:loop}. If an erasure only preserves the
+entry state of a single occurrence, the transitions of another occurrence of the same block
+can change.
 
 \subsection{Actions}
 
 \begin{proof}[Proof of \cref{lem:actions}]
-(1) For a word $v$ over $\{0,1\}$ let $E_v$ be the composition of the maps $E_{v[i]}$ along
-$v$, and $G_v$ likewise, so that the automaton of \eqref{eq:reader} reaches from
-$(U,L,b)$ on $v$ the state
+(1) For a word $v\in\{0,1\}^*$, let $E_v$ denote the composition of $E_{v[i]}$ along $v$,
+and $G_v$ likewise, so that the DFA \eqref{eq:reader} reaches from $(U,L,b)$ on $v$ the
+state
 \begin{equation}\label{eq:action-state}
  \bigl(E_v(U),\ G_v(L),\ b\lor\exists\,c<\len v:\ \ready(E_{\wpre vc}(U),G_{\wpre vc}(L))\bigr).
 \end{equation}
 By \eqref{eq:reader}, $E_i(U)=\bigcup_{u\in U}E_i(\{u\})$ and
-$G_i(L)=\bigcup_{u\in L}G_i(\{u\})$, and the same holds for $E_v$ and $G_v$. Hence
-$E_v$ and $G_v$ are determined by the relations $\{(u,u'):u'\in E_v(\{u\})\}$ and
-$\{(u,u'):u'\in G_v(\{u\})\}$ on $V$, which are $2k^2$ bits. By \eqref{eq:ready} and the
-same distributivity, the third component of \eqref{eq:action-state} equals
+$G_i(L)=\bigcup_{u\in L}G_i(\{u\})$, and the same distributivity holds for $E_v$ and $G_v$.
+Hence $E_v$ and $G_v$ are determined by the binary relations
+$\{(u,u'):u'\in E_v(\{u\})\}$ and $\{(u,u'):u'\in G_v(\{u\})\}$ on $V$, costing $2k^2$ bits.
+By \eqref{eq:ready} and the same distributivity, the third component of
+\eqref{eq:action-state} equals
 \[
  b\ \lor\ \exists\,u\in U:\beta_v(u)\ \lor\ \exists\,u'\in L:\tau_v(u')\ \lor\
  \exists\,u\in U,\,u'\in L:\mu_v(u,u'),
 \]
-where, with $c$ ranging over the cuts $c<\len v$,
+where, with $c$ ranging over cuts $c<\len v$,
 \[
  \beta_v(u)\iff\exists c:\,E_{\wpre vc}(\{u\})\cap\VBot\ne\emptyset,\qquad
  \tau_v(u')\iff\exists c:\,G_{\wpre vc}(\{u'\})\cap\VTop\ne\emptyset,
 \]
 and $\mu_v(u,u')$ iff $E_{\wpre vc}(\{u\})\cap G_{\wpre vc}(\{u'\})\ne\emptyset$ for some
-$c$. These are $k+k+k^2$ further bits. So the action of $v$ on all $2\cdot4^k$ states is
-determined by $3k^2+2k$ bits. The cuts $c$ must be the same for $u$ and $u'$ in $\mu_v$,
-which is why the two relations alone do not determine the action.
+$c$. These add $k+k+k^2$ bits, so the action of $v$ on all $2\cdot4^k$ states is determined
+by $3k^2+2k$ bits. Note that $u$ and $u'$ must meet at the \emph{same} cut $c$ in $\mu_v$,
+which is why the two end-state relations alone do not determine the action.
 
-(2) The states of $\mathcal M_j$ are the states $\mathcal Q$ of $\mathcal M_0$ and the
-added start states $\star_1,\dots,\star_j$. We show by induction on $j$ that every word
-$v$ over the alphabet of $\mathcal M_j$ has a word $\beta_j(v)$ over the alphabet of
-$\mathcal M_0$ such that $v$ leads in $\mathcal M_j$ from every $\zeta\in\mathcal Q$ to
-$\delta_0(\zeta,\beta_j(v))\in\mathcal Q$. For $j=0$ take $\beta_0(v)=v$. A letter $[X]$ of
-$\mathcal M_{j+1}$ leads from $\zeta\in\mathcal Q$ to the exit state of the shifted block,
-the state that $\mathcal M_j$ reaches from $\zeta$ on $\ell_jX$; so put
-$\beta_{j+1}([X_1]\cdots[X_n])=\beta_j(\ell_jX_1\cdots\ell_jX_n)$. Hence the restriction of
-an action of $\mathcal M_j$ to $\mathcal Q$ is an action of $\mathcal M_0$, for which there
-are at most $A$ possibilities, and each of the $j$ start states has at most $N+j$ possible
-images.
+(2) The state set of $\mathcal M_j$ is $\mathcal Q\sqcup\{\star_1,\dots,\star_j\}$. We show
+by induction on $j$ that every word $v$ over the alphabet of $\mathcal M_j$ has a word
+$\gamma_j(v)$ over the alphabet of $\mathcal M_0$ such that $v$ maps every
+$\zeta\in\mathcal Q$ to $\delta_0(\zeta,\gamma_j(v))\in\mathcal Q$. For $j=0$, set
+$\gamma_0(v)=v$. Each letter $[X]$ of $\mathcal M_{j+1}$ maps $\zeta\in\mathcal Q$ to the
+exit state of its shifted block, i.e., the state $\mathcal M_j$ reaches from $\zeta$ on
+$\ell_jX$; hence $\gamma_{j+1}([X_1]\cdots[X_n])=\gamma_j(\ell_jX_1\cdots\ell_jX_n)$ works.
+Therefore the restriction of any action of $\mathcal M_j$ to $\mathcal Q$ is an action of
+$\mathcal M_0$ (at most $A$ possibilities), while each of the $j$ start states has at most
+$N+j$ possible images.
 \end{proof}

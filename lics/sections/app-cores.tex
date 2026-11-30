@@ -56,11 +56,11 @@ $\len u$, where it is a copy of an equal-suffix pair of $\Omega$ with the same s
 \end{equation}
 As in $\Omega$, all cuts of $\Omega'$ from some cut on are rejected. Let $J'$ be its first
 rejected cut; then every cut of $\Omega'$ from $J'$ on is rejected, by betweenness. To
-bound $J'$, consider for $h\ge0$ the state at cut $\len u+h$ together with the residue
-$h\bmod\nu$. This combination determines the combination for $h+1$, because $\Omega'$ has
-period $\nu$ from the cut $\len u$ on. The sequence of combinations is therefore
-eventually periodic, every combination that occurs does so for some $h<N\nu$, and
-$J'<\len u+N\nu$.
+bound $J'$, consider for $h\ge0$ the pair $(q'_{\len u+h},\,h\bmod\nu)$ consisting of the
+state at cut $\len u+h$ and the residue modulo $\nu$. Because $\Omega'$ has period $\nu$
+from cut $\len u$ onward, this pair uniquely determines the pair for $h+1$. Hence the
+sequence of pairs is eventually periodic, every pair that occurs already appears for some
+$h<N\nu$, and $J'<\len u+N\nu$.
 
 \begin{lemma}[Periodic truncation]\label{lem:truncation}
 The prefix $w'$ of $\Omega'$ of length $n=\len u+J'+\nu$ is a hole.

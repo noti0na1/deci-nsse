@@ -1,37 +1,36 @@
 \section{Introduction}
 \label{sec:intro}
 
-Type inference with subtyping expresses the typing requirements of a program as
-\emph{subtype constraints} $t\le t'$ between type expressions with variables
-\cite{Mitchell91,FuhMishra90,AikenWimmers93,EifrigSmithTrifonov95,Pottier98}. Inferred
-constraint sets grow quickly, so inference engines simplify them by removing redundant
-constraints \cite{Pottier96,TrifonovSmith96,Pottier98thesis,Pottier01}. For example, a set
-that contains $u\le f(a,b)$, $f(a,b)\le v$, and $u\le v$ can drop the third constraint. The
-general question behind such steps is \emph{entailment}: given a finite
-conjunction $\phi$ of constraints and an inequality $x\le y$ between variables, does every
-solution of $\phi$ satisfy $x\le y$? We write $\phi\entails x\le y$. Entailment quantifies
-over all solutions, and its negation is not a constraint, so it does not obviously reduce
-to satisfiability.
+Type inference with subtyping expresses typing requirements as \emph{subtype constraints}
+$t\le t'$ between type expressions with variables
+\cite{Mitchell91,FuhMishra90,AikenWimmers93,EifrigSmithTrifonov95,Pottier98}. Because
+inferred constraint sets grow rapidly, inference engines simplify them by dropping redundant
+constraints
+\cite{Pottier96,TrifonovSmith96,Pottier98thesis,FlanaganFelleisen99,Pottier01}. For example,
+a set containing $u\le f(a,b)$, $f(a,b)\le v$, and $u\le v$ can drop $u\le v$. The decision
+problem behind such steps is \emph{entailment}: given a finite conjunction $\phi$ of
+constraints and a query $x\le y$ between variables, does every solution of $\phi$ satisfy
+$x\le y$? We write $\phi\entails x\le y$. Because entailment quantifies over all solutions
+and its negation is not a constraint, it does not directly reduce to satisfiability.
 
-Types are finite or infinite trees. \emph{Structural} subtyping relates only trees of the
-same shape, by lifting an order on base types; its entailment problem is coNP-complete over
-finite trees and, for a lattice of base types, PSPACE-complete over infinite trees
-\cite{HengleinRehof97,HengleinRehof98}. Subtyping becomes \emph{non-structural} when a least
-type $\Bot$ and a greatest type $\Top$ are admitted, since $\Bot\le t\le\Top$ holds for trees
-$t$ of any shape. Whether entailment is then decidable has been open since it arose in
-constraint simplification \cite{Pottier96,TrifonovSmith96}. It is Problem~16 of the
-TLCA List of Open Problems \cite{Rehof06TLCA}, stated there, following Henglein and Rehof
-\cite{HengleinRehof98}, for types built from $\Bot$, $\Top$, and a binary constructor. The
-literature studies a \emph{covariant} constructor, ordered componentwise like a product
-type \cite{NiehrenPriesnitz03}. The problem is
-PSPACE-hard \cite{HengleinRehof98} and was conjectured to be in PSPACE
-(\cref{sec:complexity}). Niehren and Priesnitz decided a fragment
-\cite{NiehrenPriesnitz99} and the case of a unary constructor
-\cite[Corollary~3]{NiehrenPriesnitz03}, and reduced the general problem to a universality
-problem for an extension of finite automata \cite{NiehrenPriesnitz03}. The first-order theory of non-structural subtyping is undecidable,
-and decidable for unary constructors \cite{SuAikenNiehrenPriesnitzTreinen02}. Entailment
-itself has remained open \cite{DudenhefnerMartensRehof17,JiangCuiOliveira25}. We prove that
-it is decidable and determine its complexity.
+Types are finite or infinite trees. \emph{Structural} subtyping relates only trees of equal
+shape by lifting an order on base types; its entailment problem is coNP-complete over finite
+trees \cite{HengleinRehof97} and, for a lattice of base types, PSPACE-complete over infinite
+trees \cite{HengleinRehof98}, while its first-order theory over finite trees is decidable
+\cite{KuncakRinard03}. Subtyping becomes \emph{non-structural} when a least type $\Bot$ and
+a greatest type $\Top$ are added, since $\Bot\le t\le\Top$ relates trees of different
+shapes. Decidability of entailment in this setting has been open since it arose in
+constraint simplification \cite{Pottier96,TrifonovSmith96}. It is Problem~16 of the TLCA
+List of Open Problems \cite{Rehof06TLCA}, posed following Henglein and Rehof
+\cite{HengleinRehof98} for $\Bot$, $\Top$, and a binary constructor; as in
+\cite{NiehrenPriesnitz03}, we focus on a \emph{covariant} constructor (ordered componentwise,
+like a product). Entailment is PSPACE-hard \cite{HengleinRehof98} and was conjectured to lie
+in PSPACE (\cref{sec:complexity}). Niehren and Priesnitz decided the constant-free fragment
+\cite{NiehrenPriesnitz99} and the unary case \cite[Corollary~3]{NiehrenPriesnitz03}, and
+reduced the general problem to universality of an automaton model
+\cite{NiehrenPriesnitz03}. The first-order theory of non-structural subtyping is undecidable
+(decidable for unary constructors) \cite{SuAikenNiehrenPriesnitzTreinen02}, while entailment
+itself remained open \cite{DudenhefnerMartensRehof17,JiangCuiOliveira25}. We resolve it.
 
 \begin{theorem}[Main theorem]\label{thm:main}
 Non-structural subtype entailment over the signature $\BFT$, where $f$ is a binary covariant
@@ -40,82 +39,77 @@ is coNEXPTIME-complete in each case.
 \end{theorem}
 
 \subparagraph*{Why entailment is hard.}
-If $x\le y$ fails in a solution $\sigma$, it fails along one path, a word over
-$\{0,1\}$. Take the constraint $x\le f(y,y)$, which places both children of $x$ below $y$
-(our running example, \cref{ex:running}). For a nonempty word $w$, let
-$\sigma(x)$ be the tree whose only $\Top$-leaf is at $w$, and $\sigma(y)$ the tree whose
-only $\Top$-leaf is at $\wsuf w1$, that is, $w$ without its first letter, both with $\Bot$
-off these paths. This is a solution, and $\sigma(y)$ has a $\Top$-leaf on $w$ exactly when
-$\wsuf w1$ is a prefix of $w$. So if $w$ does not repeat itself after a shift by one
-letter, then $\sigma(x)$ has a $\Top$-leaf that $\sigma(y)$ misses, and $x\le y$ fails.
-Otherwise each $\Top$-leaf of $x$ on $w$ is copied into $y$.
+Any failure of $x\le y$ in a solution $\sigma$ manifests along a single finite word
+$w\in\{0,1\}^*$. Take $x\le f(y,y)$, which places both children of $x$ below $y$
+(\cref{ex:running}). For nonempty $w$, let $\sigma(x)$ have its unique $\Top$-leaf at $w$
+and $\sigma(y)$ its unique $\Top$-leaf at $\wsuf w1$ ($w$ without its first letter), with
+$\Bot$ off these paths. This $\sigma$ is a solution, and $\sigma(y)$ has a $\Top$-leaf along
+$w$ iff $\wsuf w1\pre w$, i.e., iff $w$ has period~$1$. Whenever $w$ is not unary,
+$\sigma(x)$ has a $\Top$-leaf along $w$ that $\sigma(y)$ misses, violating $x\le y$;
+otherwise, every $\Top$-leaf of $x$ on $w$ forces one in $y$.
 
-In general, constraints link the subtree of $x$ after the first $e$ letters of $w$ to the
-subtree of $y$ after the first $s$ letters, for some $s<e$; in the example, $s=0$ and
-$e=1$. Such a link rules $w$ out if the suffix of $w$ after $e$ is a prefix of the suffix
-after $s$, that is, if the suffix after $s$ has period $e-s$. We call such a pair $(s,e)$ a
-\emph{comparison}. Whether a pair is a comparison depends on the letters that follow, and
-not on a finite state. Niehren and Priesnitz showed that the paths that exhibit no failure
-are recognized by automata with edges that test such periodic repetitions, the cap
-automata, so that entailment reduces to their universality. They observed that the word
-equations behind these edges ``spoil the usual pumping arguments from automata theory''
-\cite{NiehrenPriesnitz03}: the sets of counterexample paths need not be regular, and
-deleting a loop of a run can create a repetition that was not there before
-(\cref{ex:loop}).
+In general, constraints link the subtree of $x$ after $e$ letters of $w$ to the subtree of
+$y$ after $s$ letters ($s<e$; above, $s=0,e=1$). This rules out $w$ whenever the suffix
+after $e$ is a prefix of the suffix after $s$, i.e., the suffix from $s$ has period $e-s$.
+We call such a pair $(s,e)$ a \emph{comparison}; it depends on the remaining suffix and
+cannot be tracked by finite-state memory alone. Niehren and Priesnitz showed that safe words
+are recognized by finite automata with periodic-repetition edges (\emph{cap automata}),
+reducing entailment to their universality, and noted that the underlying word equations
+``spoil the usual pumping arguments from automata theory'' \cite{NiehrenPriesnitz03}:
+counterexample languages need not be regular, and excising a loop can introduce a new
+comparison (\cref{ex:loop}).
 
 \subparagraph*{Overview of the proof.}
-The upper bound has two parts (\cref{fig:overview}). The first follows Niehren and
-Priesnitz \cite{NiehrenPriesnitz03} and turns entailment into a question about words
-(\cref{sec:holes}).
+The upper bound has two stages (\cref{fig:overview}). First, adapting Niehren and Priesnitz
+\cite{NiehrenPriesnitz03}, we reduce entailment to a word problem (\cref{sec:holes}):
 \begin{enumerate}[nosep]
-\item \emph{Unsafe words.} A failure of $x\le y$ in a solution shows along one finite word,
-  called unsafe.
-\item \emph{Spines.} For a fixed word $w$, unsafety is a satisfiability question, decided
-  by the classical closure test: chains of fresh variables along $w$, the spines, force
-  the labels of $x$ and $y$.
-\item \emph{Readers and holes.} The closure test can be followed along $w$ letter by letter,
-  by a finite automaton with $2^{O(k)}$ states for $k$ variables, a \emph{reader}. A state
-  is \emph{rejected} if the tests at single positions do not show that the word is safe,
-  and a pair of states is \emph{admitted} if it shows this at every comparison where it
-  occurs. A \emph{hole} is a word whose run ends in a rejected state and none of whose
-  comparisons has an admitted pair of states. For a satisfiable system, the unsafe words
-  are exactly the holes of two readers.
+\item \emph{Unsafe words.} Any failure of $x\le y$ manifests along a single finite word,
+  called \emph{unsafe}.
+\item \emph{Spines.} For a fixed word $w$, unsafety reduces to satisfiability via two chains
+  of fresh variables along $w$ (\emph{spines}) forcing the labels of $x$ and $y$, tested by
+  classical closure.
+\item \emph{Readers and holes.} Tracking the closure test along $w$ letter by letter gives a
+  DFA with $2^{O(k)}$ states for $k$ variables, a \emph{reader}. A state is \emph{rejected}
+  if single-cut tests fail to certify safety; a pair of states is \emph{admitted} if it
+  certifies safety at every comparison where it occurs. A \emph{hole} is a word ending in a
+  rejected state with no admitted comparison. For satisfiable $\phi$, the unsafe words are
+  the holes of two readers.
 \end{enumerate}
-Entailment is therefore decidable once the length of a shortest hole is bounded, and
-deleting loops gives no such bound. The second part proves the bound $2^{O(k^4)}$.
+Decidability thus reduces to bounding the shortest hole. The second stage proves a
+$2^{O(k^4)}$ bound:
 \begin{enumerate}[nosep,start=4]
 \item \emph{Two kinds of holes} (\cref{sec:kinds}). By the \emph{rejected-path property} of
-  the readers of constraints, a hole stays a hole when extended through rejected states.
-  Either this goes on forever, and an eventually periodic extension yields a hole of
-  quadratic length; or it stops at a \emph{dead end}: a rejected state from which every
-  letter leads to a state that is not rejected.
-\item \emph{Dead-end holes are shallow} (\cref{sec:depth}). Cutting a word after each
-  occurrence of its last letter, and repeating this on the word of blocks, gives a
-  hierarchy that records which parts are equal. For these readers, a word that ends at a
-  dead end has depth at most $2k+1$: each level where its end recurs uses up a variable,
-  and at most as many follow.
-\item \emph{Bounded depth gives bounded length} (\cref{sec:length}). For every reader, a
-  hole of bounded depth is shortened level by level. All blocks of a level are shortened
-  together, on the trie of their reversals, so that blocks that differ keep differing at
-  the same place. The cost depends on the number of maps on states that words induce,
-  which three relations and two sets of variables determine for the readers of constraints.
+  constraint readers, rejected extensions of a hole remain holes. Extending a hole either
+  continues indefinitely (yielding an eventually periodic extension and a hole of length
+  quadratic in the state count) or stops at a \emph{dead end}, a rejected state whose
+  outgoing transitions all leave the rejected set.
+\item \emph{Dead-end holes are shallow} (\cref{sec:depth}). Repeatedly factoring a word
+  after each occurrence of its last letter builds a block hierarchy. Every word ending at a
+  dead end of a constraint reader has depth at most $2k+1$: each level whose terminal suffix
+  recurs earlier uses up a distinct variable, leaving at most $k+1$ such levels and at most
+  $k$ above them.
+\item \emph{Bounded depth gives bounded length} (\cref{sec:length}). For arbitrary readers,
+  a bounded-depth hole is shortened top-down level by level, compressing all blocks of a
+  level simultaneously on a compact trie of their reversals to preserve suffix inequalities.
+  The blowup depends on the transition monoid size, which for constraint readers is at most
+  $2^{3k^2+2k}$.
 \end{enumerate}
-\Cref{sec:decision} combines the steps into the bound $2^{14(k+1)^4}$
-(\cref{thm:hole-decision}), and guessing a hole decides non-entailment in nondeterministic
-exponential time. For the lower bound (\cref{sec:complexity}) we reduce tiling a torus of
-exponential side to non-entailment, in three steps: a word lists the tiling row by row
-and, through its suffixes, column by column; admitted comparisons force these suffixes to
-be genuine; and the reader that checks this is turned into constraints.
+\Cref{sec:decision} combines Steps~4--6 into the bound $2^{14(k+1)^4}$
+(\cref{thm:hole-decision}), placing non-entailment in NEXPTIME. For the matching lower bound
+(\cref{sec:complexity}), we reduce exponential-size torus tiling to non-entailment: a word
+encodes the grid in row-major order and, via suffixes, in column-major order; admitted
+comparisons authenticate all suffixes and copies; and the resulting stopping reader is
+compiled into flat constraints.
 
 \input{figures/overview}
 
 \subparagraph*{Contributions.}
-\Cref{thm:main} answers TLCA Problem~16 and settles its complexity. New in the lower bound
-are the authentication of an exponentially long table and of its copies by suffix
-comparisons, and a translation of stopping readers into constraints with a direct
-correctness proof. The length bound and the reduction are mechanized in Lean~4
-(\cref{sec:mechanization}). \Cref{app:np03} gives a counterexample to Proposition~16 of
-\cite{NiehrenPriesnitz03}, on which the converse of their reduction relies and which our
-proof does not use. With modest changes, the upper bound holds for one constructor of any
-arity with co- and contravariant arguments, and the lower bound for arity at least two,
-hence both for function types (\cref{app:general}).
+\Cref{thm:main} resolves TLCA Problem~16 and determines its exact complexity. Our main
+technical contributions are the deterministic reader formulation and $2^{O(k^4)}$ length
+bound, the suffix-comparison authentication of an exponentially large grid and its copies,
+and a direct translation of stopping readers into flat constraints. Both the length bound
+and the hardness reduction are mechanized in Lean~4 (\cref{sec:mechanization}).
+\Cref{app:np03} refutes Proposition~16 of \cite{NiehrenPriesnitz03}, on which the converse
+of their reduction relies (unused here). Our upper bound extends to one constructor of
+arbitrary arity and variance, and the lower bound to any arity at least two, including
+function types (\cref{app:general}).
