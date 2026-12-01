@@ -1,5 +1,5 @@
 import DeciNSSE.Solver.Closure
-import DeciNSSE.Monitor.Bridge
+import DeciNSSE.Reader.Bridge
 
 /-! # Packed label readers
 
@@ -22,7 +22,7 @@ preserves acceptance and admissions, so the packed reader has the same hole lang
 -/
 
 namespace DeciNSSE.Solver
-open Mask Monitor Holes
+open Mask LabelReader Holes
 attribute [-simp] BitVec.getLsbD_eq_getElem
 variable {n m k : ℕ}
 
@@ -36,8 +36,8 @@ structure PackedState (m : ℕ) where
   latched : Bool
   deriving DecidableEq, BEq, Hashable, Ord, Inhabited
 
-/-- Decode a packed state into a state of the finite-set reader `Monitor.reader`. -/
-def PackedState.decode (s : PackedState m) : Monitor.State m :=
+/-- Decode a packed state into a state of the finite-set reader `LabelReader.reader`. -/
+def PackedState.decode (s : PackedState m) : LabelReader.State m :=
   ⟨Mask.decode s.upper, Mask.decode s.lower, s.latched⟩
 
 /-- The transpose closure rows. -/
@@ -94,8 +94,8 @@ def ready (bot top : BitVec m) (s : PackedState m) : Bool :=
 /-- The packed readiness test is readiness of the decoded label sets. -/
 theorem ready_spec (ψ : ConstraintSystem n m) (s : PackedState m) :
     ready (ofList (botVars ψ)) (ofList (topVars ψ)) s = true ↔
-      Monitor.Ready ψ s.decode.U s.decode.L := by
-  simp only [ready, Bool.or_eq_true, meets_iff, bit_ofList, Monitor.Ready,
+      LabelReader.Ready ψ s.decode.U s.decode.L := by
+  simp only [ready, Bool.or_eq_true, meets_iff, bit_ofList, LabelReader.Ready,
     PackedState.decode, mem_decode]
   simp only [or_assoc]
 
@@ -106,9 +106,9 @@ def admitted (s t : PackedState (2 * k)) : Bool :=
 
 /-- The packed admission test is the admission of the decoded states. -/
 theorem admitted_spec (s t : PackedState (2 * k)) :
-    admitted s t = true ↔ Monitor.admission s.decode t.decode := by
+    admitted s t = true ↔ LabelReader.Admitted s.decode t.decode := by
   simp only [admitted, Bool.or_eq_true, meets_iff, bit_image, bit_singleton,
-    Monitor.admission, PackedState.decode, mem_decode]
+    LabelReader.Admitted, PackedState.decode, mem_decode]
   constructor
   · rintro (h | ⟨i, ⟨j, hj, rfl⟩, hi⟩)
     · exact Or.inl h
@@ -155,74 +155,71 @@ def PackedReader.accept (r : PackedReader n m) (s : PackedState m) : Bool :=
 def PackedReader.machine (r : PackedReader n m) : DFA (Fin n) (PackedState m) :=
   ⟨r.step, r.start, {s | r.accept s = true}⟩
 
-private theorem state_ext {a b : Monitor.State m} (hu : a.U = b.U)
-    (hl : a.L = b.L) (hb : a.b = b.b) : a = b := by
-  cases a; cases b; simp_all
-
 /-- Decoding the packed start state gives the start state of the finite-set reader. -/
 theorem packedReader_start (ψ : ConstraintSystem n m) (X Y : Var m) :
-    (packedReader ψ X Y).start.decode = (Monitor.reader ψ X Y).start := by
-  apply state_ext <;> simp [packedReader, packedReaderOf, PackedState.decode, Monitor.reader_start,
-    Finset.ext_iff, mem_derivedPairs]
+    (packedReader ψ X Y).start.decode = (LabelReader.reader ψ X Y).start := by
+  apply LabelReader.State.ext <;> simp [packedReader, packedReaderOf, PackedState.decode,
+    LabelReader.reader_start, Finset.ext_iff, mem_derivedPairs]
 
 /-- Decoding commutes with one transition. -/
 theorem packedReader_step (ψ : ConstraintSystem n m) (X Y : Var m) (s : PackedState m) (a : Fin n) :
-    ((packedReader ψ X Y).step s a).decode = (Monitor.reader ψ X Y).step s.decode a := by
-  apply state_ext
+    ((packedReader ψ X Y).step s a).decode = (LabelReader.reader ψ X Y).step s.decode a := by
+  apply LabelReader.State.ext
   · ext i
     simp only [PackedReader.step, packedReader, packedReaderOf, PackedState.decode, mem_decode,
-      bit_image, Monitor.reader_step, upperStep, Finset.mem_filter, Finset.mem_univ,
+      bit_image, LabelReader.reader_step, upperStep, Finset.mem_filter, Finset.mem_univ,
       true_and, upperRows_spec]
   · ext i
     simp only [PackedReader.step, packedReader, packedReaderOf, PackedState.decode, mem_decode,
-      bit_image, Monitor.reader_step, lowerStep, Finset.mem_filter, Finset.mem_univ,
+      bit_image, LabelReader.reader_step, lowerStep, Finset.mem_filter, Finset.mem_univ,
       true_and, lowerRows_spec]
   · simp only [PackedReader.step, packedReader, packedReaderOf, PackedState.decode,
-      Monitor.reader_step]
+      LabelReader.reader_step]
     congr 1
     exact Bool.eq_iff_iff.mpr (by simp only [decide_eq_true_eq]; exact ready_spec ψ s)
 
 /-- Packed acceptance is acceptance of the decoded state. -/
 theorem packedReader_accept (ψ : ConstraintSystem n m) (X Y : Var m) (s : PackedState m) :
-    (packedReader ψ X Y).accept s = true ↔ Monitor.Accept ψ s.decode := by
+    (packedReader ψ X Y).accept s = true ↔ LabelReader.Accept ψ s.decode := by
   simp only [PackedReader.accept, packedReader, packedReaderOf, Bool.or_eq_true, ready_spec,
-    meets_iff, bit_ofList, List.mem_map, Monitor.Accept, PackedState.decode, mem_decode, or_assoc]
+    meets_iff, bit_ofList, List.mem_map, LabelReader.Accept, PackedState.decode, mem_decode,
+    or_assoc]
   exact or_congr_right (or_congr_right
     ⟨fun ⟨_, hi, p, hp, hpi⟩ => ⟨p, hp, hpi ▸ hi⟩, fun ⟨p, hp, hi⟩ => ⟨p.1, hi, p, hp, rfl⟩⟩)
 
 /-- Decoding commutes with evaluation on every word. -/
 theorem packedReader_eval (ψ : ConstraintSystem n m) (X Y : Var m) (w : List (Fin n)) :
-    ((packedReader ψ X Y).machine.eval w).decode = (Monitor.reader ψ X Y).eval w := by
+    ((packedReader ψ X Y).machine.eval w).decode = (LabelReader.reader ψ X Y).eval w := by
   induction w using List.reverseRecOn with
   | nil => exact packedReader_start ψ X Y
   | append_singleton w a ih =>
     rw [DFA.eval_append_singleton, DFA.eval_append_singleton]
     exact (packedReader_step ψ X Y _ a).trans
-      (congrArg (fun s => (Monitor.reader ψ X Y).step s a) ih)
+      (congrArg (fun s => (LabelReader.reader ψ X Y).step s a) ih)
 
 /-- Decoding preserves the entire hole language. -/
 theorem packedReader_hole (ψ : ConstraintSystem n (2 * k)) (X Y : Var (2 * k)) (w : List (Fin n)) :
     IsReaderHole (packedReader ψ X Y).machine (fun s t => admitted s t = true)
       {s | (packedReader ψ X Y).accept s = false} w ↔
-    IsReaderHole (Monitor.reader ψ X Y) Monitor.admission (Monitor.target ψ) w := by
+    IsReaderHole (LabelReader.reader ψ X Y) LabelReader.Admitted (LabelReader.rejected ψ) w := by
   simp only [isReaderHole_iff, Set.mem_ofPred_eq, Bool.eq_false_iff,
-    admitted_spec, packedReader_eval, Monitor.target]
+    admitted_spec, packedReader_eval, LabelReader.rejected]
   apply and_congr _ Iff.rfl
   apply not_congr
   exact (packedReader_accept ψ X Y _).trans (by rw [packedReader_eval])
 
 /-- The packed reader of the side `θ` of the query `ϕ ⊨? x ≤ y`, the packed counterpart
-of `Monitor.sideReader`. -/
+of `LabelReader.sideReader`. -/
 abbrev packedSideReader (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) (θ : Side) :
     PackedReader n (2 * k) :=
-  packedReader (signed c ϕ) (Events.sideQuery x y θ).1 (Events.sideQuery x y θ).2
+  packedReader (signed c ϕ) (Spine.sideQuery x y θ).1 (Spine.sideQuery x y θ).2
 
 /-- The packed side reader has the holes of the label reader of that side. -/
 theorem packedSideReader_hole (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (θ : Side) (w : List (Fin n)) :
     IsReaderHole (packedSideReader c ϕ x y θ).machine (fun s t => admitted s t = true)
       {s | (packedSideReader c ϕ x y θ).accept s = false} w ↔
-    IsReaderHole (sideReader c ϕ x y θ) admission (sideTarget c ϕ) w :=
+    IsReaderHole (sideReader c ϕ x y θ) Admitted (sideRejected c ϕ) w :=
   packedReader_hole _ _ _ w
 
 /-- The packed readers of the top-prefix and the bottom-prefix side. They differ in

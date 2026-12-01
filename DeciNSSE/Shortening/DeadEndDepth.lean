@@ -1,6 +1,6 @@
 import DeciNSSE.Shortening.Dichotomy
 import DeciNSSE.RejectedTail.Depth
-import DeciNSSE.Monitor.Reader
+import DeciNSSE.Reader.LabelReader
 
 /-! # Canonical depth at a dead end
 
@@ -11,38 +11,39 @@ import DeciNSSE.Monitor.Reader
 -/
 
 namespace DeciNSSE.Shortening
-open Monitor RejectedTail CoreOccurrences Cores Supports LetteredHierarchy HierarchyDepth
+open LabelReader RejectedTail CoreOccurrences Cores Supports LetteredHierarchy HierarchyDepth
 open scoped List
 variable {n m : ℕ} {ψ : ConstraintSystem n m} {X Y : Var m} {w : List (Fin n)}
 
-private theorem top_successor (h : DeadEnd (reader ψ X Y) (target ψ) ((reader ψ X Y).eval w))
+private theorem top_successor (h : DeadEnd (reader ψ X Y) (rejected ψ) ((reader ψ X Y).eval w))
     (empty : ∀ a, ((reader ψ X Y).eval (w ++ [a])).U = ∅) (a : Fin n) :
     ∃ z, LowerAt ψ (w ++ [a]) z Y ∧ Lit.eqTop z ∈ ψ := by
   classical
   have hr : ¬ Accept ψ ((reader ψ X Y).eval w) := h.1
   have hready : ¬ Ready ψ ((reader ψ X Y).eval w).U ((reader ψ X Y).eval w).L :=
     fun x => hr (Or.inr (Or.inl x))
-  have hb : ((reader ψ X Y).eval w).b = false := Bool.eq_false_iff.mpr (fun x => hr (Or.inl x))
+  have hb : ((reader ψ X Y).eval w).readyLatched = false :=
+    Bool.eq_false_iff.mpr (fun x => hr (Or.inl x))
   have hacc : Accept ψ ((reader ψ X Y).eval (w ++ [a])) := by
     rw [DFA.eval_append_singleton]
     exact Classical.not_not.mp (h.2 a)
-  have hnext : ((reader ψ X Y).eval (w ++ [a])).b = false := by
+  have hnext : ((reader ψ X Y).eval (w ++ [a])).readyLatched = false := by
     rw [DFA.eval_append_singleton, reader_step]; simp [hb, hready]
   unfold Accept Ready at hacc
   rw [hnext, empty a] at hacc
   simpa only [Bool.false_eq_true, Finset.notMem_empty, false_and, exists_false, false_or,
     and_false, or_false, mem_eval_L, mem_topVars] using hacc
 
-private theorem no_top_prefix (h : (reader ψ X Y).eval w ∈ target ψ)
+private theorem no_top_prefix (h : (reader ψ X Y).eval w ∈ rejected ψ)
     {p : List (Fin n)} (hp : p <+: w) {z : Var m} (hz : LowerAt ψ p z Y) (ht : Lit.eqTop z ∈ ψ) :
     False := by
-  apply (mem_target_iff w).mp h
+  apply (mem_rejected_iff w).mp h
   exact Or.inl ⟨p.length, hp.length_le, by
     rw [← List.prefix_iff_eq_take.mp hp]
     exact Or.inr (Or.inl ⟨z, hz, ht⟩)⟩
 
 private theorem separating_variable [Inhabited (Fin n)] (hw : w ≠ [])
-    (h : DeadEnd (reader ψ X Y) (target ψ) ((reader ψ X Y).eval w))
+    (h : DeadEnd (reader ψ X Y) (rejected ψ) ((reader ψ X Y).eval w))
     (top : ∀ a, ∃ z, LowerAt ψ (w ++ [a]) z Y ∧ Lit.eqTop z ∈ ψ)
     {i f g : ℕ} (hf : IsGreatest (ordinaryCores w i) f)
     (hg : IsGreatest (ordinaryCores w (i + 1)) g) :
@@ -78,7 +79,7 @@ private theorem separating_variable [Inhabited (Fin n)] (hw : w ≠ [])
 /-- A nonempty word ending at a dead end has canonical depth at most `2 * m + 1` when every
 one-letter continuation has empty upper image. -/
 theorem reader_deadEnd_depth [Inhabited (Fin n)] (hw : w ≠ [])
-    (h : DeadEnd (reader ψ X Y) (target ψ) ((reader ψ X Y).eval w))
+    (h : DeadEnd (reader ψ X Y) (rejected ψ) ((reader ψ X Y).eval w))
     (empty : ∀ a, ((reader ψ X Y).eval (w ++ [a])).U = ∅) : depth w ≤ 2 * m + 1 := by
   classical
   have absent : ¬ (ordinaryCores w (m + 1)).Nonempty := by
@@ -103,11 +104,11 @@ theorem reader_deadEnd_depth [Inhabited (Fin n)] (hw : w ≠ [])
     have := Fintype.card_le_of_injective var inj
     simp [Var] at this
   let M := reader ψ X Y
-  let E := ofReader M (fun _ _ => False) (target ψ)
+  let E := ofReader M (fun _ _ => False) (rejected ψ)
   have hem : supp E w (m + 1) = ∅ := by
     apply Finset.eq_empty_iff_forall_notMem.mpr
     intro q hq
-    obtain ⟨p, hp, _⟩ := (mem_support_iff M (fun _ _ => False) (target ψ) hw _ _).mp hq
+    obtain ⟨p, hp, _⟩ := (mem_support_iff M (fun _ _ => False) (rejected ψ) hw _ _).mp hq
     exact absent ⟨p, hp⟩
   have := depth_le_of_empty_support E hw hem
   omega

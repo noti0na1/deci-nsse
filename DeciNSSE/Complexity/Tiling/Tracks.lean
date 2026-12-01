@@ -1,4 +1,4 @@
-import DeciNSSE.Monitor.Bridge
+import DeciNSSE.Reader.Bridge
 
 /-! # Path bounds on signed copies
 

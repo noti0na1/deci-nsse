@@ -1,4 +1,4 @@
-import DeciNSSE.Monitor.Decision
+import DeciNSSE.Reader.Decision
 import Mathlib.Data.Fintype.Card
 
 /-! # Holes and entailment at arity one
@@ -171,9 +171,9 @@ fewer than `N` letters to the first rejected cut and tests the single word up to
 
 end Search
 
-section Monitors
+section Readers
 
-open Monitor
+open LabelReader
 
 variable {k : ℕ}
 
@@ -182,7 +182,7 @@ variable {k : ℕ}
     (θ : Side) : Decidable (∃ w, SideHole c ϕ x y θ w) :=
   Unary.decideHole _ _ _ (card_state (2 * k))
 
-end Monitors
+end Readers
 
 end Complexity.Unary
 
@@ -195,17 +195,17 @@ searching the label readers for holes of length below their state count.
 Satisfiability is tested first; the hole searches run only on satisfiable systems. -/
 @[instance_reducible] def decideEntailsUnary (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k)
     (x y : Var k) : Decidable (Entails c ϕ x y) :=
-  Monitor.decideEntailsWith (Complexity.Unary.decideSideHoles c ϕ x y)
+  LabelReader.decideEntailsWith (Complexity.Unary.decideSideHoles c ϕ x y)
 
 /-- Decide entailment at arity one over regular trees for the given variance. -/
 @[instance_reducible] def decideEntailsRegUnary (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k)
     (x y : Var k) : Decidable (EntailsReg c ϕ x y) :=
-  Monitor.decideEntailsRegWith (Complexity.Unary.decideSideHoles c ϕ x y)
+  LabelReader.decideEntailsRegWith (Complexity.Unary.decideSideHoles c ϕ x y)
 
 /-- Decide entailment at arity one over finite trees for the given variance. -/
 @[instance_reducible] def decideEntailsFinUnary (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k)
     (x y : Var k) : Decidable (EntailsFin c ϕ x y) :=
-  Monitor.decideEntailsFinWith (Complexity.Unary.decideSideHoles c ϕ x y)
+  LabelReader.decideEntailsFinWith (Complexity.Unary.decideSideHoles c ϕ x y)
 
 /-- The arity-one decision returns true exactly when unrestricted entailment holds. -/
 theorem decideEntailsUnary_correct (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k) (x y : Var k) :

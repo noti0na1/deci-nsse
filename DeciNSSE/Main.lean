@@ -30,15 +30,15 @@ variable {n k : ℕ} (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var
 /-- Decide entailment over arbitrary trees for the given variance by testing
 satisfiability and searching side holes up to `Shortening.sideBound k`. -/
 @[instance_reducible] def decideEntails : Decidable (Entails c ϕ x y) :=
-  Monitor.decideEntailsWith (Shortening.decideSideHolesExp c ϕ x y)
+  LabelReader.decideEntailsWith (Shortening.decideSideHolesExp c ϕ x y)
 
 /-- Decide entailment over regular trees for the given variance. -/
 @[instance_reducible] def decideEntailsReg : Decidable (EntailsReg c ϕ x y) :=
-  Monitor.decideEntailsRegWith (Shortening.decideSideHolesExp c ϕ x y)
+  LabelReader.decideEntailsRegWith (Shortening.decideSideHolesExp c ϕ x y)
 
 /-- Decide entailment over finite trees for the given variance. -/
 @[instance_reducible] def decideEntailsFin : Decidable (EntailsFin c ϕ x y) :=
-  Monitor.decideEntailsFinWith (Shortening.decideSideHolesExp c ϕ x y)
+  LabelReader.decideEntailsFinWith (Shortening.decideSideHolesExp c ϕ x y)
 
 /-- The decision returns true exactly when unrestricted entailment holds. -/
 theorem decideEntails_correct :
@@ -62,7 +62,7 @@ theorem decideEntails_eq :
       (!satB c ϕ || !(Shortening.sideSearchExp c ϕ x y .left ||
         Shortening.sideSearchExp c ϕ x y .right)) :=
   Bool.eq_iff_iff.mpr (by
-    rw [decideEntails_correct, Monitor.entails_iff_sideHoles]
+    rw [decideEntails_correct, LabelReader.entails_iff_sideHoles]
     simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, not_or,
       Shortening.sideSearchExp_correct])
 
@@ -77,7 +77,7 @@ theorem decideEntailsFin_eq :
     @decide _ (decideEntailsFin c ϕ x y) =
       (!satFinB c ϕ || @decide _ (decideEntails c ϕ x y)) :=
   Bool.eq_iff_iff.mpr (by
-    rw [decideEntailsFin_correct, Monitor.entailsFin_iff_satFinB]
+    rw [decideEntailsFin_correct, LabelReader.entailsFin_iff_satFinB]
     simp only [Bool.or_eq_true, Bool.not_eq_true', decideEntails_correct])
 
 end DeciNSSE

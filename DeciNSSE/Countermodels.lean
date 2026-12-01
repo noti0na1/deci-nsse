@@ -1,4 +1,4 @@
-import DeciNSSE.Monitor.Bridge
+import DeciNSSE.Reader.Bridge
 import DeciNSSE.Transfer.Finite
 
 /-! # Computable countermodel extraction
@@ -43,18 +43,18 @@ theorem extractRegular_of_unsafe {c : Fin n → Bool} {ϕ : ConstraintSystem n k
 /-- In a satisfiable system, a hole of the side reader certifies the regular countermodel. -/
 theorem extractRegular_spec {c : Fin n → Bool} {ϕ : ConstraintSystem n k}
     {x y : Var k} {θ : Side} {w : List (Fin n)} (hs : satB c ϕ = true)
-    (hw : Monitor.SideHole c ϕ x y θ w) :
+    (hw : LabelReader.SideHole c ϕ x y θ w) :
     Sat c (TreeGraph.unfold ∘ extractRegular c ϕ x y θ w) ϕ ∧
       ¬ Tree.Le c (extractRegular c ϕ x y θ w x).unfold
         (extractRegular c ϕ x y θ w y).unfold :=
   extractRegular_of_unsafe
-    ((Monitor.hole_iff_unsafe ((satB_iff c ϕ).mp hs) θ w).mp hw)
+    ((LabelReader.hole_iff_unsafe ((satB_iff c ϕ).mp hs) θ w).mp hw)
 
 /-- Check satisfiability and whether the supplied word is a hole of its side. -/
 def refutesB (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (θ : Side) (w : List (Fin n)) : Bool :=
   satB c ϕ && decide (Holes.IsReaderHole
-    (Monitor.sideReader c ϕ x y θ) Monitor.admission (Monitor.sideTarget c ϕ) w)
+    (LabelReader.sideReader c ϕ x y θ) LabelReader.Admitted (LabelReader.sideRejected c ϕ) w)
 
 /-- The Boolean certificate holds exactly for unsafe words. -/
 theorem refutesB_iff_unsafe (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
@@ -63,11 +63,11 @@ theorem refutesB_iff_unsafe (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x 
   simp only [refutesB, Bool.and_eq_true, decide_eq_true_eq]
   constructor
   · rintro ⟨hs, hw⟩
-    exact (Monitor.hole_iff_unsafe ((satB_iff c ϕ).mp hs) θ w).mp hw
+    exact (LabelReader.hole_iff_unsafe ((satB_iff c ϕ).mp hs) θ w).mp hw
   · intro hu
     have hs : ∃ ρ, Sat c ρ ϕ := ⟨_, (extractRegular_of_unsafe hu).1⟩
     exact ⟨(satB_iff c ϕ).mpr hs,
-      (Monitor.hole_iff_unsafe hs θ w).mpr hu⟩
+      (LabelReader.hole_iff_unsafe hs θ w).mpr hu⟩
 
 /-- A successful Boolean certificate refutes unrestricted entailment. -/
 theorem refutesB_correct {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y : Var k}
@@ -106,12 +106,12 @@ theorem extractFinite_of_unsafe {c : Fin n → Bool} {ϕ : ConstraintSystem n k}
 countermodel. -/
 theorem extractFinite_spec {c : Fin n → Bool} {ϕ : ConstraintSystem n k}
     {x y : Var k} {θ : Side} {w : List (Fin n)} (hs : SatisfiableFin c ϕ)
-    (hw : Monitor.SideHole c ϕ x y θ w) :
+    (hw : LabelReader.SideHole c ϕ x y θ w) :
     Sat c (FiniteTree.toTree ∘ extractFinite c ϕ x y θ w) ϕ ∧
       ¬ Tree.Le c (extractFinite c ϕ x y θ w x).toTree
         (extractFinite c ϕ x y θ w y).toTree := by
   obtain ⟨σ, hσ⟩ := hs
   exact extractFinite_of_unsafe ⟨σ, hσ⟩
-    ((Monitor.hole_iff_unsafe ⟨_, hσ⟩ θ w).mp hw)
+    ((LabelReader.hole_iff_unsafe ⟨_, hσ⟩ θ w).mp hw)
 
 end DeciNSSE

@@ -20,7 +20,7 @@ the binary words that extend `W`, all on the right side.
 
 namespace DeciNSSE.Complexity.Rejection
 
-open Monitor Directions
+open LabelReader Directions
 
 variable {n m : ℕ} (hn : 2 ≤ n) {A : BinNFA m} {W : List (Fin 2)}
 
@@ -28,7 +28,7 @@ variable {n m : ℕ} (hn : 2 ≤ n) {A : BinNFA m} {W : List (Fin 2)}
 theorem hole_iff_unsafe (θ : Side) (w : List (Fin n)) :
     SideHole (fun _ => false) (rejectionSystem n A) xVar yVar θ w ↔
       Unsafe (fun _ => false) (rejectionSystem n A) xVar yVar θ w :=
-  Monitor.hole_iff_unsafe (satisfiable_rejectionSystem A) θ w
+  LabelReader.hole_iff_unsafe (satisfiable_rejectionSystem A) θ w
 
 /-- If `A` accepts every word without the prefix `W`, every hole extends `W`. -/
 theorem prefix_of_hole (hA : ∀ u, ¬ W <+: u → A.Accepts u) {θ : Side} {w : List (Fin n)}

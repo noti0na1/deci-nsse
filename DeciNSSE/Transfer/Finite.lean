@@ -39,7 +39,7 @@ theorem Ranked.Extension.cycleClash_iff {n k K : ℕ} {ι : Var k → Var K}
 
 namespace FiniteTransfer
 
-open Spine.Closure Events SignDuality
+open Spine SignDuality
 
 variable {n k : ℕ} {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y : Var k} {θ : Side}
   {w : List (Fin n)}
@@ -48,7 +48,7 @@ variable {n k : ℕ} {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y : Var
 theorem countermodel_depth (hs : SatisfiableFin c ϕ) (z : Var k) (π : List (Fin n))
     (hπ : ((RegularTransfer.countermodel c ϕ x y θ w z).unfold.fn π).isSome) :
     π.length ≤ (2 * (k + (2 * w.length + 2))) ^ 2 + 1 := by
-  have hcy : ¬ CycleClash (Spine.extension c ϕ (sideQuery x y θ).1 (sideQuery x y θ).2 w) :=
+  have hcy : ¬ CycleClash (fourSpineExtension c ϕ (sideQuery x y θ).1 (sideQuery x y θ).2 w) :=
     fun h => (satFin_iff.mp ((satFin_iff_signed c ϕ).mp hs)).2
       ((extension_ranked c _ _ w ϕ).cycleClash_iff.mp h)
   rw [show (RegularTransfer.countermodel c ϕ x y θ w z).unfold = _ from

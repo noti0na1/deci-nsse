@@ -118,8 +118,8 @@ theorem unfold_packedShapes (ψ : ConstraintSystem n m) (z : Var m) :
 and a word. -/
 def packedRegular (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (θ : Side) (w : List (Fin n)) : GraphFamily n k :=
-  let q := Events.sideQuery x y θ
-  let graphs := packedShapes (Spine.extension c ϕ q.1 q.2 w)
+  let q := Spine.sideQuery x y θ
+  let graphs := packedShapes (Spine.fourSpineExtension c ϕ q.1 q.2 w)
   table fun z => varianceGraph c graphs (Fin.castAdd _ z)
 
 theorem unfold_packedRegular (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)

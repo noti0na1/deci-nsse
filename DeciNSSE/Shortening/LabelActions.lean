@@ -1,5 +1,5 @@
 import DeciNSSE.Shortening.Paths
-import DeciNSSE.Monitor.Reader
+import DeciNSSE.Reader.LabelReader
 import DeciNSSE.Holes.Hierarchy.Reader
 import Mathlib.Data.Fintype.Card
 import Mathlib.Tactic.Ring
@@ -13,7 +13,7 @@ import Mathlib.Tactic.Ring
 -/
 
 namespace DeciNSSE.Shortening
-open Monitor LetteredHierarchy CoAlignment
+open LabelReader LetteredHierarchy CoAlignment
 variable {n m : ℕ}
 
 private def walk {α β : Type*} (edge : α → β → β → Prop) : List α → β → β → Prop
@@ -42,27 +42,6 @@ private theorem images (ψ : ConstraintSystem n m) (X Y : Var m) (s : State m) (
       exact ⟨fun ⟨z, ⟨x, hx, hxz⟩, hzy⟩ => ⟨x, hx, z, hxz, hzy⟩,
         fun ⟨x, hx, z, hxz, hzy⟩ => ⟨z, ⟨x, hx, hxz⟩, hzy⟩⟩
 
-private theorem latch (ψ : ConstraintSystem n m) (X Y : Var m) (s : State m) (w : List (Fin n)) :
-    ((reader ψ X Y).evalFrom s w).b = true ↔ s.b = true ∨ ∃ i < w.length,
-      Ready ψ ((reader ψ X Y).evalFrom s (w.take i)).U
-        ((reader ψ X Y).evalFrom s (w.take i)).L := by
-  induction w using List.reverseRecOn with
-  | nil => simp
-  | append_singleton w a ih =>
-    rw [DFA.evalFrom_append_singleton, reader_step, Bool.or_eq_true, decide_eq_true_eq, ih]
-    simp only [List.length_append, List.length_singleton]
-    constructor
-    · rintro ((h | ⟨i, hi, h⟩) | h)
-      · exact Or.inl h
-      · exact Or.inr ⟨i, by omega, by rwa [List.take_append_of_le_length hi.le]⟩
-      · exact Or.inr ⟨w.length, by omega, by simpa⟩
-    · rintro (h | ⟨i, hi, h⟩)
-      · exact Or.inl (Or.inl h)
-      · rcases Nat.lt_or_ge i w.length with ht | ht
-        · exact Or.inl (Or.inr ⟨i, ht, by rwa [List.take_append_of_le_length ht.le] at h⟩)
-        · obtain rfl : i = w.length := by omega
-          exact Or.inr (by simpa using h)
-
 private abbrev Signature (m : ℕ) :=
   Finset (Var m × Var m) × Finset (Var m × Var m) × Finset (Var m) × Finset (Var m) × Finset (Var m × Var m)
 
@@ -79,20 +58,18 @@ private def applySignature : Signature m → State m → State m
   | (u, l, b, t, r), s =>
     ⟨Finset.univ.filter (fun y => ∃ x ∈ s.U, (x, y) ∈ u),
      Finset.univ.filter (fun y => ∃ x ∈ s.L, (x, y) ∈ l),
-     s.b || decide ((∃ x ∈ s.U, x ∈ b) ∨
+     s.readyLatched || decide ((∃ x ∈ s.U, x ∈ b) ∨
        (∃ x ∈ s.L, x ∈ t) ∨ ∃ x ∈ s.U, ∃ y ∈ s.L, (x, y) ∈ r)⟩
 
 private theorem signature_eval (ψ : ConstraintSystem n m) (X Y : Var m) (w : List (Fin n)) (s : State m) :
     applySignature (signature ψ w) s = (reader ψ X Y).evalFrom s w := by
   classical
   have imgs := images ψ X Y s
-  have eqU : (applySignature (signature ψ w) s).U = ((reader ψ X Y).evalFrom s w).U := by
-    ext y; simp [applySignature, signature, (imgs w).1]
-  have eqL : (applySignature (signature ψ w) s).L = ((reader ψ X Y).evalFrom s w).L := by
-    ext y; simp [applySignature, signature, (imgs w).2]
-  have eqB : (applySignature (signature ψ w) s).b = ((reader ψ X Y).evalFrom s w).b := by
-    apply Bool.eq_iff_iff.mpr
-    rw [latch]
+  apply State.ext
+  · ext y; simp [applySignature, signature, (imgs w).1]
+  · ext y; simp [applySignature, signature, (imgs w).2]
+  · apply Bool.eq_iff_iff.mpr
+    rw [evalFrom_readyLatched_iff]
     simp only [applySignature, signature, Bool.or_eq_true, decide_eq_true_eq, Finset.mem_filter,
       Finset.mem_univ, true_and, Ready]
     simp_rw [(imgs _).1, (imgs _).2]
@@ -109,7 +86,6 @@ private theorem signature_eval (ψ : ConstraintSystem n m) (X Y : Var m) (w : Li
       · exact Or.inl ⟨x, hx, i, hi, y, hy, hw⟩
       · exact Or.inr (Or.inl ⟨x, hx, i, hi, y, hy, hw⟩)
       · exact Or.inr (Or.inr ⟨x, hx, z, hz, i, hi, y, hu, hl⟩)
-  exact (State.equiv m).injective (Prod.ext eqU (Prod.ext eqL eqB))
 
 /-- The label reader on `m` variables induces at most `2 ^ (3 * m ^ 2 + 2 * m)` word actions on
 all input masks and both latch values. -/

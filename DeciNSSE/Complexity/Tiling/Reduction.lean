@@ -1,7 +1,7 @@
 import DeciNSSE.Complexity.Tiling.EmitterHoles
 import DeciNSSE.Complexity.Tiling.Doubled
 import DeciNSSE.Complexity.Tiling.Reader
-import DeciNSSE.Monitor.Decision
+import DeciNSSE.Reader.Decision
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
 
@@ -27,7 +27,7 @@ time of the reduction is not formalized.
 -/
 
 namespace DeciNSSE.Complexity.Tiling
-open Monitor
+open LabelReader
 variable {n t : ℕ} {D : Type*}
 
 private theorem entails_of_holes {k : ℕ} {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y : Var k}

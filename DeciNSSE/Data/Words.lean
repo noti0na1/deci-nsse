@@ -88,15 +88,18 @@ theorem take_drop_succ {w : List α} {a d : ℕ} (h : a + d < w.length) :
     (w.drop a).take (d + 1) = (w.drop a).take d ++ [w[a + d]'h] := by
   rw [List.take_succ_eq_append_getElem (by simp; omega), List.getElem_drop]
 
-/-- Matching a suffix with an equal-length slice gives a suffix-prefix relation. -/
-theorem prefix_of_take_eq {w : List α} {s e : ℕ}
-    (h : (w.drop s).take (w.length - e) = w.drop e) : w.drop e <+: w.drop s :=
-  h ▸ List.take_prefix (w.length - e) (w.drop s)
+/-- Matching slices where the first runs to the end of `w` gives a suffix-prefix relation. -/
+theorem prefix_of_take_eq {w : List α} {a b d : ℕ} (ha : a + d = w.length)
+    (h : (w.drop a).take d = (w.drop b).take d) : w.drop a <+: w.drop b := by
+  have hl : (w.drop a).take d = w.drop a := List.take_of_length_le (by simp; omega)
+  rw [← hl, h]
+  exact List.take_prefix d (w.drop b)
 
-/-- A suffix-prefix relation identifies the corresponding equal-length slice. -/
-theorem take_eq_of_prefix {w : List α} {s e : ℕ}
-    (hp : w.drop e <+: w.drop s) : (w.drop s).take (w.length - e) = w.drop e := by
-  have hlen : (w.drop e).length = w.length - e := List.length_drop
-  exact hlen ▸ (List.prefix_iff_eq_take.mp hp).symm
+/-- A suffix-prefix relation equates the two slices of length `w.length - e`. -/
+theorem take_eq_of_prefix {w : List α} {s e : ℕ} (hp : w.drop e <+: w.drop s) :
+    (w.drop e).take (w.length - e) = (w.drop s).take (w.length - e) := by
+  rw [List.take_of_length_le (by simp)]
+  have h := List.prefix_iff_eq_take.mp hp
+  rwa [List.length_drop] at h
 
 end DeciNSSE.Words

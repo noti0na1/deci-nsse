@@ -10,7 +10,7 @@ import DeciNSSE.Complexity.Tiling.Backbones
 -/
 
 namespace DeciNSSE.Complexity.Tiling.Emitter
-open Monitor Events Holes CoAlignment SignDuality
+open LabelReader Spine Holes CoAlignment SignDuality
 open scoped List
 variable {n m : ℕ} (M : StoppingTable (Fin n)) {ψ : ConstraintSystem n (2*m)} {c : Fin n → Bool}
 
@@ -126,12 +126,12 @@ compatible copy signs. -/
 theorem left_hole (hn : 0 < n) (F : Track (system M) ψ c false) (sep : Separated ψ)
     (w : List (Fin n)) :
     IsReaderHole (reader ψ (F.var false (u M M.start)) (F.var false (l M M.start)))
-      admission (target ψ) w ↔
+      Admitted (rejected ψ) w ↔
       M.dfa.eval w ∈ M.target ∧ ∀ s e, IsComp w s e →
         F.compatible (polarity c (w.take s)) (polarity c (w.take e)) →
         (M.dfa.eval (w.take s),M.dfa.eval (w.take e)) ∉ M.pairs := by
   classical
-  rw [Monitor.hole_iff_not_occurs]
+  rw [LabelReader.hole_iff_not_occurs]
   by_cases free : ProperFree M w
   · have ready := fun i => no_ready M F sep (free_take M free i)
     have child := child_iff M hn F sep free
@@ -156,8 +156,8 @@ theorem left_hole (hn : 0 < n) (F : Track (system M) ψ c false) (sep : Separate
 theorem right_clear (hn : 0 < n) (F : Track (system M) ψ c true) (sep : Separated ψ)
     (w : List (Fin n)) : ¬ IsReaderHole
       (reader ψ (F.var false (l M M.start)) (F.var false (u M M.start)))
-      admission (target ψ) w := by
-  rw [Monitor.hole_iff_not_occurs]
+      Admitted (rejected ψ) w := by
+  rw [LabelReader.hole_iff_not_occurs]
   apply not_not_intro
   by_cases free : ProperFree M w
   · apply Or.inr (Or.inl _)

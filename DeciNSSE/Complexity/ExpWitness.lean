@@ -69,14 +69,14 @@ theorem expSystem_unsafe_iff (θ : Side) (w : List (Fin n)) :
 /-- The left side has no hole, and the holes of the right side are exactly the binary
 words that extend the counter word. -/
 theorem expSystem_hole_iff (θ : Side) (w : List (Fin n)) :
-    Monitor.SideHole (fun _ => false) (expSystem n k) xVar yVar θ w ↔
+    LabelReader.SideHole (fun _ => false) (expSystem n k) xVar yVar θ w ↔
       θ = .right ∧ ∃ v, w = (counterWord k ++ v).map (embedDir hn) :=
   hole_iff hn counterNFA_final (counterWord_ne_nil k) counterNFA_accepts_iff θ w
 
 include hn in
 /-- Every hole of a side reader has length at least `2 (k + 1) 2^k`. -/
 theorem expSystem_hole_length {θ : Side} {w : List (Fin n)}
-    (hw : Monitor.SideHole (fun _ => false) (expSystem n k) xVar yVar θ w) :
+    (hw : LabelReader.SideHole (fun _ => false) (expSystem n k) xVar yVar θ w) :
     2 * (k + 1) * 2 ^ k ≤ w.length := by
   simpa [length_counterWord] using
     (prefix_of_hole hn (fun u => (counterNFA_accepts_iff u).mpr) hw).length_le
@@ -85,7 +85,7 @@ include hn in
 /-- The shortest holes of the side readers have length `2 (k + 1) 2^k`. -/
 theorem expSystem_shortest_hole :
     IsLeast {ℓ | ∃ θ w,
-      Monitor.SideHole (fun _ => false) (expSystem n k) xVar yVar θ w ∧
+      LabelReader.SideHole (fun _ => false) (expSystem n k) xVar yVar θ w ∧
         w.length = ℓ} (2 * (k + 1) * 2 ^ k) := by
   refine ⟨⟨.right, (counterWord k).map (embedDir hn),
     (expSystem_hole_iff hn k _ _).mpr ⟨rfl, [], by simp⟩, by simp [length_counterWord]⟩, ?_⟩

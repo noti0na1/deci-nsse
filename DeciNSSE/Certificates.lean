@@ -1,6 +1,6 @@
 import DeciNSSE.Certificates.Product
 import DeciNSSE.Countermodels
-import DeciNSSE.Monitor.Decision
+import DeciNSSE.Reader.Decision
 
 /-! # Certificates for subtype entailment
 
@@ -25,7 +25,7 @@ of `Solver.Checked` run the same checks with packed readers.
 -/
 
 namespace DeciNSSE.Certificates
-open Monitor Holes
+open LabelReader Holes
 
 variable {n k : ℕ} (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
 
@@ -55,7 +55,7 @@ theorem checkRefutation_eq_refutesB (cert : Refutation n) :
 
 /-- Check the finite covering product of one query side. -/
 def checkSide (θ : Side) (cert : Cover (Fin n)) : Bool :=
-  checkCover (sideReader c ϕ x y θ) admission (sideTarget c ϕ) cert
+  checkCover (sideReader c ϕ x y θ) Admitted (sideRejected c ϕ) cert
 
 /-- Check an unsatisfiability certificate or both side covers. -/
 def checkEntailment : Entailment n → Bool

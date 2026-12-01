@@ -1,3 +1,4 @@
+import DeciNSSE.Constraints.Safety
 import DeciNSSE.Satisfiability.VarianceShape
 
 /-! # Readiness and periodic admission events
@@ -9,13 +10,17 @@ child test is letter-free and remains meaningful at the terminal cut and at
 arity zero. Self-admission allows both orientations of sign-flipped labels;
 sign coherence relates these events to the spine clash formulas.
 
+Both sides of a variance query read the signed translation: `(x⁺, y⁺)` on the
+left (top-prefix) side and `(y⁻, x⁻)` on the right (bottom-prefix) side.
+
 ## Main declarations
 
-- `Events.ReadyAt`, `Events.ChildAt`: readiness and the child condition along a path.
-- `Events.Occurs`: a readiness, terminal child, cross or self event along a word.
+- `Spine.ReadyAt`, `Spine.ChildAt`: readiness and the child condition along a path.
+- `Spine.Occurs`: a readiness, terminal child, cross or self event along a word.
+- `Spine.sideQuery`, `Spine.SideOccurs`: the signed query of a side and its events.
 -/
 
-namespace DeciNSSE.Events
+namespace DeciNSSE.Spine
 
 open SignDuality
 
@@ -42,24 +47,15 @@ def Occurs (ψ : ConstraintSystem n (2 * k)) (X Y : Var (2 * k)) (w : List (Fin 
       ((∃ v, LowerAt ψ (w.take s) v Y ∧ UpperAt ψ (w.take e) X v) ∨
         ∃ v, UpperAt ψ (w.take s) X v ∧ UpperAt ψ (w.take e) X (flipV v))
 
-section Words
+/-- The query of the signed translation read on side `θ`: `(x⁺, y⁺)` on the
+left (top-prefix) side and `(y⁻, x⁻)` on the right (bottom-prefix) side. -/
+def sideQuery (x y : Var k) : Side → Var (2 * k) × Var (2 * k)
+  | .left => (sv x false, sv y false)
+  | .right => (sv y true, sv x true)
 
-variable {w : List (Fin n)}
+/-- The events of side `θ`: the events of its query in the signed translation. -/
+def SideOccurs (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
+    (θ : Side) (w : List (Fin n)) : Prop :=
+  Occurs (signed c ϕ) (sideQuery x y θ).1 (sideQuery x y θ).2 w
 
-theorem prefix_of_take_eq {a b d : ℕ} (ha : a + d = w.length)
-    (h : (w.drop a).take d = (w.drop b).take d) : w.drop a <+: w.drop b := by
-  have hl : (w.drop a).take d = w.drop a := List.take_of_length_le (by simp; omega)
-  rw [← hl, h]
-  exact List.take_prefix _ _
-
-theorem take_eq_of_prefix {s e : ℕ} (h : w.drop e <+: w.drop s) :
-    (w.drop e).take (w.length - e) = (w.drop s).take (w.length - e) := by
-  have h1 : (w.drop e).take (w.length - e) = w.drop e := List.take_of_length_le (by simp)
-  rw [h1]
-  have h2 := List.prefix_iff_eq_take.mp h
-  rw [List.length_drop] at h2
-  exact h2
-
-end Words
-
-end DeciNSSE.Events
+end DeciNSSE.Spine

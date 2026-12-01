@@ -1,4 +1,4 @@
-import DeciNSSE.Monitor.Bridge
+import DeciNSSE.Reader.Bridge
 import DeciNSSE.Transfer.Finite
 import DeciNSSE.Transfer.Regular
 
@@ -12,16 +12,16 @@ The deciders take a decider for the existence of holes on each side.
 
 ## Main declarations
 
-- `Monitor.entails_iff_sideHoles`: entailment is unsatisfiability or the absence of
+- `LabelReader.entails_iff_sideHoles`: entailment is unsatisfiability or the absence of
   holes on both sides.
-- `Monitor.entailsFin_iff_satFinB`: finite entailment is finite unsatisfiability or
+- `LabelReader.entailsFin_iff_satFinB`: finite entailment is finite unsatisfiability or
   unrestricted entailment.
-- `Monitor.decideEntailsWith`, `Monitor.decideEntailsRegWith`,
-  `Monitor.decideEntailsFinWith`: entailment over arbitrary, regular and finite
+- `LabelReader.decideEntailsWith`, `LabelReader.decideEntailsRegWith`,
+  `LabelReader.decideEntailsFinWith`: entailment over arbitrary, regular, and finite
   trees from a side-hole decider.
 -/
 
-namespace DeciNSSE.Monitor
+namespace DeciNSSE.LabelReader
 
 variable {n : ℕ} {c : Fin n → Bool} {k : ℕ} {ϕ : ConstraintSystem n k} {x y : Var k}
 
@@ -79,4 +79,4 @@ tested first; the unrestricted decision runs only on finitely satisfiable system
   else
     isTrue (entailsFin_of_not_satFinB (Bool.eq_false_iff.mpr h) x y)
 
-end DeciNSSE.Monitor
+end DeciNSSE.LabelReader

@@ -31,7 +31,7 @@ packed check `checkEntailmentPacked`, with its own soundness theorem.
 -/
 
 namespace DeciNSSE.Solver.Checked
-open Certificates Holes Monitor
+open Certificates Holes LabelReader
 open scoped List
 variable {n k : ℕ}
 

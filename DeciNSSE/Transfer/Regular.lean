@@ -1,4 +1,4 @@
-import DeciNSSE.Monitor.Semantics
+import DeciNSSE.Spine.Clash
 import DeciNSSE.Satisfiability.ShapeGraph
 import Mathlib.Tactic.ByContra
 
@@ -25,20 +25,20 @@ variable {n k : ℕ}
 
 namespace RegularTransfer
 
-open Spine.Closure Events SignDuality
+open Spine SignDuality
 
 /-- The regular countermodel at the word `w` on side `θ`: the variance graphs of the
 variance extension of the query of that side, read at the old variables. -/
 def countermodel (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) (θ : Side)
     (w : List (Fin n)) (z : Var k) : TreeGraph n :=
-  varianceGraph c (shapeGraph (Spine.extension c ϕ (sideQuery x y θ).1 (sideQuery x y θ).2 w))
+  varianceGraph c (shapeGraph (fourSpineExtension c ϕ (sideQuery x y θ).1 (sideQuery x y θ).2 w))
     (Fin.castAdd _ z)
 
 /-- The regular countermodel unfolds to the variance shape of the variance extension. -/
 theorem unfold_countermodel (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) (θ : Side)
     (w : List (Fin n)) :
     TreeGraph.unfold ∘ countermodel c ϕ x y θ w = varianceShape c
-      (Spine.varianceExtension c ϕ (sideQuery x y θ).1 (sideQuery x y θ).2 w) ∘
+      (twoSpineExtension c ϕ (sideQuery x y θ).1 (sideQuery x y θ).2 w) ∘
         Fin.castAdd _ :=
   funext fun z => unfold_varianceGraph c (unfold_shapeGraph _) (Fin.castAdd _ z)
 
@@ -71,7 +71,7 @@ theorem countermodel_spec {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y 
         (prefBot c w (countermodel c ϕ x y θ w y).unfold →
           prefBot c w (countermodel c ϕ x y θ w x).unfold)) := by
   obtain ⟨hs, hx, hy⟩ := witness_of_sat
-    (varianceShape_sat ((sideUnsafe_iff_not_labelClash θ w).mp hu))
+    (varianceShape_sat ((unsafe_iff_not_labelClash θ w).mp hu))
   rw [← unfold_countermodel] at hs hx hy
   exact ⟨hs, not_safeAt_of_witness hx hy⟩
 

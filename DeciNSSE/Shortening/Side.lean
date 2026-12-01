@@ -1,7 +1,7 @@
 import DeciNSSE.Shortening.DeadEndDepth
 import DeciNSSE.Shortening.LabelActions
 import DeciNSSE.Shortening.Descent
-import DeciNSSE.Monitor.Decision
+import DeciNSSE.Reader.Decision
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -19,7 +19,7 @@ import Mathlib.Tactic.Ring
 
 namespace DeciNSSE
 namespace Shortening
-open Monitor LetteredHierarchy HierarchyDepth CoAlignment
+open LabelReader LetteredHierarchy HierarchyDepth CoAlignment
 
 /-- Number of bit patterns for the two image relations and readiness flags. -/
 def labelActions (b : ℕ) := 2 ^ (3 * b ^ 2 + 2 * b)
@@ -30,18 +30,18 @@ def sideBound (k : ℕ) := 2 ^ (512 * (k + 1) ^ 4)
 
 /-- Every nonempty continuation of a reachable rejected state has empty upper image. -/
 theorem upper_eq_empty_of_rejected {n m : ℕ} (ψ : ConstraintSystem n m) (X Y : Var m)
-    {w v : List (Fin n)} (hw : (reader ψ X Y).eval w ∈ target ψ) (hv : v ≠ []) :
+    {w v : List (Fin n)} (hw : (reader ψ X Y).eval w ∈ rejected ψ) (hv : v ≠ []) :
     ((reader ψ X Y).eval (w ++ v)).U = ∅ := by
   apply Finset.eq_empty_iff_forall_notMem.mpr
   intro a ha
-  exact (mem_target_iff w).mp hw (Or.inr (childAt_of_upper hv ha))
+  exact (mem_rejected_iff w).mp hw (Or.inr (childAt_of_upper hv ha))
 
 variable {n k : ℕ} (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) (θ : Side)
 
 /-- Every nonempty word ending at a dead end of a side reader has canonical depth at most
 `4 * k + 1` for `k` variables. -/
 theorem depth_le_of_deadEnd {w : List (Fin n)} (hw : w ≠ [])
-    (h : DeadEnd (sideReader c ϕ x y θ) (sideTarget c ϕ) ((sideReader c ϕ x y θ).eval w)) :
+    (h : DeadEnd (sideReader c ϕ x y θ) (sideRejected c ϕ) ((sideReader c ϕ x y θ).eval w)) :
     letI : Inhabited (Fin n) := ⟨w.head hw⟩
     depth w ≤ 4 * k + 1 := by
   let : Inhabited (Fin n) := ⟨w.head hw⟩
@@ -52,8 +52,8 @@ theorem depth_le_of_deadEnd {w : List (Fin n)} (hw : w ≠ [])
 /-- The signed side reader on `k` variables has at most `labelActions (2 * k)` distinct word
 actions on its cores. -/
 theorem side_actionBound : ActionBound
-    (ofReader (sideReader c ϕ x y θ) admission (sideTarget c ϕ)) (labelActions (2 * k)) := by
-  exact reader_actionBound (signed c ϕ) (Events.sideQuery x y θ).1 (Events.sideQuery x y θ).2 _ _
+    (ofReader (sideReader c ϕ x y θ) Admitted (sideRejected c ϕ)) (labelActions (2 * k)) := by
+  exact reader_actionBound (signed c ϕ) (Spine.sideQuery x y θ).1 (Spine.sideQuery x y θ).2 _ _
 
 private theorem actionBound_der {Γ C : Type*} [Fintype C] (D : Lettered Γ C)
     (ℓ : Γ) {A : ℕ} (hA : ActionBound D A) :
@@ -145,18 +145,18 @@ theorem omega_le_sideBound (k : ℕ) :
 /-- Any side hole ending at a dead end yields one of length at most `sideBound k` that also ends
 at a dead end. -/
 theorem short_deadEnd_sideHole {w : List (Fin n)} (hw : SideHole c ϕ x y θ w)
-    (h : DeadEnd (sideReader c ϕ x y θ) (sideTarget c ϕ) ((sideReader c ϕ x y θ).eval w)) :
+    (h : DeadEnd (sideReader c ϕ x y θ) (sideRejected c ϕ) ((sideReader c ϕ x y θ).eval w)) :
     ∃ v, SideHole c ϕ x y θ v ∧
-      DeadEnd (sideReader c ϕ x y θ) (sideTarget c ϕ) ((sideReader c ϕ x y θ).eval v) ∧
+      DeadEnd (sideReader c ϕ x y θ) (sideRejected c ϕ) ((sideReader c ϕ x y θ).eval v) ∧
       v.length ≤ sideBound k := by
   by_cases hn : w = []
   · exact ⟨w, hw, h, by simp [hn]⟩
   let : Inhabited (Fin n) := ⟨w.head hn⟩
   let M := sideReader c ϕ x y θ
-  let T := sideTarget c ϕ
+  let T := sideRejected c ϕ
   let E : Set (State (2 * k)) := {q | DeadEnd M T q}
-  let D := ofReader M admission E
-  have refined (u : List (Fin n)) : Holes.IsReaderHole M admission E u ↔
+  let D := ofReader M Admitted E
+  have refined (u : List (Fin n)) : Holes.IsReaderHole M Admitted E u ↔
       SideHole c ϕ x y θ u ∧ DeadEnd M T (M.eval u) := by
     rw [SideHole, Holes.isReaderHole_iff, Holes.isReaderHole_iff]
     exact ⟨fun ⟨he, ha⟩ => ⟨⟨he.1, ha⟩, he⟩,
@@ -172,9 +172,9 @@ theorem short_deadEnd_sideHole {w : List (Fin n)} (hw : SideHole c ϕ x y θ w)
     refine Nat.mul_le_mul_left _ ?_
     exact (Nat.pow_le_pow_left (by omega) _).trans (Nat.pow_le_pow_right (by omega) (by omega))
   have hletter : D.IsHole w :=
-    (isHole_ofReader_iff M admission E hn).mpr ((refined w).mpr ⟨hw, h⟩)
+    (isHole_ofReader_iff M Admitted E hn).mpr ((refined w).mpr ⟨hw, h⟩)
   obtain ⟨u, hu, hl⟩ := exists_short_hole D hletter actions
-  have ⟨hs, he⟩ := (refined u).mp ((isHole_ofReader_iff M admission E hu.ne_nil).mp hu)
+  have ⟨hs, he⟩ := (refined u).mp ((isHole_ofReader_iff M Admitted E hu.ne_nil).mp hu)
   refine ⟨u, hs, he, hl.trans ((descentBound_mono hdep le_rfl).trans ?_)⟩
   dsimp only [N, d]
   rw [card_state]
@@ -188,9 +188,9 @@ theorem sideHole_iff_bounded :
   constructor
   · intro hh
     let M := sideReader c ϕ x y θ
-    let T := sideTarget c ϕ
-    rcases (hole_dichotomy M admission T).mp hh with ⟨W, _, _, hW, _⟩ | ⟨w, hw, hd⟩
-    · obtain ⟨w, hw, hl⟩ := short_hole_of_omega M admission T hW
+    let T := sideRejected c ϕ
+    rcases (hole_dichotomy M Admitted T).mp hh with ⟨W, _, _, hW, _⟩ | ⟨w, hw, hd⟩
+    · obtain ⟨w, hw, hl⟩ := short_hole_of_omega M Admitted T hW
       refine ⟨w, hw, hl.trans ?_⟩
       rw [card_state]
       exact omega_le_sideBound k
@@ -210,7 +210,7 @@ theorem nullary_sideHole_iff (c : Fin 0 → Bool) (ϕ : ConstraintSystem 0 k) (x
 
 /-- The empty address is a hole precisely when the initial state is rejected. -/
 theorem empty_sideHole_iff :
-    SideHole c ϕ x y θ [] ↔ (sideReader c ϕ x y θ).start ∈ sideTarget c ϕ := by
+    SideHole c ϕ x y θ [] ↔ (sideReader c ϕ x y θ).start ∈ sideRejected c ϕ := by
   rw [SideHole, Holes.isReaderHole_iff]
   simp; omega
 
@@ -256,7 +256,7 @@ theorem decideSideHolesExp_iff :
 /-- Boolean side search with immediate answers for the empty address and nullary arity. -/
 def sideSearchExp : Bool :=
   letI : ∀ w, Decidable (SideHole c ϕ x y θ w) :=
-    Holes.decHole (sideReader c ϕ x y θ) admission (sideTarget c ϕ)
+    Holes.decHole (sideReader c ϕ x y θ) Admitted (sideRejected c ϕ)
   if SideHole c ϕ x y θ [] then true else if n = 0 then false else
     decide (∃ w ∈ Holes.boundedLists (Finset.univ : Finset (Fin n)) (sideBound k),
       SideHole c ϕ x y θ w)
