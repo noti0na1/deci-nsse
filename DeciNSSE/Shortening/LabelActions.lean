@@ -1,6 +1,8 @@
 import DeciNSSE.Shortening.Paths
 import DeciNSSE.Monitor.Reader
 import DeciNSSE.Holes.Hierarchy.Reader
+import Mathlib.Data.Fintype.Card
+import Mathlib.Tactic.Ring
 
 /-! # Transformations of label-reader states
 
@@ -18,10 +20,10 @@ private def walk {α β : Type*} (edge : α → β → β → Prop) : List α �
   | [], x, y => x = y
   | a :: w, x, y => ∃ z, edge a x z ∧ walk edge w z y
 
-private abbrev upper (ψ : Constraint n m) := walk fun i x y => UpperAt ψ [i] x y
-private abbrev lower (ψ : Constraint n m) := walk fun i x y => LowerAt ψ [i] y x
+private abbrev upper (ψ : ConstraintSystem n m) := walk fun i x y => UpperAt ψ [i] x y
+private abbrev lower (ψ : ConstraintSystem n m) := walk fun i x y => LowerAt ψ [i] y x
 
-private theorem images (ψ : Constraint n m) (X Y : V m) (s : State m) (w : List (Fin n)) :
+private theorem images (ψ : ConstraintSystem n m) (X Y : Var m) (s : State m) (w : List (Fin n)) :
     (∀ y, y ∈ ((reader ψ X Y).evalFrom s w).U ↔ ∃ x ∈ s.U, upper ψ w x y) ∧
     (∀ y, y ∈ ((reader ψ X Y).evalFrom s w).L ↔ ∃ x ∈ s.L, lower ψ w x y) := by
   induction w generalizing s with
@@ -40,7 +42,7 @@ private theorem images (ψ : Constraint n m) (X Y : V m) (s : State m) (w : List
       exact ⟨fun ⟨z, ⟨x, hx, hxz⟩, hzy⟩ => ⟨x, hx, z, hxz, hzy⟩,
         fun ⟨x, hx, z, hxz, hzy⟩ => ⟨z, ⟨x, hx, hxz⟩, hzy⟩⟩
 
-private theorem latch (ψ : Constraint n m) (X Y : V m) (s : State m) (w : List (Fin n)) :
+private theorem latch (ψ : ConstraintSystem n m) (X Y : Var m) (s : State m) (w : List (Fin n)) :
     ((reader ψ X Y).evalFrom s w).b = true ↔ s.b = true ∨ ∃ i < w.length,
       Ready ψ ((reader ψ X Y).evalFrom s (w.take i)).U
         ((reader ψ X Y).evalFrom s (w.take i)).L := by
@@ -62,9 +64,9 @@ private theorem latch (ψ : Constraint n m) (X Y : V m) (s : State m) (w : List 
           exact Or.inr (by simpa using h)
 
 private abbrev Signature (m : ℕ) :=
-  Finset (V m × V m) × Finset (V m × V m) × Finset (V m) × Finset (V m) × Finset (V m × V m)
+  Finset (Var m × Var m) × Finset (Var m × Var m) × Finset (Var m) × Finset (Var m) × Finset (Var m × Var m)
 
-private noncomputable def signature (ψ : Constraint n m) (w : List (Fin n)) : Signature m := by
+private noncomputable def signature (ψ : ConstraintSystem n m) (w : List (Fin n)) : Signature m := by
   classical
   exact (Finset.univ.filter (fun (x, y) => upper ψ w x y),
     Finset.univ.filter (fun (x, y) => lower ψ w x y),
@@ -80,7 +82,7 @@ private def applySignature : Signature m → State m → State m
      s.b || decide ((∃ x ∈ s.U, x ∈ b) ∨
        (∃ x ∈ s.L, x ∈ t) ∨ ∃ x ∈ s.U, ∃ y ∈ s.L, (x, y) ∈ r)⟩
 
-private theorem signature_eval (ψ : Constraint n m) (X Y : V m) (w : List (Fin n)) (s : State m) :
+private theorem signature_eval (ψ : ConstraintSystem n m) (X Y : Var m) (w : List (Fin n)) (s : State m) :
     applySignature (signature ψ w) s = (reader ψ X Y).evalFrom s w := by
   classical
   have imgs := images ψ X Y s
@@ -111,7 +113,7 @@ private theorem signature_eval (ψ : Constraint n m) (X Y : V m) (w : List (Fin 
 
 /-- The label reader on `m` variables induces at most `2 ^ (3 * m ^ 2 + 2 * m)` word actions on
 all input masks and both latch values. -/
-theorem reader_actionBound (ψ : Constraint n m) (X Y : V m) (R : State m → State m → Prop)
+theorem reader_actionBound (ψ : ConstraintSystem n m) (X Y : Var m) (R : State m → State m → Prop)
     (T : Set (State m)) : ActionBound (ofReader (reader ψ X Y) R T) (2 ^ (3 * m ^ 2 + 2 * m)) := by
   classical
   refine ⟨(Finset.univ : Finset (Signature m)).image applySignature,

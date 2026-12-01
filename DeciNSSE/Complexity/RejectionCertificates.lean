@@ -61,14 +61,14 @@ include hfin hW hA
 words that extend `W`. -/
 theorem hole_iff (θ : Side) (w : List (Fin n)) :
     SideHole (fun _ => false) (rejectionSystem n A) xVar yVar θ w ↔
-      θ = .r ∧ ∃ v, w = (W ++ v).map (embedDir hn) :=
+      θ = .right ∧ ∃ v, w = (W ++ v).map (embedDir hn) :=
   (hole_iff_unsafe θ w).trans (unsafe_iff hn hfin hW hA θ w)
 
 /-- The words passing the Boolean certificate check are exactly the binary words that
 extend `W`, on the right side. -/
 theorem refutesB_iff (θ : Side) (w : List (Fin n)) :
     refutesB (fun _ => false) (rejectionSystem n A) xVar yVar θ w = true ↔
-      θ = .r ∧ ∃ v, w = (W ++ v).map (embedDir hn) :=
+      θ = .right ∧ ∃ v, w = (W ++ v).map (embedDir hn) :=
   (refutesB_iff_unsafe _ _ _ _ θ w).trans (unsafe_iff hn hfin hW hA θ w)
 
 /-- The refutations passing the solver's packed checker are exactly the right-side
@@ -76,7 +76,7 @@ refutations whose words extend `W`. -/
 theorem checkRefutationPacked_iff (cert : Certificates.Refutation n) :
     Solver.Checked.checkRefutationPacked (fun _ => false) (rejectionSystem n A) xVar yVar
         cert = true ↔
-      cert.side = .r ∧ ∃ v, cert.word = (W ++ v).map (embedDir hn) := by
+      cert.side = .right ∧ ∃ v, cert.word = (W ++ v).map (embedDir hn) := by
   rw [Solver.Checked.checkRefutationPacked_eq_refutesB]
   exact refutesB_iff hn hfin hW hA cert.side cert.word
 

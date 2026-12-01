@@ -1,5 +1,8 @@
 import DeciNSSE.Satisfiability.Cycle
 import DeciNSSE.Satisfiability.LeastShape
+import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.Tactic.ByContra
+import Mathlib.Tactic.IntervalCases
 
 /-! # Finite covariant satisfiability
 
@@ -14,13 +17,13 @@ truncation at that depth gives a finite solution.
 - `cycleClash_bounded_of_long_path`: a long path with lower and upper bounds yields a
   cycle clash on a path of length at most `k * k`.
 - `leastShape_depth`: without cycle clashes, the least shape has bounded depth.
-- `FTree.ofTree`, `FTree.toTree_ofTree`: truncation of a tree of bounded depth.
+- `FiniteTree.ofTree`, `FiniteTree.toTree_ofTree`: truncation of a tree of bounded depth.
 - `satFin_iff`: finite solutions exist iff there is neither a label nor a cycle clash.
 -/
 
 namespace DeciNSSE
 
-variable {n k : ℕ} {ϕ : Constraint n k}
+variable {n k : ℕ} {ϕ : ConstraintSystem n k}
 
 namespace FiniteSat
 
@@ -76,14 +79,14 @@ theorem pathChain_of_nonempty {α : Type*} (R : List (Fin n) → α → α → P
 end FiniteSat
 
 /-- A nonempty lower path judgment has a chain of intermediate bounds. -/
-theorem LowerAt.chain {π : List (Fin n)} {x z : V k}
+theorem LowerAt.chain {π : List (Fin n)} {x z : Var k}
     (h : LowerAt ϕ π x z) (hπ : π ≠ []) :
     FiniteSat.PathChain (fun τ u v => LowerAt ϕ τ v u) π z x :=
   FiniteSat.pathChain_of_nonempty _ (fun u => .nil (.refl u))
     (fun h₁ h₂ => h₂.comp h₁) (fun hp => hp.factor) hπ h
 
 /-- A nonempty upper path judgment has a chain of intermediate bounds. -/
-theorem UpperAt.chain {π : List (Fin n)} {z y : V k}
+theorem UpperAt.chain {π : List (Fin n)} {z y : Var k}
     (h : UpperAt ϕ π z y) (hπ : π ≠ []) :
     FiniteSat.PathChain (UpperAt ϕ) π z y :=
   FiniteSat.pathChain_of_nonempty _ (fun u => .nil (.refl u))
@@ -91,7 +94,7 @@ theorem UpperAt.chain {π : List (Fin n)} {z y : V k}
 
 /-- Any path of length exceeding `k * k` carrying both lower and upper bounds yields a
 cycle clash on a nonempty path of length at most `k * k`. -/
-theorem cycleClash_bounded_of_long_path (π : List (Fin n)) (x y z : V k)
+theorem cycleClash_bounded_of_long_path (π : List (Fin n)) (x y z : Var k)
     (hl : LowerAt ϕ π x z) (hu : UpperAt ϕ π z y) (hlen : k * k < π.length) :
     ∃ ρ x' y', 0 < ρ.length ∧ ρ.length ≤ k * k ∧
       LowerAt ϕ ρ x' x' ∧ Derives ϕ x' y' ∧ UpperAt ϕ ρ y' y' := by
@@ -99,7 +102,7 @@ theorem cycleClash_bounded_of_long_path (π : List (Fin n)) (x y z : V k)
   obtain ⟨w, hw0, _, hw⟩ := hl.chain hπ
   obtain ⟨v, hv0, _, hv⟩ := hu.chain hπ
   obtain ⟨i, j, hne, he⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun m : Fin (k * k + 1) => (w m.val, v m.val)) (by simp [V])
+    (fun m : Fin (k * k + 1) => (w m.val, v m.val)) (by simp [Var])
   have hpair : ∃ i j : Fin (k * k + 1), i < j ∧
       (w i.val, v i.val) = (w j.val, v j.val) := by
     rcases lt_or_gt_of_ne hne with hij | hji
@@ -125,7 +128,7 @@ theorem cycleClash_bounded_of_long_path (π : List (Fin n)) (x y z : V k)
 
 /-- A domain path beyond the proposed depth bound already supplies a
 bounded cycle witness; no label-clash assumption is needed. -/
-theorem leastShape_bounded_cycle_of_long_path {z : V k} {π : List (Fin n)}
+theorem leastShape_bounded_cycle_of_long_path {z : Var k} {π : List (Fin n)}
     (hdom : ((leastShape ϕ z).fn π).isSome) (hlen : k * k + 1 < π.length) :
     ∃ ρ x y, 0 < ρ.length ∧ ρ.length ≤ k * k ∧
       LowerAt ϕ ρ x x ∧ Derives ϕ x y ∧ UpperAt ϕ ρ y y := by
@@ -141,19 +144,19 @@ theorem leastShape_bounded_cycle_of_long_path {z : V k} {π : List (Fin n)}
   exact cycleClash_bounded_of_long_path τ x y z hx hy (by omega)
 
 /-- Without cycle clashes, every least-shape domain path has bounded length. -/
-theorem leastShape_depth (hn : ¬ CycleClash ϕ) (z : V k) (π : List (Fin n))
+theorem leastShape_depth (hn : ¬ CycleClash ϕ) (z : Var k) (π : List (Fin n))
     (hdom : ((leastShape ϕ z).fn π).isSome) : π.length ≤ k * k + 1 := by
   by_contra hlen
   obtain ⟨ρ, x, y, hp, _, hl, hd, hu⟩ :=
     leastShape_bounded_cycle_of_long_path hdom (by omega)
   exact hn ⟨ρ, x, y, List.length_pos_iff.mp hp, hl, hd, hu⟩
 
-namespace FTree
+namespace FiniteTree
 
 /-- Read at most `d` edges of a tree. A constructor root at depth zero becomes
 `f(top, …, top)`: exact at arity zero, and never used at positive arity under
 the depth hypothesis of `toTree_ofTree`. -/
-def ofTree : ℕ → Tree n → FTree n
+def ofTree : ℕ → Tree n → FiniteTree n
   | 0, t => match t.fn [] with
     | some .bot => .bot
     | some .f => .node fun _ => .top
@@ -191,25 +194,25 @@ theorem toTree_ofTree {d : ℕ} {t : Tree n}
 /-- An assignment of trees of uniformly bounded depth is an assignment of finite trees. -/
 theorem exists_eq_of_depth {α : Type*} {ρ : α → Tree n} {d : ℕ}
     (hd : ∀ a π, ((ρ a).fn π).isSome → π.length ≤ d) :
-    ∃ σ : α → FTree n, toTree ∘ σ = ρ :=
+    ∃ σ : α → FiniteTree n, toTree ∘ σ = ρ :=
   ⟨fun a => ofTree d (ρ a), funext fun a => toTree_ofTree (hd a)⟩
 
-end FTree
+end FiniteTree
 
 /-- A uniform depth bound turns the least-shape assignment into a finite solution. -/
 theorem satFin_of_leastShape_depth (hn : ¬ LabelClash ϕ)
     (hd : ∀ z π, ((leastShape ϕ z).fn π).isSome → π.length ≤ k * k + 1) :
-    ∃ σ : V k → FTree n, Covariant.Sat (FTree.toTree ∘ σ) ϕ := by
-  obtain ⟨σ, hσ⟩ := FTree.exists_eq_of_depth hd
+    ∃ σ : Var k → FiniteTree n, Covariant.Sat (FiniteTree.toTree ∘ σ) ϕ := by
+  obtain ⟨σ, hσ⟩ := FiniteTree.exists_eq_of_depth hd
   exact ⟨σ, hσ ▸ leastShape_sat hn⟩
 
 /-- Finite satisfiability is equivalent to the absence of label and cycle clashes. -/
-theorem satFin_iff : (∃ σ : V k → FTree n, Covariant.Sat (FTree.toTree ∘ σ) ϕ) ↔
+theorem satFin_iff : (∃ σ : Var k → FiniteTree n, Covariant.Sat (FiniteTree.toTree ∘ σ) ϕ) ↔
     ¬ LabelClash ϕ ∧ ¬ CycleClash ϕ := by
   constructor
   · intro hfin
     obtain ⟨σ, hσ⟩ := hfin
-    exact ⟨fun hl => hl.unsatisfiable ⟨FTree.toTree ∘ σ, hσ⟩,
+    exact ⟨fun hl => hl.unsatisfiable ⟨FiniteTree.toTree ∘ σ, hσ⟩,
       fun hc => hc.no_finite_solution ⟨σ, hσ⟩⟩
   · rintro ⟨hl, hc⟩
     exact satFin_of_leastShape_depth hl (leastShape_depth hc)

@@ -1,4 +1,5 @@
 import DeciNSSE.Complexity.RejectionCountermodel
+import Mathlib.Tactic.FinCases
 
 /-! # An example of the rejection system
 
@@ -42,7 +43,7 @@ private theorem noZeroZero_accepts_iff (u : List (Fin 2)) :
 
 example (θ : Side) (w : List (Fin 3)) :
     Unsafe (fun _ => false) (rejectionSystem 3 noZeroZero) xVar yVar θ w ↔
-      θ = .r ∧ ∃ v, w = ([0, 0] ++ v).map (embedDir (by norm_num)) :=
+      θ = .right ∧ ∃ v, w = ([0, 0] ++ v).map (embedDir (by decide)) :=
   unsafe_iff _ (fun _ => rfl) (List.cons_ne_nil _ _) noZeroZero_accepts_iff θ w
 
 example : ¬ EntailsFin (fun _ => false) (rejectionSystem 2 noZeroZero) xVar yVar :=

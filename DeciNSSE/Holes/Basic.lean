@@ -1,13 +1,6 @@
 import Mathlib.Computability.DFA
 import Mathlib.Data.Fintype.Card
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.GCongr
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Push
-import Mathlib.Tactic.Convert
-import Mathlib.Tactic.ByContra
+import Mathlib.Data.List.Infix
 
 /-! # Holes of finite readers
 

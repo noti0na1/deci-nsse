@@ -36,18 +36,18 @@ open scoped List
 variable {n k : ℕ}
 
 /-- Satisfiability with the packed closure shared by all label tests. -/
-def packedSatB (c : Fin n → Bool) (ϕ : Constraint n k) : Bool :=
+def packedSatB (c : Fin n → Bool) (ϕ : ConstraintSystem n k) : Bool :=
   let ψ := signed c ϕ
   let d := derivedRows ψ
-  let lowerF := fun (x : V (2 * k)) => (lowerLits ψ).any fun p => (d p.2).getLsbD x.val
-  let lowerTop := fun (x : V (2 * k)) => (topVars ψ).any fun u => (d u).getLsbD x.val
+  let lowerF := fun (x : Var (2 * k)) => (lowerLits ψ).any fun p => (d p.2).getLsbD x.val
+  let lowerTop := fun (x : Var (2 * k)) => (topVars ψ).any fun u => (d u).getLsbD x.val
   let upperF := fun x => (upperLits ψ).any fun p => (d x).getLsbD p.1.val
   let upperBot := fun x => (botVars ψ).any fun v => (d x).getLsbD v.val
   !((List.finRange (2 * k)).any fun x =>
     (lowerTop x && upperBot x) || (lowerTop x && upperF x) || (lowerF x && upperBot x))
 
 /-- Packed satisfiability agrees with the specification `satB`. -/
-theorem packedSatB_eq (c : Fin n → Bool) (ϕ : Constraint n k) :
+theorem packedSatB_eq (c : Fin n → Bool) (ϕ : ConstraintSystem n k) :
     packedSatB c ϕ = satB c ϕ := by
   apply Bool.eq_iff_iff.mpr
   simp only [packedSatB, satB, labelClashB, Bool.not_eq_true',
@@ -77,14 +77,14 @@ theorem checkHole_iff (r : PackedReader n (2 * k)) (w : List (Fin n)) :
     exact h s e hse (by have := e.isLt; omega) hp
 
 /-- The packed implementation of the refutation checker. -/
-def checkRefutationPacked (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
+def checkRefutationPacked (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (cert : Refutation n) : Bool :=
   packedSatB c ϕ && checkHole (packedSideReader c ϕ x y cert.side) cert.word
 
 /-- The packed refutation checker computes `refutesB`, hence also
 `Certificates.checkRefutation`. -/
-theorem checkRefutationPacked_eq_refutesB (c : Fin n → Bool) (ϕ : Constraint n k)
-    (x y : V k) (cert : Refutation n) :
+theorem checkRefutationPacked_eq_refutesB (c : Fin n → Bool) (ϕ : ConstraintSystem n k)
+    (x y : Var k) (cert : Refutation n) :
     checkRefutationPacked c ϕ x y cert = refutesB c ϕ x y cert.side cert.word := by
   apply Bool.eq_iff_iff.mpr
   simp only [checkRefutationPacked, refutesB, Bool.and_eq_true, decide_eq_true_eq,
@@ -95,12 +95,12 @@ def checkCoverPacked (r : PackedReader n (2 * k)) (cert : Cover (Fin n)) : Bool 
   checkCover r.machine (fun s t => admitted s t = true) {s | r.accept s = false} cert
 
 /-- Check the covering product of one side over its packed reader. -/
-def checkSidePacked (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
+def checkSidePacked (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (θ : Side) (cert : Cover (Fin n)) : Bool :=
   checkCoverPacked (packedSideReader c ϕ x y θ) cert
 
 /-- An accepted packed cover excludes every hole of its side. -/
-theorem checkSidePacked_sound (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
+theorem checkSidePacked_sound (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (θ : Side) (cert : Cover (Fin n)) (h : checkSidePacked c ϕ x y θ cert = true) :
     ∀ w, ¬ SideHole c ϕ x y θ w := by
   intro w hw
@@ -108,7 +108,7 @@ theorem checkSidePacked_sound (c : Fin n → Bool) (ϕ : Constraint n k) (x y : 
 
 /-- Entailment uses unsatisfiability or two accepted covers. The two side readers share
 one closure. -/
-def checkEntailmentPacked (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) :
+def checkEntailmentPacked (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) :
     Entailment n → Bool
   | .unsat => !(packedSatB c ϕ)
   | .cover l r =>
@@ -116,7 +116,7 @@ def checkEntailmentPacked (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
     checkCoverPacked readers.1 l && checkCoverPacked readers.2 r
 
 /-- An accepted packed entailment certificate proves arbitrary-tree entailment. -/
-theorem checkEntailmentPacked_sound (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
+theorem checkEntailmentPacked_sound (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (cert : Entailment n) (h : checkEntailmentPacked c ϕ x y cert = true) :
     Entails c ϕ x y := by
   cases cert with
@@ -127,7 +127,7 @@ theorem checkEntailmentPacked_sound (c : Fin n → Bool) (ϕ : Constraint n k) (
     simp only [checkEntailmentPacked, packedSideReaders_eq, Bool.and_eq_true] at h
     obtain ⟨hl, hr⟩ := h
     apply entails_iff_sideHoles.mpr
-    exact Or.inr ⟨fun ⟨w, hw⟩ => checkSidePacked_sound c ϕ x y .l l hl w hw,
-      fun ⟨w, hw⟩ => checkSidePacked_sound c ϕ x y .r r hr w hw⟩
+    exact Or.inr ⟨fun ⟨w, hw⟩ => checkSidePacked_sound c ϕ x y .left l hl w hw,
+      fun ⟨w, hw⟩ => checkSidePacked_sound c ϕ x y .right r hr w hw⟩
 
 end DeciNSSE.Solver.Checked

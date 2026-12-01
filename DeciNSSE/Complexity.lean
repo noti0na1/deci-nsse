@@ -7,7 +7,7 @@ import DeciNSSE.Complexity.Tiling.Reduction
 
 This module collects the combinatorial results behind the complexity bounds; the
 complexity classes themselves (space-bounded machines and Turing machines) are
-not formalized. The parameter `k` of `Constraint n k` is the number of variables,
+not formalized. The parameter `k` of `ConstraintSystem n k` is the number of variables,
 which is at most the input size.
 
 * **Singly exponential witnesses and decisions.** A side reader with a hole has

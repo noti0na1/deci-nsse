@@ -1,6 +1,7 @@
 import DeciNSSE.Complexity.RejectionSolutions
 import DeciNSSE.Complexity.FiniteTrees
-import DeciNSSE.Semantics.Characterization
+import DeciNSSE.Constraints.Expressibility
+import Mathlib.Tactic.ByContra
 
 /-! # Finite countermodels of the rejection system
 
@@ -44,7 +45,7 @@ def lang (σ : List (Fin n)) : Prop :=
   ∃ u, A.Accepts u ∧ σ = u.map (embedDir hn)
 
 /-- The finite countermodel for the binary word `w`, of depth `|w| + 1`. -/
-noncomputable def counterValuation (w : List (Fin 2)) : V (m + 4) → FTree n :=
+noncomputable def counterValuation (w : List (Fin 2)) : Var (m + 4) → FiniteTree n :=
   valuation (pathTree (w.map (embedDir hn))) (trunc (lang hn A) (w.length + 1))
     (fullBinary (w.length + 1)) .bot
     (fun q => trunc (stateLang hn A q) (w.length + 1))
@@ -53,12 +54,12 @@ noncomputable def counterValuation (w : List (Fin 2)) : V (m + 4) → FTree n :=
 solution. -/
 theorem sat_counterValuation (hfin : ∀ q, A.final q = true) (hnil : A.Accepts [])
     (w : List (Fin 2)) :
-    Covariant.Sat (FTree.toTree ∘ counterValuation hn A w) (rejectionSystem n A) := by
+    Covariant.Sat (FiniteTree.toTree ∘ counterValuation hn A w) (rejectionSystem n A) := by
   rw [covSat_rejectionSystem_iff]
   simp only [Function.comp_apply, node_binaryChildren_toTree, node_letterChildren_toTree,
-    FTree.toTree_le_iff]
+    FiniteTree.toTree_le_iff]
   simp only [counterValuation, valuation_xVar, valuation_yVar, valuation_gVar,
-    valuation_bVar, valuation_stateVar, FTree.toTree_bot, true_and]
+    valuation_bVar, valuation_stateVar, FiniteTree.toTree_bot, true_and]
   have hstate : ∀ q, stateLang hn A q [] :=
     fun q => ⟨[], (A.acceptsFrom_nil q).mpr (hfin q), rfl⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -101,7 +102,7 @@ theorem trace_counterValuation {u w : List (Fin 2)} (hu : ¬ A.Accepts u) (huw :
 then `w` is right unsafe. -/
 theorem unsafe_of_not_accepts (hfin : ∀ q, A.final q = true) (hnil : A.Accepts [])
     {u w : List (Fin 2)} (hu : ¬ A.Accepts u) (huw : u <+: w) :
-    Unsafe (fun _ => false) (rejectionSystem n A) xVar yVar .r (w.map (embedDir hn)) := by
+    Unsafe (fun _ => false) (rejectionSystem n A) xVar yVar .right (w.map (embedDir hn)) := by
   obtain ⟨hx, hy⟩ := trace_counterValuation hn hu huw
   exact ⟨_, (sat_false _ _).mpr (sat_counterValuation hn A hfin hnil w),
     (prefBot_false_iff _ _).mpr hy, fun h => hx ((prefBot_false_iff _ _).mp h)⟩
@@ -142,20 +143,20 @@ include hn hfin hW hA
 
 /-- Every binary word that extends `W` is right unsafe. -/
 theorem unsafe_append (v : List (Fin 2)) :
-    Unsafe (fun _ => false) (rejectionSystem n A) xVar yVar .r ((W ++ v).map (embedDir hn)) :=
+    Unsafe (fun _ => false) (rejectionSystem n A) xVar yVar .right ((W ++ v).map (embedDir hn)) :=
   unsafe_of_not_accepts hn hfin ((hA []).mpr fun h => hW (List.prefix_nil.mp h))
     (fun h => (hA W).mp h (List.prefix_refl W)) (List.prefix_append W v)
 
 /-- The word `W` is right unsafe. -/
 theorem unsafe_word :
-    Unsafe (fun _ => false) (rejectionSystem n A) xVar yVar .r (W.map (embedDir hn)) := by
+    Unsafe (fun _ => false) (rejectionSystem n A) xVar yVar .right (W.map (embedDir hn)) := by
   simpa using unsafe_append hn hfin hW hA []
 
 /-- The unsafe words are exactly the binary words that extend `W`, all on the right
 side. -/
 theorem unsafe_iff (θ : Side) (w : List (Fin n)) :
     Unsafe (fun _ => false) (rejectionSystem n A) xVar yVar θ w ↔
-      θ = .r ∧ ∃ v, w = (W ++ v).map (embedDir hn) := by
+      θ = .right ∧ ∃ v, w = (W ++ v).map (embedDir hn) := by
   constructor
   · intro h
     obtain ⟨rfl, u, hu, rfl⟩ := exists_of_unsafe hn h

@@ -20,9 +20,9 @@ structure Problem where
   n : ℕ
   k : ℕ
   variance : Fin n → Bool
-  constraints : Constraint n k
-  x : V k
-  y : V k
+  constraints : ConstraintSystem n k
+  x : Var k
+  y : Var k
 
 private def array (j : Json) : Except String (List Json) :=
   Array.toList <$> j.getArr?
@@ -37,7 +37,7 @@ private def index (n : ℕ) (j : Json) : Except String (Fin n) := do
 private def word (n : ℕ) (j : Json) : Except String (List (Fin n)) := do
   (← array j).mapM (index n)
 
-private def children (n k : ℕ) (js : List Json) : Except String (Fin n → V k) := do
+private def children (n k : ℕ) (js : List Json) : Except String (Fin n → Var k) := do
   let xs ← js.mapM (index k)
   if h : xs.length = n then
     return fun i => xs.get ⟨i.val, by omega⟩
@@ -100,8 +100,8 @@ def verify (p : Problem) (j : Json) : Except String Unit := do
     else throw "unsatisfiability check failed"
   | "refutation" =>
     let side ← match ← (← field j "side").getStr? with
-      | "l" => pure Side.l
-      | "r" => pure Side.r
+      | "l" => pure Side.left
+      | "r" => pure Side.right
       | _ => throw "side must be l or r"
     let w ← word p.n (← field j "word")
     if Solver.Checked.checkRefutationPacked p.variance p.constraints p.x p.y ⟨side, w⟩ then

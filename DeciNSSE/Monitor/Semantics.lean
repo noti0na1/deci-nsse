@@ -1,5 +1,5 @@
 import DeciNSSE.Monitor.Clash
-import DeciNSSE.Transfer.Safety
+import DeciNSSE.Constraints.Safety
 
 /-! # Events and unsafe words
 
@@ -30,13 +30,13 @@ variable {n k : ℕ}
 
 section Events
 
-variable (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
+variable (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
 
 /-- The query of the signed translation read on side `θ`: `(x⁺, y⁺)` on the
 top-prefix side and `(y⁻, x⁻)` on the bottom-prefix side. -/
-def sideQuery : Side → V (2 * k) × V (2 * k)
-  | .l => (sv x false, sv y false)
-  | .r => (sv y true, sv x true)
+def sideQuery : Side → Var (2 * k) × Var (2 * k)
+  | .left => (sv x false, sv y false)
+  | .right => (sv y true, sv x true)
 
 /-- The events of side `θ`: the events of its query in the signed translation. -/
 def SideOccurs (θ : Side) (w : List (Fin n)) : Prop :=
@@ -46,11 +46,7 @@ end Events
 
 section Bridge
 
-variable {c : Fin n → Bool} {ϕ : Constraint n k} {x y : V k}
-
-/-- The signed translation of a satisfiable system has no label clash. -/
-theorem signed_not_labelClash (hs : Satisfiable c ϕ) : ¬ LabelClash (signed c ϕ) :=
-  fun hc => hc.unsatisfiable (sat_implies_signed_sat c ϕ hs)
+variable {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y : Var k}
 
 /-- An unsafe word of a side is a top-prefix witness of its signed query: a solution
 whose normalization has a top of the first root and no top of the second on the prefixes

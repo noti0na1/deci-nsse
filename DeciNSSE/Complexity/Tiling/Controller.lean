@@ -1,5 +1,6 @@
 import DeciNSSE.Complexity.Tiling.Source
 import DeciNSSE.Complexity.Tiling.Numbering
+import Mathlib.Tactic.Ring
 
 /-! # Address and tile checkers
 

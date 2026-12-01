@@ -2,6 +2,9 @@ import DeciNSSE.Shortening.DeadEndDepth
 import DeciNSSE.Shortening.LabelActions
 import DeciNSSE.Shortening.Descent
 import DeciNSSE.Monitor.Decision
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-! # Short counterexample words for subtype entailment
 
@@ -26,14 +29,14 @@ holes and finite witnesses from periodic continuations. -/
 def sideBound (k : ℕ) := 2 ^ (512 * (k + 1) ^ 4)
 
 /-- Every nonempty continuation of a reachable rejected state has empty upper image. -/
-theorem upper_eq_empty_of_rejected {n m : ℕ} (ψ : Constraint n m) (X Y : V m)
+theorem upper_eq_empty_of_rejected {n m : ℕ} (ψ : ConstraintSystem n m) (X Y : Var m)
     {w v : List (Fin n)} (hw : (reader ψ X Y).eval w ∈ target ψ) (hv : v ≠ []) :
     ((reader ψ X Y).eval (w ++ v)).U = ∅ := by
   apply Finset.eq_empty_iff_forall_notMem.mpr
   intro a ha
   exact (mem_target_iff w).mp hw (Or.inr (childAt_of_upper hv ha))
 
-variable {n k : ℕ} (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) (θ : Side)
+variable {n k : ℕ} (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) (θ : Side)
 
 /-- Every nonempty word ending at a dead end of a side reader has canonical depth at most
 `4 * k + 1` for `k` variables. -/
@@ -196,7 +199,7 @@ theorem sideHole_iff_bounded :
   · rintro ⟨w, hw, _⟩; exact ⟨w, hw⟩
 
 /-- At arity zero the empty word is the entire search space. -/
-theorem nullary_sideHole_iff (c : Fin 0 → Bool) (ϕ : Constraint 0 k) (x y : V k) (θ : Side) :
+theorem nullary_sideHole_iff (c : Fin 0 → Bool) (ϕ : ConstraintSystem 0 k) (x y : Var k) (θ : Side) :
     (∃ w, SideHole c ϕ x y θ w) ↔ SideHole c ϕ x y θ [] := by
   constructor
   · rintro ⟨w, hw⟩
@@ -223,7 +226,7 @@ theorem not_entails_iff_bounded :
   apply and_congr_right
   intro _
   rw [not_and_or, not_not, not_not, sideHole_iff_bounded, sideHole_iff_bounded]
-  exact ⟨fun h => h.elim (fun hw => ⟨.l, hw⟩) (fun hw => ⟨.r, hw⟩),
+  exact ⟨fun h => h.elim (fun hw => ⟨.left, hw⟩) (fun hw => ⟨.right, hw⟩),
     fun ⟨θ, hw⟩ => by cases θ <;> [exact Or.inl hw; exact Or.inr hw]⟩
 
 /-- A query fails over regular trees exactly when its system is satisfiable and some side has a
@@ -239,7 +242,7 @@ theorem not_entailsFin_iff_bounded :
   classical
   rw [entailsFin_iff, not_or, not_not, not_entails_iff_bounded]
   exact ⟨fun h => ⟨h.1, h.2.2⟩, fun ⟨hs, hb⟩ =>
-    ⟨hs, (by obtain ⟨σ, hσ⟩ := hs; exact ⟨FTree.toTree ∘ σ, hσ⟩), hb⟩⟩
+    ⟨hs, (by obtain ⟨σ, hσ⟩ := hs; exact ⟨FiniteTree.toTree ∘ σ, hσ⟩), hb⟩⟩
 
 /-- Enumerating all direction words of length at most `sideBound k` suffices to detect a hole on
 the given side. -/

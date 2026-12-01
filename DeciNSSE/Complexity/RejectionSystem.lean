@@ -1,6 +1,7 @@
 import DeciNSSE.Complexity.BinNFA
 import DeciNSSE.Complexity.Directions
 import DeciNSSE.Constraints.Basic
+import Mathlib.Data.Fin.VecNotation
 
 /-! # The rejection system of a binary automaton
 
@@ -45,22 +46,22 @@ namespace Rejection
 variable {n m : ℕ}
 
 /-- The variable `Y_q` of a state. -/
-def stateVar (q : Fin m) : V (m + 4) := Fin.castAdd 4 q
+def stateVar (q : Fin m) : Var (m + 4) := Fin.castAdd 4 q
 
 /-- The auxiliary variable with the given index. -/
-def auxVar (i : Fin 4) : V (m + 4) := Fin.natAdd m i
+def auxVar (i : Fin 4) : Var (m + 4) := Fin.natAdd m i
 
 /-- The left side `x` of the query. -/
-def xVar : V (m + 4) := auxVar 0
+def xVar : Var (m + 4) := auxVar 0
 /-- The right side `y` of the query. -/
-def yVar : V (m + 4) := auxVar 1
+def yVar : Var (m + 4) := auxVar 1
 /-- The variable `g`, which confines `x` to the binary directions. -/
-def gVar : V (m + 4) := auxVar 2
+def gVar : Var (m + 4) := auxVar 2
 /-- The variable `b`, equal to bottom. -/
-def bVar : V (m + 4) := auxVar 3
+def bVar : Var (m + 4) := auxVar 3
 
 /-- A valuation from the values of `x`, `y`, `g` and `b` and of the state variables. -/
-def valuation {α : Type*} (x y g b : α) (Y : Fin m → α) : V (m + 4) → α :=
+def valuation {α : Type*} (x y g b : α) (Y : Fin m → α) : Var (m + 4) → α :=
   Fin.append Y ![x, y, g, b]
 
 section Valuation
@@ -88,7 +89,7 @@ end Rejection
 open Rejection Directions
 
 /-- The rejection system of a binary automaton `A`, with the query `x ≤ y`. -/
-def rejectionSystem (n : ℕ) {m : ℕ} (A : BinNFA m) : Constraint n (m + 4) :=
+def rejectionSystem (n : ℕ) {m : ℕ} (A : BinNFA m) : ConstraintSystem n (m + 4) :=
   [.eqBot bVar, .leF gVar (binaryChildren gVar gVar bVar),
     .leF xVar (binaryChildren gVar gVar bVar), .fLe (binaryChildren bVar bVar bVar) yVar] ++
   (List.finRange m).map (fun q => .fLe (binaryChildren bVar bVar bVar) (stateVar q)) ++
@@ -113,7 +114,7 @@ theorem rejectionSystem_length_le (n : ℕ) {m : ℕ} (A : BinNFA m) :
   omega
 
 /-- The solutions of the system, literal by literal. -/
-theorem covSat_rejectionSystem_iff {n m : ℕ} (A : BinNFA m) (ρ : V (m + 4) → Tree n) :
+theorem covSat_rejectionSystem_iff {n m : ℕ} (A : BinNFA m) (ρ : Var (m + 4) → Tree n) :
     Covariant.Sat ρ (rejectionSystem n A) ↔
       ρ bVar = Tree.bot ∧
       ρ gVar ≤ Tree.node (binaryChildren (ρ gVar) (ρ gVar) (ρ bVar)) ∧

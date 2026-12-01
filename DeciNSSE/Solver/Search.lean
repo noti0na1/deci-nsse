@@ -220,13 +220,13 @@ private def interleave (window : ℕ) : ℕ → ℕ → SideSearch n k → SideS
     let (l, lw) := sideTurn l window turn
     let (r, rw) := sideTurn r window turn
     match lw, rw, l.cover, r.cover with
-    | some w, _, _, _ => some (.refutation ⟨.l, w⟩)
-    | _, some w, _, _ => some (.refutation ⟨.r, w⟩)
+    | some w, _, _, _ => some (.refutation ⟨.left, w⟩)
+    | _, some w, _, _ => some (.refutation ⟨.right, w⟩)
     | _, _, some lc, some rc => some (.entailment (.cover lc rc))
     | _, _, _, _ => interleave window fuel (turn + 1) l r
 
 /-- Fairly interleave the three searches on each side. -/
-def search (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
+def search (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (fuel : ℕ) (window : ℕ := 0) : Option (Candidate n) :=
   let readers := packedSideReaders c ϕ x y
   interleave window fuel 0 (newSide readers.1) (newSide readers.2)

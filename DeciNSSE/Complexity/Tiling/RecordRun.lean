@@ -1,5 +1,6 @@
 import DeciNSSE.Complexity.Tiling.GridFacts
 import DeciNSSE.Complexity.Tiling.PhaseRuns
+import Mathlib.Tactic.ByContra
 
 /-! # Registers while reading a cell record
 

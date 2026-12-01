@@ -13,7 +13,7 @@ bit gives a finite graph whose unfolding is the variance shape.
 
 ## Main declarations
 
-- `RGraph.ofEquiv`, `RGraph.unfold_ofEquiv_fn`: graphs presented on a numbered state
+- `TreeGraph.ofEquiv`, `TreeGraph.unfold_ofEquiv_fn`: graphs presented on a numbered state
   type, and their unfolding along a run.
 - `shapeGraph`, `unfold_shapeGraph`: the least shape of every system is regular.
 - `varianceGraph`, `unfold_varianceGraph`: the variance shape is regular.
@@ -23,11 +23,11 @@ namespace DeciNSSE
 
 variable {n k : ℕ}
 
-namespace RGraph
+namespace TreeGraph
 
 /-- Present a transition system using an explicit numbering of its states. -/
-def ofEquiv {S : Type} {m : ℕ} (e : S ≃ Fin m) (root : S) (label : S → Sym)
-    (child : S → Fin n → S) : RGraph n where
+def ofEquiv {S : Type} {m : ℕ} (e : S ≃ Fin m) (root : S) (label : S → Label)
+    (child : S → Fin n → S) : TreeGraph n where
   size := m
   root := e root
   label p := label (e.symm p)
@@ -36,7 +36,7 @@ def ofEquiv {S : Type} {m : ℕ} (e : S ≃ Fin m) (root : S) (label : S → Sym
 /-- A run that starts at the root and leaves exactly the constructor states gives the
 labels of the unfolding. -/
 theorem unfold_ofEquiv_fn {S : Type} {m : ℕ} (e : S ≃ Fin m) {root : S}
-    {label : S → Sym} {child : S → Fin n → S} (run : List (Fin n) → Option S)
+    {label : S → Label} {child : S → Fin n → S} (run : List (Fin n) → Option S)
     (hnil : run [] = some root)
     (hsnoc : ∀ π i, run (π ++ [i]) =
       (run π).bind fun s => if label s = .f then some (child s i) else none)
@@ -53,34 +53,34 @@ theorem unfold_ofEquiv_fn {S : Type} {m : ℕ} (e : S ≃ Fin m) {root : S}
   rw [unfold_fn, hwalk]
   cases run π <;> simp [ofEquiv]
 
-end RGraph
+end TreeGraph
 
 section ShapeGraph
 
-variable {ϕ : Constraint n k}
+variable {ϕ : ConstraintSystem n k}
 
 /-- A set of lower bounds supports a constructor label. -/
-def SupportsF (ϕ : Constraint n k) (S : Finset (V k)) : Prop :=
+def SupportsF (ϕ : ConstraintSystem n k) (S : Finset (Var k)) : Prop :=
   ∃ y ∈ S, ∃ l ∈ lowerLits ϕ, l.2 = y
 
 /-- A set of upper bounds supports a constructor label. -/
-def LimitsF (ϕ : Constraint n k) (S : Finset (V k)) : Prop :=
+def LimitsF (ϕ : ConstraintSystem n k) (S : Finset (Var k)) : Prop :=
   ∃ y ∈ S, ∃ m ∈ upperLits ϕ, m.1 = y
 
 /-- A set of upper bounds supports a bottom label. -/
-def LimitsBot (ϕ : Constraint n k) (S : Finset (V k)) : Prop :=
+def LimitsBot (ϕ : ConstraintSystem n k) (S : Finset (Var k)) : Prop :=
   ∃ y ∈ S, y ∈ botVars ϕ
 
-instance (ϕ : Constraint n k) (S : Finset (V k)) : Decidable (SupportsF ϕ S) := by
+instance (ϕ : ConstraintSystem n k) (S : Finset (Var k)) : Decidable (SupportsF ϕ S) := by
   unfold SupportsF; infer_instance
 
-instance (ϕ : Constraint n k) (S : Finset (V k)) : Decidable (LimitsF ϕ S) := by
+instance (ϕ : ConstraintSystem n k) (S : Finset (Var k)) : Decidable (LimitsF ϕ S) := by
   unfold LimitsF; infer_instance
 
-instance (ϕ : Constraint n k) (S : Finset (V k)) : Decidable (LimitsBot ϕ S) := by
+instance (ϕ : ConstraintSystem n k) (S : Finset (Var k)) : Decidable (LimitsBot ϕ S) := by
   unfold LimitsBot; infer_instance
 
-theorem supportsF_lowerSet (z : V k) (π : List (Fin n)) :
+theorem supportsF_lowerSet (z : Var k) (π : List (Fin n)) :
     SupportsF ϕ (lowerSet ϕ z π) ↔ LowerLabel ϕ π .f z := by
   simp only [SupportsF, mem_lowerSet, LowerLabel]
   constructor
@@ -89,7 +89,7 @@ theorem supportsF_lowerSet (z : V k) (π : List (Fin n)) :
   · rintro ⟨a, y, hl, hp⟩
     exact ⟨y, hp, (a, y), (mem_lowerLits ϕ a y).mpr hl, rfl⟩
 
-theorem limitsF_upperSet (z : V k) (π : List (Fin n)) :
+theorem limitsF_upperSet (z : Var k) (π : List (Fin n)) :
     LimitsF ϕ (upperSet ϕ z π) ↔ UpperLabel ϕ π .f z := by
   simp only [LimitsF, mem_upperSet, UpperLabel]
   constructor
@@ -98,7 +98,7 @@ theorem limitsF_upperSet (z : V k) (π : List (Fin n)) :
   · rintro ⟨y, b, hl, hp⟩
     exact ⟨y, hp, (y, b), (mem_upperLits ϕ y b).mpr hl, rfl⟩
 
-theorem limitsBot_upperSet (z : V k) (π : List (Fin n)) :
+theorem limitsBot_upperSet (z : Var k) (π : List (Fin n)) :
     LimitsBot ϕ (upperSet ϕ z π) ↔ UpperLabel ϕ π .bot z := by
   simp only [LimitsBot, mem_upperSet, mem_botVars, UpperLabel]
   constructor
@@ -106,34 +106,34 @@ theorem limitsBot_upperSet (z : V k) (π : List (Fin n)) :
   · rintro ⟨y, ht, hp⟩; exact ⟨y, hp, ht⟩
 
 /-- The lower and the upper bounds of `z` at `π`. -/
-def boundSets (ϕ : Constraint n k) (z : V k) (π : List (Fin n)) :
-    Finset (V k) × Finset (V k) :=
+def boundSets (ϕ : ConstraintSystem n k) (z : Var k) (π : List (Fin n)) :
+    Finset (Var k) × Finset (Var k) :=
   (lowerSet ϕ z π, upperSet ϕ z π)
 
 /-- One letter of the bound-set automaton. -/
-def boundStep (ϕ : Constraint n k) (s : Finset (V k) × Finset (V k)) (i : Fin n) :
-    Finset (V k) × Finset (V k) :=
+def boundStep (ϕ : ConstraintSystem n k) (s : Finset (Var k) × Finset (Var k)) (i : Fin n) :
+    Finset (Var k) × Finset (Var k) :=
   (lowerStep ϕ (derivedPairs ϕ) i s.1, upperStep ϕ (derivedPairs ϕ) i s.2)
 
-theorem boundSets_append (ϕ : Constraint n k) (z : V k) (π : List (Fin n)) (i : Fin n) :
+theorem boundSets_append (ϕ : ConstraintSystem n k) (z : Var k) (π : List (Fin n)) (i : Fin n) :
     boundSets ϕ z (π ++ [i]) = boundStep ϕ (boundSets ϕ z π) i := by
   simp only [boundSets, boundStep, lowerSet_append, upperSet_append]
 
 /-- The least-shape label read from a pair of lower and upper bound sets. -/
-def shapeLabelOf (ϕ : Constraint n k) (s : Finset (V k) × Finset (V k)) : Sym :=
+def shapeLabelOf (ϕ : ConstraintSystem n k) (s : Finset (Var k) × Finset (Var k)) : Label :=
   if SupportsF ϕ s.1 ∧ LimitsF ϕ s.2 then .f
   else if ¬ SupportsF ϕ s.1 ∧ (LimitsBot ϕ s.2 ∨ LimitsF ϕ s.2) then .bot
   else .top
 
-theorem shapeLabelOf_boundSets (ϕ : Constraint n k) (z : V k) (π : List (Fin n)) :
+theorem shapeLabelOf_boundSets (ϕ : ConstraintSystem n k) (z : Var k) (π : List (Fin n)) :
     shapeLabelOf ϕ (boundSets ϕ z π) = shapeLabel ϕ z π := by
   classical
   unfold shapeLabelOf shapeLabel boundSets
   simp only [supportsF_lowerSet, limitsF_upperSet, limitsBot_upperSet]
 
 /-- Number a bound set by its binary membership vector. -/
-private def boundSetEquiv (k : ℕ) : Finset (V k) ≃ Fin (2 ^ k) :=
-  let e : Finset (V k) ≃ (Fin k → Fin 2) :=
+private def boundSetEquiv (k : ℕ) : Finset (Var k) ≃ Fin (2 ^ k) :=
+  let e : Finset (Var k) ≃ (Fin k → Fin 2) :=
     { toFun := fun s i => finTwoEquiv.symm (decide (i ∈ s))
       invFun := fun f => Finset.univ.filter fun i => finTwoEquiv (f i) = true
       left_inv := by intro s; ext i; simp
@@ -141,17 +141,17 @@ private def boundSetEquiv (k : ℕ) : Finset (V k) ≃ Fin (2 ^ k) :=
   e.trans finFunctionFinEquiv
 
 /-- States are pairs of bound sets, numbered by their binary membership vectors. -/
-def shapeGraph (ϕ : Constraint n k) (z : V k) : RGraph n :=
-  RGraph.ofEquiv ((Equiv.prodCongr (boundSetEquiv k) (boundSetEquiv k)).trans
+def shapeGraph (ϕ : ConstraintSystem n k) (z : Var k) : TreeGraph n :=
+  TreeGraph.ofEquiv ((Equiv.prodCongr (boundSetEquiv k) (boundSetEquiv k)).trans
     finProdFinEquiv) (boundSets ϕ z []) (shapeLabelOf ϕ) (boundStep ϕ)
 
 /-- The least shape of every system is regular: the shape graph unfolds to it. -/
-theorem unfold_shapeGraph (ϕ : Constraint n k) (z : V k) :
+theorem unfold_shapeGraph (ϕ : ConstraintSystem n k) (z : Var k) :
     (shapeGraph ϕ z).unfold = leastShape ϕ z := by
   classical
   apply Tree.ext
   funext π
-  rw [shapeGraph, RGraph.unfold_ofEquiv_fn _
+  rw [shapeGraph, TreeGraph.unfold_ofEquiv_fn _
     (fun π => if Active (shapeLabel ϕ z) π then some (boundSets ϕ z π) else none)
     (by simp) ?_ π, leastShape_fn]
   · split_ifs <;> simp [shapeLabelOf_boundSets]
@@ -170,8 +170,8 @@ open SignDuality
 /-- The variance graph of a family of graphs on signed variables: a state pairs a state
 of the graph of `u⁺` and a state of the graph of `u⁻` with the polarity bit, which
 selects the graph whose label is read. -/
-def varianceGraph (c : Fin n → Bool) (g : V (2 * k) → RGraph n) (u : V k) : RGraph n :=
-  RGraph.ofEquiv ((Equiv.prodCongr (Equiv.refl _) ((Equiv.prodCongr (Equiv.refl _)
+def varianceGraph (c : Fin n → Bool) (g : Var (2 * k) → TreeGraph n) (u : Var k) : TreeGraph n :=
+  TreeGraph.ofEquiv ((Equiv.prodCongr (Equiv.refl _) ((Equiv.prodCongr (Equiv.refl _)
     finTwoEquiv.symm).trans finProdFinEquiv)).trans finProdFinEquiv)
     ((g (sv u false)).root, (g (sv u true)).root, false)
     (fun s => if s.2.2 then (g (sv u true)).label s.2.1 else (g (sv u false)).label s.1)
@@ -180,8 +180,8 @@ def varianceGraph (c : Fin n → Bool) (g : V (2 * k) → RGraph n) (u : V k) : 
 
 /-- If the graph of each signed variable unfolds to its least shape in the signed
 translation, the variance graph unfolds to the variance shape. -/
-theorem unfold_varianceGraph (c : Fin n → Bool) {ϕ : Constraint n k} {g : V (2 * k) → RGraph n}
-    (hg : ∀ z, (g z).unfold = leastShape (signed c ϕ) z) (u : V k) :
+theorem unfold_varianceGraph (c : Fin n → Bool) {ϕ : ConstraintSystem n k} {g : Var (2 * k) → TreeGraph n}
+    (hg : ∀ z, (g z).unfold = leastShape (signed c ϕ) z) (u : Var k) :
     (varianceGraph c g u).unfold = varianceShape c ϕ u := by
   have hf (π : List (Fin n)) : (g (sv u false)).unfold.fn π = some .f ↔
       (g (sv u true)).unfold.fn π = some .f := by
@@ -196,19 +196,19 @@ theorem unfold_varianceGraph (c : Fin n → Bool) {ϕ : Constraint n k} {g : V (
     simpa using h
   apply Tree.ext
   funext π
-  rw [varianceGraph, RGraph.unfold_ofEquiv_fn _ (fun π => ((g (sv u false)).walk π).bind
+  rw [varianceGraph, TreeGraph.unfold_ofEquiv_fn _ (fun π => ((g (sv u false)).walk π).bind
       fun q₁ => ((g (sv u true)).walk π).map fun q₂ => (q₁, q₂, polarity c π))
-    (by simp [RGraph.walk, RGraph.walkFrom]) ?_ π]
+    (by simp [TreeGraph.walk, TreeGraph.walkFrom]) ?_ π]
   · have hπ := hd π
     rw [varianceShape_fn, ← hg]
-    cases polarity c π <;> rw [RGraph.unfold_fn] <;>
+    cases polarity c π <;> rw [TreeGraph.unfold_fn] <;>
       cases h₁ : (g (sv u false)).walk π <;> cases h₂ : (g (sv u true)).walk π <;>
       simp [h₁, h₂] at hπ ⊢
   · intro π i
     have hπ := hd π
     have hq := hf π
-    simp only [RGraph.unfold_fn] at hq
-    simp only [RGraph.walk_append_singleton, polarity_append_singleton]
+    simp only [TreeGraph.unfold_fn] at hq
+    simp only [TreeGraph.walk_append_singleton, polarity_append_singleton]
     cases h₁ : (g (sv u false)).walk π <;> cases h₂ : (g (sv u true)).walk π <;>
       simp only [h₁, h₂] at hπ hq ⊢
     · rfl

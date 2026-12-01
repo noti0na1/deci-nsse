@@ -27,7 +27,7 @@ of `Solver.Checked` run the same checks with packed readers.
 namespace DeciNSSE.Certificates
 open Monitor Holes
 
-variable {n k : ℕ} (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
+variable {n k : ℕ} (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
 
 /-- A refutation names a side and a word in its hole language. -/
 structure Refutation (n : ℕ) where
@@ -60,7 +60,7 @@ def checkSide (θ : Side) (cert : Cover (Fin n)) : Bool :=
 /-- Check an unsatisfiability certificate or both side covers. -/
 def checkEntailment : Entailment n → Bool
   | .unsat => !(satB c ϕ)
-  | .cover left right => checkSide c ϕ x y .l left && checkSide c ϕ x y .r right
+  | .cover left right => checkSide c ϕ x y .left left && checkSide c ϕ x y .right right
 
 /-- An accepted refutation disproves arbitrary-tree entailment. -/
 theorem checkRefutation_sound (cert : Refutation n)

@@ -2,6 +2,8 @@ import DeciNSSE.Complexity.Tiling.EmitterHoles
 import DeciNSSE.Complexity.Tiling.Doubled
 import DeciNSSE.Complexity.Tiling.Reader
 import DeciNSSE.Monitor.Decision
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Ring
 
 /-! # Reduction of exponential tiling to non-entailment
 
@@ -28,11 +30,11 @@ namespace DeciNSSE.Complexity.Tiling
 open Monitor
 variable {n t : ℕ} {D : Type*}
 
-private theorem entails_of_holes {k : ℕ} {c : Fin n → Bool} {ϕ : Constraint n k} {x y : V k}
+private theorem entails_of_holes {k : ℕ} {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y : Var k}
     {P : Prop} (hf : SatisfiableFin c ϕ)
-    (hl : (∃ w, SideHole c ϕ x y .l w) ↔ P) (hr : ∀ w, ¬ SideHole c ϕ x y .r w) :
+    (hl : (∃ w, SideHole c ϕ x y .left w) ↔ P) (hr : ∀ w, ¬ SideHole c ϕ x y .right w) :
     (Entails c ϕ x y ↔ ¬ P) ∧ (EntailsReg c ϕ x y ↔ ¬ P) ∧ (EntailsFin c ϕ x y ↔ ¬ P) := by
-  have hs : Satisfiable c ϕ := let ⟨σ, hσ⟩ := hf; ⟨FTree.toTree ∘ σ, hσ⟩
+  have hs : Satisfiable c ϕ := let ⟨σ, hσ⟩ := hf; ⟨FiniteTree.toTree ∘ σ, hσ⟩
   have he : Entails c ϕ x y ↔ ¬ P := by
     rw [entails_iff_no_holes ((satB_iff c ϕ).mpr hs), hl]
     simp [hr]
@@ -47,8 +49,8 @@ theorem emit_correct (hn : 0 < n) (M : StoppingTable (Fin n)) :
     let Z := emit M
     let c : Fin n → Bool := fun _ => false
     SatisfiableFin c Z.system ∧
-    (∀ w, SideHole c Z.system Z.x Z.y .l w ↔ M.Hole w) ∧
-    (∀ w, ¬ SideHole c Z.system Z.x Z.y .r w) ∧
+    (∀ w, SideHole c Z.system Z.x Z.y .left w ↔ M.Hole w) ∧
+    (∀ w, ¬ SideHole c Z.system Z.x Z.y .right w) ∧
     (Entails c Z.system Z.x Z.y ↔ ¬ ∃ w, M.Hole w) ∧
     (EntailsReg c Z.system Z.x Z.y ↔ ¬ ∃ w, M.Hole w) ∧
     (EntailsFin c Z.system Z.x Z.y ↔ ¬ ∃ w, M.Hole w) := by
@@ -56,11 +58,11 @@ theorem emit_correct (hn : 0 < n) (M : StoppingTable (Fin n)) :
   let Z := emit M
   have sat := (Emitter.polarized M).finite c
   have sep := (Emitter.separated M).signed c
-  have left (w) : SideHole c Z.system Z.x Z.y .l w ↔ M.Hole w := by
+  have left (w) : SideHole c Z.system Z.x Z.y .left w ↔ M.Hole w := by
     apply (Emitter.left_hole M hn (singleTrack _ false) sep w).trans
     simp only [StoppingTable.Hole, Holes.isReaderHole_iff, Finset.mem_coe, CoAlignment.IsComp,
       singleTrack, forall_true_left, and_imp]
-  have right (w) : ¬ SideHole c Z.system Z.x Z.y .r w :=
+  have right (w) : ¬ SideHole c Z.system Z.x Z.y .right w :=
     Emitter.right_clear M hn (singleTrack _ true) sep w
   exact ⟨sat, left, right, entails_of_holes sat (exists_congr left) right⟩
 
@@ -100,8 +102,8 @@ its right side has no holes. -/
 theorem lifted_holes (hn : 2 ≤ n) (c : Fin n → Bool) (M : StoppingTable (Fin 2)) :
     let Z := lifted hn c M
     SatisfiableFin c Z.system ∧
-    (∀ w, SideHole c Z.system Z.x Z.y .l w ↔ ∃ u, M.Hole u ∧ w = doubleWord hn u) ∧
-    ∀ w, ¬ SideHole c Z.system Z.x Z.y .r w := by
+    (∀ w, SideHole c Z.system Z.x Z.y .left w ↔ ∃ u, M.Hole u ∧ w = doubleWord hn u) ∧
+    ∀ w, ¬ SideHole c Z.system Z.x Z.y .right w := by
   let B := doubleTable hn M
   have sep := ((Emitter.separated B).signed c).signed c
   have zero (u : List (Fin 2)) : polarity c (doubleWord hn u) = false := by
@@ -146,7 +148,7 @@ theorem tilingSystem_correct [DecidableEq D] (hn : 2 ≤ n) (c : Fin n → Bool)
     (EntailsFin c Z.system Z.x Z.y ↔ ¬ ∃ g, I.Valid g) := by
   let Z := tilingSystem hn c I e
   obtain ⟨hf, hl, hr⟩ := lifted_holes hn c (tilingReader I e)
-  have left : (∃ w, SideHole c Z.system Z.x Z.y .l w) ↔ ∃ g, I.Valid g := by
+  have left : (∃ w, SideHole c Z.system Z.x Z.y .left w) ↔ ∃ g, I.Valid g := by
     constructor
     · rintro ⟨w, hw⟩
       obtain ⟨u, hu, _⟩ := (hl w).mp hw

@@ -1,5 +1,6 @@
 import Mathlib.Data.Fintype.Option
 import DeciNSSE.Holes.Hierarchy.Derived
+import Mathlib.Data.Fintype.Card
 
 /-! # The canonical hierarchy
 

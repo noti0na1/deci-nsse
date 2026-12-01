@@ -1,4 +1,5 @@
 import DeciNSSE.Holes.Supports
+import Mathlib.Tactic.ByContra
 
 /-! # Persistent cores and support plateaus
 

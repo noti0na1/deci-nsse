@@ -1,4 +1,5 @@
 import DeciNSSE.Monitor.Decision
+import Mathlib.Data.Fintype.Card
 
 /-! # Holes and entailment at arity one
 
@@ -177,7 +178,7 @@ open Monitor
 variable {k : ℕ}
 
 /-- The hole decision of one side at arity one. -/
-@[instance_reducible] def decideSideHoles (c : Fin 1 → Bool) (ϕ : Constraint 1 k) (x y : V k)
+@[instance_reducible] def decideSideHoles (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k) (x y : Var k)
     (θ : Side) : Decidable (∃ w, SideHole c ϕ x y θ w) :=
   Unary.decideHole _ _ _ (card_state (2 * k))
 
@@ -192,32 +193,32 @@ variable {k : ℕ}
 /-- Decide entailment at arity one over arbitrary trees for the given variance,
 searching the label readers for holes of length below their state count.
 Satisfiability is tested first; the hole searches run only on satisfiable systems. -/
-@[instance_reducible] def decideEntailsUnary (c : Fin 1 → Bool) (ϕ : Constraint 1 k)
-    (x y : V k) : Decidable (Entails c ϕ x y) :=
+@[instance_reducible] def decideEntailsUnary (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k)
+    (x y : Var k) : Decidable (Entails c ϕ x y) :=
   Monitor.decideEntailsWith (Complexity.Unary.decideSideHoles c ϕ x y)
 
 /-- Decide entailment at arity one over regular trees for the given variance. -/
-@[instance_reducible] def decideEntailsRegUnary (c : Fin 1 → Bool) (ϕ : Constraint 1 k)
-    (x y : V k) : Decidable (EntailsReg c ϕ x y) :=
+@[instance_reducible] def decideEntailsRegUnary (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k)
+    (x y : Var k) : Decidable (EntailsReg c ϕ x y) :=
   Monitor.decideEntailsRegWith (Complexity.Unary.decideSideHoles c ϕ x y)
 
 /-- Decide entailment at arity one over finite trees for the given variance. -/
-@[instance_reducible] def decideEntailsFinUnary (c : Fin 1 → Bool) (ϕ : Constraint 1 k)
-    (x y : V k) : Decidable (EntailsFin c ϕ x y) :=
+@[instance_reducible] def decideEntailsFinUnary (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k)
+    (x y : Var k) : Decidable (EntailsFin c ϕ x y) :=
   Monitor.decideEntailsFinWith (Complexity.Unary.decideSideHoles c ϕ x y)
 
 /-- The arity-one decision returns true exactly when unrestricted entailment holds. -/
-theorem decideEntailsUnary_correct (c : Fin 1 → Bool) (ϕ : Constraint 1 k) (x y : V k) :
+theorem decideEntailsUnary_correct (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k) (x y : Var k) :
     @decide _ (decideEntailsUnary c ϕ x y) = true ↔ Entails c ϕ x y :=
   @decide_eq_true_iff _ (decideEntailsUnary c ϕ x y)
 
 /-- The arity-one decision returns true exactly when regular-tree entailment holds. -/
-theorem decideEntailsRegUnary_correct (c : Fin 1 → Bool) (ϕ : Constraint 1 k) (x y : V k) :
+theorem decideEntailsRegUnary_correct (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k) (x y : Var k) :
     @decide _ (decideEntailsRegUnary c ϕ x y) = true ↔ EntailsReg c ϕ x y :=
   @decide_eq_true_iff _ (decideEntailsRegUnary c ϕ x y)
 
 /-- The arity-one decision returns true exactly when finite-tree entailment holds. -/
-theorem decideEntailsFinUnary_correct (c : Fin 1 → Bool) (ϕ : Constraint 1 k) (x y : V k) :
+theorem decideEntailsFinUnary_correct (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k) (x y : Var k) :
     @decide _ (decideEntailsFinUnary c ϕ x y) = true ↔ EntailsFin c ϕ x y :=
   @decide_eq_true_iff _ (decideEntailsFinUnary c ϕ x y)
 

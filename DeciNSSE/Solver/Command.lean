@@ -24,7 +24,7 @@ private def entailmentJson : Entailment n → Json
   | .cover l r => Json.mkObj [("kind", toJson "entailment"),
       ("left", coverJson l), ("right", coverJson r)]
 
-private def graphJson (g : RGraph n) : Json :=
+private def graphJson (g : TreeGraph n) : Json :=
   Json.mkObj [("root", toJson g.root.val), ("nodes", toJson ((List.finRange g.size).map fun p =>
     match g.label p with
     | .bot => toJson [toJson "B"]
@@ -32,7 +32,7 @@ private def graphJson (g : RGraph n) : Json :=
     | .f => toJson (toJson "F" :: (List.finRange n).map fun a => toJson (g.child p a).val)))]
 
 /-- Serialize the proof data; proof terms themselves are erased. -/
-def resultJson {c : Fin n → Bool} {ϕ : Constraint n k} {x y : V k}
+def resultJson {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y : Var k}
     (r : Result c ϕ x y) : Json :=
   let common := [("answer", toJson r.answer), ("used_fallback", toJson r.usedFallback)]
   match r.evidence with
@@ -41,7 +41,7 @@ def resultJson {c : Fin n → Bool} {ϕ : Constraint n k} {x y : V k}
     Json.mkObj (common ++ [("certificate", Json.mkObj [("kind", toJson "complete")])])
   | .refuted cert _ model => Json.mkObj (common ++ [
       ("certificate", Json.mkObj [("kind", toJson "refutation"),
-        ("side", toJson (match cert.side with | .l => "l" | .r => "r")),
+        ("side", toJson (match cert.side with | .left => "l" | .right => "r")),
         ("word", wordJson cert.word)])] ++
       match model with
       | some m => [("countermodel", toJson ((List.finRange k).map fun z => graphJson (m.graphs z)))]

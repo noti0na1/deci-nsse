@@ -22,9 +22,9 @@ theorem treeLe_iff_normalize (c : Fin n → Bool) (t u : Tree n) :
   · intro h π a b ha hb
     obtain ⟨a', ha', rfl⟩ := Option.map_eq_some_iff.mp ha
     obtain ⟨b', hb', rfl⟩ := Option.map_eq_some_iff.mp hb
-    simpa using (Sym.leP_iff_flip (polarity c π) a' b').mp (h π a' b' ha' hb')
+    simpa using (Label.leP_iff_flip (polarity c π) a' b').mp (h π a' b' ha' hb')
   · intro h π a b ha hb
-    apply (Sym.leP_iff_flip (polarity c π) a b).mpr
+    apply (Label.leP_iff_flip (polarity c π) a b).mpr
     exact h π _ _ (by simp [ha]) (by simp [hb])
 
 @[simp] theorem treeLe_false_iff_le (t u : Tree n) :

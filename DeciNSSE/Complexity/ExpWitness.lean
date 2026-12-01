@@ -1,6 +1,8 @@
 import DeciNSSE.Complexity.RejectionCertificates
 import DeciNSSE.Complexity.CounterBinary
 import DeciNSSE.Solver
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Ring
 
 /-! # Exponentially long witnesses
 
@@ -34,7 +36,7 @@ namespace DeciNSSE.Complexity
 open Rejection Counter Directions
 
 /-- The rejection system of the counter automaton, with `9 k + 31` variables. -/
-def expSystem (n k : ℕ) : Constraint n (9 * k + 31) := rejectionSystem n (counterNFA k)
+def expSystem (n k : ℕ) : ConstraintSystem n (9 * k + 31) := rejectionSystem n (counterNFA k)
 
 variable {n : ℕ} (hn : 2 ≤ n) (k : ℕ)
 
@@ -61,14 +63,14 @@ theorem satisfiableFin_expSystem : SatisfiableFin (fun _ => false) (expSystem n 
 right side. -/
 theorem expSystem_unsafe_iff (θ : Side) (w : List (Fin n)) :
     Unsafe (fun _ => false) (expSystem n k) xVar yVar θ w ↔
-      θ = .r ∧ ∃ v, w = (counterWord k ++ v).map (embedDir hn) :=
+      θ = .right ∧ ∃ v, w = (counterWord k ++ v).map (embedDir hn) :=
   unsafe_iff hn counterNFA_final (counterWord_ne_nil k) counterNFA_accepts_iff θ w
 
 /-- The left side has no hole, and the holes of the right side are exactly the binary
 words that extend the counter word. -/
 theorem expSystem_hole_iff (θ : Side) (w : List (Fin n)) :
     Monitor.SideHole (fun _ => false) (expSystem n k) xVar yVar θ w ↔
-      θ = .r ∧ ∃ v, w = (counterWord k ++ v).map (embedDir hn) :=
+      θ = .right ∧ ∃ v, w = (counterWord k ++ v).map (embedDir hn) :=
   hole_iff hn counterNFA_final (counterWord_ne_nil k) counterNFA_accepts_iff θ w
 
 include hn in
@@ -85,7 +87,7 @@ theorem expSystem_shortest_hole :
     IsLeast {ℓ | ∃ θ w,
       Monitor.SideHole (fun _ => false) (expSystem n k) xVar yVar θ w ∧
         w.length = ℓ} (2 * (k + 1) * 2 ^ k) := by
-  refine ⟨⟨.r, (counterWord k).map (embedDir hn),
+  refine ⟨⟨.right, (counterWord k).map (embedDir hn),
     (expSystem_hole_iff hn k _ _).mpr ⟨rfl, [], by simp⟩, by simp [length_counterWord]⟩, ?_⟩
   rintro ℓ ⟨θ, w, hw, rfl⟩
   exact expSystem_hole_length hn k hw
@@ -95,7 +97,7 @@ include hn in
 theorem expSystem_shortest_refutesB :
     IsLeast {ℓ | ∃ θ w, refutesB (fun _ => false) (expSystem n k) xVar yVar θ w = true ∧
       w.length = ℓ} (2 * (k + 1) * 2 ^ k) := by
-  refine ⟨⟨.r, (counterWord k).map (embedDir hn), ?_, by simp [length_counterWord]⟩, ?_⟩
+  refine ⟨⟨.right, (counterWord k).map (embedDir hn), ?_, by simp [length_counterWord]⟩, ?_⟩
   · exact (refutesB_iff hn counterNFA_final (counterWord_ne_nil k) counterNFA_accepts_iff
       _ _).mpr ⟨rfl, [], by simp⟩
   · rintro ℓ ⟨θ, w, hw, rfl⟩

@@ -1,5 +1,6 @@
 import DeciNSSE.Complexity.Tiling.Tables
 import DeciNSSE.Complexity.Tiling.Tracks
+import Mathlib.Tactic.Ring
 
 /-! # The constraint list emitted from a stopping table
 
@@ -17,11 +18,11 @@ structure Query (n : ℕ) where
   /-- The number of variables allocated to the system. -/
   vars : ℕ
   /-- The emitted list of flat constraints. -/
-  system : Constraint n vars
+  system : ConstraintSystem n vars
   /-- The variable on the left of the query. -/
-  x : V vars
+  x : Var vars
   /-- The variable on the right of the query. -/
-  y : V vars
+  y : Var vars
 
 namespace Emitter
 variable (M : StoppingTable (Fin n))
@@ -30,21 +31,21 @@ variable (M : StoppingTable (Fin n))
 abbrev K := 3 * M.size + 1
 
 /-- The upper backbone variable represents state `q` on an upper trace. -/
-def u (q : Fin M.size) : V (K M) := ⟨q.val, by dsimp [K]; omega⟩
+def u (q : Fin M.size) : Var (K M) := ⟨q.val, by dsimp [K]; omega⟩
 
 /-- The lower backbone variable represents state `q` on a lower trace. -/
-def l (q : Fin M.size) : V (K M) := ⟨M.size + q.val, by dsimp [K]; omega⟩
+def l (q : Fin M.size) : Var (K M) := ⟨M.size + q.val, by dsimp [K]; omega⟩
 
 /-- The variable equated to top occupies the start state's spare marker index. -/
-def top : V (K M) := ⟨2 * M.size + M.start.val, by dsimp [K]; omega⟩
+def top : Var (K M) := ⟨2 * M.size + M.start.val, by dsimp [K]; omega⟩
 
 /-- The dummy variable supplies a child when a state has no upper backbone or incoming admission
 marker to offer. -/
-def dummy : V (K M) := ⟨3 * M.size, by dsimp [K]; omega⟩
+def dummy : Var (K M) := ⟨3 * M.size, by dsimp [K]; omega⟩
 
 /-- The marker for `q` records admissions from that state. At the start it is the lower backbone
 itself. -/
-def marker (q : Fin M.size) : V (K M) :=
+def marker (q : Fin M.size) : Var (K M) :=
   if q = M.start then l M q else ⟨2 * M.size + q.val, by dsimp [K]; omega⟩
 
 /-- List the upper child choices for a successor, including its incoming admission markers and a
@@ -59,20 +60,20 @@ def lower (r : Fin M.size) := [l M r, marker M r]
 
 /-- Form child vectors by varying one direction through its choices and taking the first choice
 in each other direction. -/
-def vectors {k : ℕ} (choices : Fin n → List (V k)) (fallback : V k) :=
+def vectors {k : ℕ} (choices : Fin n → List (Var k)) (fallback : Var k) :=
   (List.finRange n).flatMap fun i => (choices i).map fun v j =>
     if i = j then v else (choices j).headD fallback
 
 /-- Emit the constructor literals for one state, using the top variable for all lower children
 at a target. -/
-def row (q : Fin M.size) : Constraint n (K M) :=
+def row (q : Fin M.size) : ConstraintSystem n (K M) :=
   if q ∈ M.target then [Lit.fLe (fun _ => top M) (l M q)]
   else (vectors (fun i => upper M (M.step q i)) (dummy M)).map (Lit.leF (u M q)) ++
     (vectors (fun i => lower M (M.step q i)) (dummy M)).map (fun a => Lit.fLe a (l M q))
 
 /-- Collect the constructor literals for all states and equate the designated top variable to
 top. -/
-def system : Constraint n (K M) := .eqTop (top M) :: (List.finRange M.size).flatMap (row M)
+def system : ConstraintSystem n (K M) := .eqTop (top M) :: (List.finRange M.size).flatMap (row M)
 
 end Emitter
 open Emitter
@@ -93,7 +94,7 @@ theorem flatMap_length_le {α β : Type*} (xs : List α) (f : α → List β) (b
     have h₂ := ih fun y hy => h y (List.mem_cons_of_mem _ hy)
     simp only [List.flatMap_cons, List.length_append, List.length_cons, Nat.succ_mul]; omega
 
-private theorem vectors_length {k : ℕ} (choices : Fin n → List (V k)) (d : V k)
+private theorem vectors_length {k : ℕ} (choices : Fin n → List (Var k)) (d : Var k)
     {b : ℕ} (h : ∀ i, (choices i).length ≤ b) : (vectors choices d).length ≤ n * b := by
   unfold vectors
   simpa using flatMap_length_le (List.finRange n) _ b (fun i _ => by simpa using h i)

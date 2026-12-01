@@ -1,5 +1,5 @@
 import DeciNSSE.Holes.Basic
-import DeciNSSE.Words
+import DeciNSSE.Data.Words
 
 /-! # Finite covering products
 
@@ -109,12 +109,6 @@ def Invariant (b : ℕ) (w : List α) (s : ProductState α Q) : Prop :=
   (∀ p ∈ s.roots, ∃ u v, w = u ++ v ∧ v ≠ [] ∧ p.1 = M.eval u ∧ p.2 = v.take b) ∧
   (∀ t ∈ s.residuals, Pending M R w t) ∧
   (∀ p ∈ s.active, Tracks M R w p)
-
-omit [DecidableEq α] in
-private theorem pow_append (v : List α) (j : ℕ) : pow v j ++ v = pow v (j + 1) := by
-  induction j with
-  | zero => simp
-  | succ j ih => simpa only [Words.pow_succ, List.append_assoc] using congrArg (v ++ ·) ih
 
 omit [DecidableEq α] in
 private theorem prefix_short {t v : List α} {b : ℕ} (ht : t.length ≤ b)

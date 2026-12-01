@@ -1,4 +1,5 @@
 import DeciNSSE.Semantics.Order
+import Mathlib.Tactic.Push
 
 /-! # Finite witnesses to order failure
 
@@ -25,7 +26,7 @@ namespace Safety
 
 /-- Follow one edge, keeping a reached leaf fixed. -/
 def descend (t : Tree n) (i : Fin n) : Tree n :=
-  if h : t.fn [] = some Sym.f then t.branch i h else t
+  if h : t.fn [] = some Label.f then t.branch i h else t
 
 @[simp] theorem descend_bot (i : Fin n) : descend Tree.bot i = Tree.bot := by
   simp [descend]
@@ -92,7 +93,7 @@ theorem ne_bot_of_node_le {t : Tree n} {a : Fin n → Tree n} (h : Tree.node a �
   rintro rfl; exact Tree.node_ne_bot a ((Tree.le_bot_iff _).mp h)
 
 /-- A trace has an extreme root label exactly when a prefix of the path carries it. -/
-theorem trace_root_iff (t : Tree n) (ν : List (Fin n)) {s : Sym} (hs : s ≠ Sym.f) :
+theorem trace_root_iff (t : Tree n) (ν : List (Fin n)) {s : Label} (hs : s ≠ Label.f) :
     (trace t ν).fn [] = some s ↔ ∃ τ, τ <+: ν ∧ t.fn τ = some s := by
   induction ν generalizing t with
   | nil => simp
@@ -116,17 +117,17 @@ theorem trace_root_iff (t : Tree n) (ν : List (Fin n)) {s : Sym} (hs : s ≠ Sy
 
 /-- A trace is bottom exactly when a prefix of the path carries bottom. -/
 theorem trace_eq_bot_iff (t : Tree n) (ν : List (Fin n)) :
-    trace t ν = Tree.bot ↔ ∃ τ, τ <+: ν ∧ t.fn τ = some Sym.bot := by
+    trace t ν = Tree.bot ↔ ∃ τ, τ <+: ν ∧ t.fn τ = some Label.bot := by
   rw [← Tree.root_eq_bot_iff, trace_root_iff _ _ (by decide)]
 
 /-- A trace is top exactly when a prefix of the path carries top. -/
 theorem trace_eq_top_iff (t : Tree n) (ν : List (Fin n)) :
-    trace t ν = Tree.top ↔ ∃ τ, τ <+: ν ∧ t.fn τ = some Sym.top := by
+    trace t ν = Tree.top ↔ ∃ τ, τ <+: ν ∧ t.fn τ = some Label.top := by
   rw [← Tree.root_eq_top_iff, trace_root_iff _ _ (by decide)]
 
 /-- No prefix of a path labeled `a ≠ s` can carry a leaf label `s ∈ {⊥, ⊤}`. -/
-theorem not_prefix_label {t : Tree n} {ν : List (Fin n)} {a s : Sym}
-    (h : t.fn ν = some a) (hs : s ≠ Sym.f) (ha : a ≠ s) :
+theorem not_prefix_label {t : Tree n} {ν : List (Fin n)} {a s : Label}
+    (h : t.fn ν = some a) (hs : s ≠ Label.f) (ha : a ≠ s) :
     ¬ ∃ τ, τ <+: ν ∧ t.fn τ = some s := by
   rintro ⟨τ, hp, ht⟩
   by_cases he : τ = ν
@@ -155,7 +156,7 @@ theorem not_le_iff_unsafe (t u : Tree n) :
     change ¬ (∀ ν a b, t.fn ν = some a → u.fn ν = some b → a ≤ b) at h
     push Not at h
     obtain ⟨ν, a, b, ht, hu, hab⟩ := h
-    have hc : (b = Sym.bot ∧ a ≠ Sym.bot) ∨ (a = Sym.top ∧ b ≠ Sym.top) := by
+    have hc : (b = Label.bot ∧ a ≠ Label.bot) ∨ (a = Label.top ∧ b ≠ Label.top) := by
       cases a <;> cases b <;> simp_all <;> exact absurd hab (by decide)
     refine ⟨ν, ?_⟩
     rcases hc with ⟨rfl, ha⟩ | ⟨rfl, hb⟩
@@ -196,17 +197,17 @@ theorem cov_le_iff_safe (t u : Tree n) :
 
 /-- A prefix reaches top after variance normalization. -/
 def prefTop (c : Fin n → Bool) (π : List (Fin n)) (t : Tree n) : Prop :=
-  ∃ ρ, ρ.IsPrefix π ∧ t.fn ρ = some (Sym.flip (polarity c ρ) Sym.top)
+  ∃ ρ, ρ.IsPrefix π ∧ t.fn ρ = some (Label.flip (polarity c ρ) Label.top)
 
 /-- A prefix reaches bottom after variance normalization. -/
 def prefBot (c : Fin n → Bool) (π : List (Fin n)) (t : Tree n) : Prop :=
-  ∃ ρ, ρ.IsPrefix π ∧ t.fn ρ = some (Sym.flip (polarity c ρ) Sym.bot)
+  ∃ ρ, ρ.IsPrefix π ∧ t.fn ρ = some (Label.flip (polarity c ρ) Label.bot)
 
-theorem normalize_label (c : Fin n → Bool) (t : Tree n) (π : List (Fin n)) (s : Sym) :
-    (Tree.normalize c false t).fn π = some s ↔ t.fn π = some (Sym.flip (polarity c π) s) := by
+theorem normalize_label (c : Fin n → Bool) (t : Tree n) (π : List (Fin n)) (s : Label) :
+    (Tree.normalize c false t).fn π = some s ↔ t.fn π = some (Label.flip (polarity c π) s) := by
   cases hp : polarity c π <;> cases ht : t.fn π with
   | none => simp [ht, hp]
-  | some a => cases a <;> cases s <;> simp [ht, hp, Sym.flip]
+  | some a => cases a <;> cases s <;> simp [ht, hp, Label.flip]
 
 theorem prefTop_iff_normalize (c : Fin n → Bool) (π : List (Fin n)) (t : Tree n) :
     prefTop c π t ↔ covPrefTop π (Tree.normalize c false t) := by
@@ -220,13 +221,13 @@ theorem prefBot_iff_normalize (c : Fin n → Bool) (π : List (Fin n)) (t : Tree
 theorem prefTop_false_iff (π : List (Fin n)) (t : Tree n) :
     prefTop (fun _ => false) π t ↔ Safety.trace t π = Tree.top := by
   rw [Safety.trace_eq_top_iff]
-  simp only [prefTop, polarity_false, Sym.flip_false]
+  simp only [prefTop, polarity_false, Label.flip_false]
 
 /-- Covariant bottom prefixes are bottom traces. -/
 theorem prefBot_false_iff (π : List (Fin n)) (t : Tree n) :
     prefBot (fun _ => false) π t ↔ Safety.trace t π = Tree.bot := by
   rw [Safety.trace_eq_bot_iff]
-  simp only [prefBot, polarity_false, Sym.flip_false]
+  simp only [prefBot, polarity_false, Label.flip_false]
 
 /-- Variance order is equivalent to preservation of extreme prefixes. -/
 theorem treeLe_iff_safe (c : Fin n → Bool) (t u : Tree n) :

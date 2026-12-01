@@ -23,20 +23,20 @@ variable {n K k : ℕ}
 
 /-- Readiness along a path: an upper bound of `X` is bottom, a lower bound of `Y` is
 top, or an upper bound of `X` is a lower bound of `Y`. -/
-def ReadyAt (ψ : Constraint n K) (X Y : V K) (π : List (Fin n)) : Prop :=
+def ReadyAt (ψ : ConstraintSystem n K) (X Y : Var K) (π : List (Fin n)) : Prop :=
   (∃ v, UpperAt ψ π X v ∧ Lit.eqBot v ∈ ψ) ∨ (∃ v, LowerAt ψ π v Y ∧ Lit.eqTop v ∈ ψ) ∨
     ∃ v, UpperAt ψ π X v ∧ LowerAt ψ π v Y
 
 /-- The letter-free child condition along a path: an upper bound of `X` carries an
 upper constructor literal. -/
-def ChildAt (ψ : Constraint n K) (X : V K) (π : List (Fin n)) : Prop :=
+def ChildAt (ψ : ConstraintSystem n K) (X : Var K) (π : List (Fin n)) : Prop :=
   ∃ v, UpperAt ψ π X v ∧ ∃ b, Lit.leF v b ∈ ψ
 
 /-- An event occurs along the word: readiness at a cut, the child condition at the end,
 or a comparison `(s, e)` with a cross admission (a lower bound of `Y` at `s` is an upper
 bound of `X` at `e`) or a self admission (an upper bound of `X` at `s` is the sign flip
 of one at `e`). -/
-def Occurs (ψ : Constraint n (2 * k)) (X Y : V (2 * k)) (w : List (Fin n)) : Prop :=
+def Occurs (ψ : ConstraintSystem n (2 * k)) (X Y : Var (2 * k)) (w : List (Fin n)) : Prop :=
   (∃ j ≤ w.length, ReadyAt ψ X Y (w.take j)) ∨ ChildAt ψ X w ∨
     ∃ s e, s < e ∧ e ≤ w.length ∧ w.drop e <+: w.drop s ∧
       ((∃ v, LowerAt ψ (w.take s) v Y ∧ UpperAt ψ (w.take e) X v) ∨

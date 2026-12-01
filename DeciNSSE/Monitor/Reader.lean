@@ -1,6 +1,10 @@
 import DeciNSSE.Monitor.Events
 import DeciNSSE.RejectedTail.Basic
 import DeciNSSE.Satisfiability.BoundSets
+import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.Powerset
+import Mathlib.Tactic.ByContra
+import Mathlib.Tactic.Ring
 
 /-! # The finite label reader
 
@@ -30,15 +34,15 @@ open SignDuality RejectedTail Events
 /-- A label state: upper labels `U`, lower labels `L`, acceptance latch `b`. -/
 structure State (m : ℕ) where
   /-- The upper path bounds of the first root along the word read so far. -/
-  U : Finset (V m)
+  U : Finset (Var m)
   /-- The lower path bounds of the second root along the word read so far. -/
-  L : Finset (V m)
+  L : Finset (Var m)
   /-- Whether readiness occurred at a strictly earlier cut. -/
   b : Bool
   deriving DecidableEq
 
 /-- Label states are triples. -/
-def State.equiv (m : ℕ) : State m ≃ Finset (V m) × Finset (V m) × Bool where
+def State.equiv (m : ℕ) : State m ≃ Finset (Var m) × Finset (Var m) × Bool where
   toFun S := (S.U, S.L, S.b)
   invFun p := ⟨p.1, p.2.1, p.2.2⟩
   left_inv _ := rfl
@@ -58,25 +62,25 @@ theorem card_state (m : ℕ) : Fintype.card (State m) = 2 * 4 ^ m := by
 variable {n m k : ℕ}
 
 /-- The label sets witness a bottom, top or common-variable clash. -/
-def Ready (ψ : Constraint n m) (U L : Finset (V m)) : Prop :=
+def Ready (ψ : ConstraintSystem n m) (U L : Finset (Var m)) : Prop :=
   (∃ u ∈ U, u ∈ botVars ψ) ∨ (∃ v ∈ L, v ∈ topVars ψ) ∨ (∃ u ∈ U, u ∈ L)
 
 /-- Readiness of label sets is decidable. -/
-instance instDecidableReady (ψ : Constraint n m) (U L : Finset (V m)) :
+instance instDecidableReady (ψ : ConstraintSystem n m) (U L : Finset (Var m)) :
     Decidable (Ready ψ U L) := by
   unfold Ready; infer_instance
 
 /-- Acceptance of a label state: latch, readiness, or a child (an upper label
 carrying an upper constructor literal). -/
-def Accept (ψ : Constraint n m) (S : State m) : Prop :=
+def Accept (ψ : ConstraintSystem n m) (S : State m) : Prop :=
   S.b = true ∨ Ready ψ S.U S.L ∨ ∃ p ∈ upperLits ψ, p.1 ∈ S.U
 
 /-- Acceptance of a label state is decidable. -/
-instance instDecidableAccept (ψ : Constraint n m) (S : State m) : Decidable (Accept ψ S) := by
+instance instDecidableAccept (ψ : ConstraintSystem n m) (S : State m) : Decidable (Accept ψ S) := by
   unfold Accept; infer_instance
 
 /-- The label DFA over a given closure `pairs`. -/
-def readerOf (ψ : Constraint n m) (pairs : Finset (V m × V m)) (X Y : V m) :
+def readerOf (ψ : ConstraintSystem n m) (pairs : Finset (Var m × Var m)) (X Y : Var m) :
     DFA (Fin n) (State m) where
   step S i := ⟨upperStep ψ pairs i S.U, lowerStep ψ pairs i S.L,
     S.b || decide (Ready ψ S.U S.L)⟩
@@ -85,14 +89,14 @@ def readerOf (ψ : Constraint n m) (pairs : Finset (V m × V m)) (X Y : V m) :
   accept := {S | Accept ψ S}
 
 /-- The label DFA of `ψ ⊨? X ≤ Y`. -/
-def reader (ψ : Constraint n m) (X Y : V m) : DFA (Fin n) (State m) :=
+def reader (ψ : ConstraintSystem n m) (X Y : Var m) : DFA (Fin n) (State m) :=
   readerOf ψ (derivedPairs ψ) X Y
 
 /-- The target: the rejected label states. -/
-def target (ψ : Constraint n m) : Set (State m) := {S | ¬ Accept ψ S}
+def target (ψ : ConstraintSystem n m) : Set (State m) := {S | ¬ Accept ψ S}
 
 /-- Membership in the target is decidable. -/
-instance instDecidableMemTarget (ψ : Constraint n m) : DecidablePred (· ∈ target ψ) :=
+instance instDecidableMemTarget (ψ : ConstraintSystem n m) : DecidablePred (· ∈ target ψ) :=
   fun S => inferInstanceAs (Decidable (¬ Accept ψ S))
 
 /-- The admission relation of the label reader over signed variables: cross admission
@@ -111,7 +115,7 @@ theorem admission_upper {S S' : State (2 * k)} (h : admission S S') : ∃ v, v �
 
 section Semantics
 
-variable {ψ : Constraint n m} {X Y : V m}
+variable {ψ : ConstraintSystem n m} {X Y : Var m}
 
 /-- One transition extends both label sets and records readiness in the latch. -/
 @[simp] theorem reader_step (S : State m) (i : Fin n) :
@@ -138,16 +142,16 @@ theorem eval_L (w : List (Fin n)) : ((reader ψ X Y).eval w).L = lowerSet ψ Y w
   | nil => ext v; simp [reader_start, mem_derivedPairs]
   | append_singleton w i ih => rw [DFA.eval_append_singleton, reader_step, ih, lowerSet_append]
 
-@[simp] theorem mem_eval_U (w : List (Fin n)) (v : V m) :
+@[simp] theorem mem_eval_U (w : List (Fin n)) (v : Var m) :
     v ∈ ((reader ψ X Y).eval w).U ↔ UpperAt ψ w X v := by
   rw [eval_U, mem_upperSet]
 
-@[simp] theorem mem_eval_L (w : List (Fin n)) (v : V m) :
+@[simp] theorem mem_eval_L (w : List (Fin n)) (v : Var m) :
     v ∈ ((reader ψ X Y).eval w).L ↔ LowerAt ψ w v Y := by
   rw [eval_L, mem_lowerSet]
 
 /-- Acceptance along a path: readiness at some cut, or the child condition at the end. -/
-def AcceptAt (ψ : Constraint n m) (X Y : V m) (π : List (Fin n)) : Prop :=
+def AcceptAt (ψ : ConstraintSystem n m) (X Y : Var m) (π : List (Fin n)) : Prop :=
   (∃ j ≤ π.length, ReadyAt ψ X Y (π.take j)) ∨ ChildAt ψ X π
 
 /-- Readiness of the labels after `π` is readiness along `π`. -/
@@ -202,7 +206,7 @@ theorem mem_target_iff (w : List (Fin n)) :
   not_congr (accept_eval_iff w)
 
 /-- An upper label strictly after the cut `π` needs a child at `π`. -/
-theorem childAt_of_upper {π τ : List (Fin n)} {v : V m} (hτ : τ ≠ [])
+theorem childAt_of_upper {π τ : List (Fin n)} {v : Var m} (hτ : τ ≠ [])
     (h : v ∈ ((reader ψ X Y).eval (π ++ τ)).U) : ChildAt ψ X π := by
   obtain ⟨a, ha, ht⟩ := UpperAt.factor ((mem_eval_U _ v).mp h)
   cases τ with
@@ -231,7 +235,7 @@ end Semantics
 
 section Interface
 
-variable {ψ : Constraint n (2 * k)} {X Y : V (2 * k)}
+variable {ψ : ConstraintSystem n (2 * k)} {X Y : Var (2 * k)}
 
 /-- The label reader has the rejected-path property: a prefix between two rejected
 prefixes is rejected, and on a rejected word every admitted comparison ends at or before

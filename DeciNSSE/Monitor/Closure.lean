@@ -27,18 +27,18 @@ variable {n K : ℕ}
 
 section Sets
 
-variable (ψ : Constraint n K) (X : V K) (w : List (Fin n))
+variable (ψ : ConstraintSystem n K) (X : Var K) (w : List (Fin n))
 
 /-- `v ∈ U_j`: an upper path bound of `X` along `w[:j]`. The judgments `UAt` and `LAt`
 index the path bounds `UpperAt` and `LowerAt` by the cuts of a fixed word. -/
-def UAt (j : ℕ) (v : V K) : Prop := UpperAt ψ (w.take j) X v
+def UAt (j : ℕ) (v : Var K) : Prop := UpperAt ψ (w.take j) X v
 
 /-- `v ∈ L^Z_k`: a lower path bound of `Z` along `w[:k]`. -/
-def LAt (Z : V K) (k : ℕ) (v : V K) : Prop := LowerAt ψ (w.take k) v Z
+def LAt (Z : Var K) (k : ℕ) (v : Var K) : Prop := LowerAt ψ (w.take k) v Z
 
 /-- The bridge formula: two cuts `a ≤ j`, `b ≤ k` with `j - a = k - b = d`,
 `w[a:j] = w[b:k]` and a common element of `U_a` and `L^Z_b`. -/
-def BridgeF (Z : V K) (j k : ℕ) : Prop :=
+def BridgeF (Z : Var K) (j k : ℕ) : Prop :=
   ∃ a b d, a + d = j ∧ b + d = k ∧ (w.drop a).take d = (w.drop b).take d ∧
     ∃ v, UAt ψ X w a v ∧ LAt ψ w Z b v
 
@@ -46,41 +46,41 @@ end Sets
 
 section Facts
 
-variable {ψ : Constraint n K} {X Z : V K} {w : List (Fin n)}
+variable {ψ : ConstraintSystem n K} {X Z : Var K} {w : List (Fin n)}
 
-@[simp] theorem uAt_zero {v : V K} : UAt ψ X w 0 v ↔ Derives ψ X v := by
+@[simp] theorem uAt_zero {v : Var K} : UAt ψ X w 0 v ↔ Derives ψ X v := by
   simp [UAt]
 
-@[simp] theorem lAt_zero {v : V K} : LAt ψ w Z 0 v ↔ Derives ψ v Z := by
+@[simp] theorem lAt_zero {v : Var K} : LAt ψ w Z 0 v ↔ Derives ψ v Z := by
   simp [LAt]
 
 /-- At the terminal cut the path is the whole word. -/
-theorem uAt_length {v : V K} : UAt ψ X w w.length v ↔ UpperAt ψ w X v := by
+theorem uAt_length {v : Var K} : UAt ψ X w w.length v ↔ UpperAt ψ w X v := by
   rw [UAt, List.take_length]
 
-theorem uAt_trans {j : ℕ} {u v : V K} (h : UAt ψ X w j u) (hd : Derives ψ u v) :
+theorem uAt_trans {j : ℕ} {u v : Var K} (h : UAt ψ X w j u) (hd : Derives ψ u v) :
     UAt ψ X w j v := by
   have := UpperAt.comp h (UpperAt.nil hd)
   simpa [UAt] using this
 
-theorem lAt_trans {k : ℕ} {u v : V K} (hd : Derives ψ u v) (h : LAt ψ w Z k v) :
+theorem lAt_trans {k : ℕ} {u v : Var K} (hd : Derives ψ u v) (h : LAt ψ w Z k v) :
     LAt ψ w Z k u := by
   have := LowerAt.comp (LowerAt.nil hd) h
   simpa [LAt] using this
 
-theorem uAt_succ {j : ℕ} (hj : j < w.length) {v : V K} {b : Fin n → V K}
+theorem uAt_succ {j : ℕ} (hj : j < w.length) {v : Var K} {b : Fin n → Var K}
     (h : UAt ψ X w j v) (hb : Lit.leF v b ∈ ψ) : UAt ψ X w (j + 1) (b w[j]) := by
   unfold UAt at h ⊢
   rw [List.take_succ_eq_append_getElem hj]
   exact UpperAt.comp h (.cons (.refl v) hb (.nil (.refl _)))
 
-theorem lAt_succ {k : ℕ} (hk : k < w.length) {u : V K} {a : Fin n → V K}
+theorem lAt_succ {k : ℕ} (hk : k < w.length) {u : Var K} {a : Fin n → Var K}
     (h : LAt ψ w Z k u) (ha : Lit.fLe a u ∈ ψ) : LAt ψ w Z (k + 1) (a w[k]) := by
   unfold LAt at h ⊢
   rw [List.take_succ_eq_append_getElem hk]
   exact LowerAt.comp (.cons ha (.refl u) (.nil (.refl _))) h
 
-theorem bridge_base {j k : ℕ} {v : V K} (hu : UAt ψ X w j v) (hl : LAt ψ w Z k v) :
+theorem bridge_base {j k : ℕ} {v : Var K} (hu : UAt ψ X w j v) (hl : LAt ψ w Z k v) :
     BridgeF ψ X w Z j k :=
   ⟨j, k, 0, rfl, rfl, by simp, v, hu, hl⟩
 
@@ -123,10 +123,10 @@ end Facts
 
 section Flip
 
-variable {k : ℕ} {ψ : Constraint n (2 * k)} {X Z : V (2 * k)} {w : List (Fin n)}
+variable {k : ℕ} {ψ : ConstraintSystem n (2 * k)} {X Z : Var (2 * k)} {w : List (Fin n)}
 
 /-- `L^{σX}_j = σ U_j`. -/
-theorem lAt_flip_iff (hf : FlipClosed ψ) {j : ℕ} {u : V (2 * k)} :
+theorem lAt_flip_iff (hf : FlipClosed ψ) {j : ℕ} {u : Var (2 * k)} :
     LAt ψ w (flipV X) j u ↔ UAt ψ X w j (flipV u) := by
   unfold LAt UAt
   have h := lowerAt_flip_iff hf (π := w.take j) (x := u) (y := flipV X)
@@ -134,7 +134,7 @@ theorem lAt_flip_iff (hf : FlipClosed ψ) {j : ℕ} {u : V (2 * k)} :
   exact h.symm
 
 /-- Purity: `U_j` and `L^{σX}_j` are disjoint, since their signs differ. -/
-theorem not_uAt_lAt_flip {c : Fin n → Bool} (hc : SignCoherent c ψ) {j : ℕ} {v : V (2 * k)}
+theorem not_uAt_lAt_flip {c : Fin n → Bool} (hc : SignCoherent c ψ) {j : ℕ} {v : Var (2 * k)}
     (hu : UAt ψ X w j v) (hl : LAt ψ w (flipV X) j v) : False := by
   have h₁ := Signs.upperAt_sign hc hu
   have h₂ := Signs.lowerAt_sign hc hl
@@ -156,13 +156,13 @@ end Flip
 
 section Invariant
 
-variable {k : ℕ} (c : Fin n → Bool) (ψ : Constraint n (2 * k)) (X Y : V (2 * k))
+variable {k : ℕ} (c : Fin n → Bool) (ψ : ConstraintSystem n (2 * k)) (X Y : Var (2 * k))
   (w : List (Fin n))
 
 /-- The closure invariant: old-to-old pairs, lower position to old variable,
 old variable to upper position, and lower to upper position. Upper positions
 are the sign duals `σ (lv s j)` of lower positions, with roots `σ (lroot s)`. -/
-structure Inv (a b : V (2 * (k + (2 * w.length + 2)))) : Prop where
+structure Inv (a b : Var (2 * (k + (2 * w.length + 2)))) : Prop where
   oo : ∀ u v, a = lift u → b = lift v → Derives ψ u v
   lo : ∀ s j v, j ≤ w.length → a = lv c X Y w s j → b = lift v → UAt ψ (lroot X Y s) w j v
   ou : ∀ s u j, j ≤ w.length → a = lift u → b = flipV (lv c X Y w s j) →
@@ -172,7 +172,7 @@ structure Inv (a b : V (2 * (k + (2 * w.length + 2)))) : Prop where
 
 variable {c ψ X Y w}
 
-theorem inv_old_old {u v : V (2 * k)} (h : Derives ψ u v) :
+theorem inv_old_old {u v : Var (2 * k)} (h : Derives ψ u v) :
     Inv c ψ X Y w (lift u) (lift v) where
   oo := by
     intro u' v' hu hv
@@ -195,7 +195,7 @@ theorem inv_old_old {u v : V (2 * k)} (h : Derives ψ u v) :
     obtain ⟨rfl, rfl⟩ := flipV_lv_eq_lift hj' hv.symm
     exact bridge_base (uAt_zero.mpr (.refl _)) (lAt_zero.mpr h)
 
-theorem inv_old_up {s : Bool} {j : ℕ} (hj : j ≤ w.length) {u : V (2 * k)}
+theorem inv_old_up {s : Bool} {j : ℕ} (hj : j ≤ w.length) {u : Var (2 * k)}
     (h : LAt ψ w (flipV (lroot X Y s)) j u) :
     Inv c ψ X Y w (lift u) (flipV (lv c X Y w s j)) where
   oo := by
@@ -220,7 +220,7 @@ theorem inv_old_up {s : Bool} {j : ℕ} (hj : j ≤ w.length) {u : V (2 * k)}
     rw [← hr]
     exact bridge_base (uAt_zero.mpr (.refl _)) h
 
-theorem inv_low_old {s : Bool} {j : ℕ} (hj : j ≤ w.length) {v : V (2 * k)}
+theorem inv_low_old {s : Bool} {j : ℕ} (hj : j ≤ w.length) {v : Var (2 * k)}
     (h : UAt ψ (lroot X Y s) w j v) : Inv c ψ X Y w (lv c X Y w s j) (lift v) where
   oo := by
     intro u' v' hu hv
@@ -270,14 +270,14 @@ theorem inv_low_up {s s' : Bool} {j j' : ℕ} (hj : j ≤ w.length) (hj' : j' �
     obtain ⟨rfl, hr'⟩ := lv_eq_lv hj' hj₂ (flipV_injective hv)
     rw [← hr, ← hr']; exact h
 
-theorem inv_bfill (q : Bool) (b : V (2 * (k + (2 * w.length + 2)))) :
+theorem inv_bfill (q : Bool) (b : Var (2 * (k + (2 * w.length + 2)))) :
     Inv c ψ X Y w (bfill w q) b where
   oo := fun _ _ hu _ => absurd hu (bfill_ne_lift q _)
   lo := fun _ _ _ hj hu _ => absurd hu (bfill_ne_lv q hj)
   ou := fun _ _ _ _ hu _ => absurd hu (bfill_ne_lift q _)
   lu := fun _ _ _ _ hj _ hu _ => absurd hu (bfill_ne_lv q hj)
 
-theorem inv_tfill (q : Bool) (a : V (2 * (k + (2 * w.length + 2)))) :
+theorem inv_tfill (q : Bool) (a : Var (2 * (k + (2 * w.length + 2)))) :
     Inv c ψ X Y w a (flipV (bfill w q)) where
   oo := fun _ v _ hv =>
     (bfill_ne_lift q (flipV v) (by rw [← flipV_lift, ← hv, flipV_flipV])).elim
@@ -286,7 +286,7 @@ theorem inv_tfill (q : Bool) (a : V (2 * (k + (2 * w.length + 2)))) :
   ou := fun _ _ _ hj _ hv => (bfill_ne_lv q hj (flipV_injective hv)).elim
   lu := fun _ _ _ _ _ hj' _ hv => (bfill_ne_lv q hj' (flipV_injective hv)).elim
 
-theorem inv_refl (a : V (2 * (k + (2 * w.length + 2)))) : Inv c ψ X Y w a a where
+theorem inv_refl (a : Var (2 * (k + (2 * w.length + 2)))) : Inv c ψ X Y w a a where
   oo := by
     intro u v hu hv
     obtain rfl := lift_injective (hu.symm.trans hv)
@@ -305,7 +305,7 @@ theorem inv_refl (a : V (2 * (k + (2 * w.length + 2)))) : Inv c ψ X Y w a a whe
     exact bridge_base (uAt_zero.mpr (.refl _)) (lAt_zero.mpr (by rw [← hr]; exact .refl _))
 
 /-- Transitivity through an old variable. -/
-theorem inv_trans_old {a b : V (2 * (k + (2 * w.length + 2)))} {u : V (2 * k)}
+theorem inv_trans_old {a b : Var (2 * (k + (2 * w.length + 2)))} {u : Var (2 * k)}
     (h₁ : Inv c ψ X Y w a (lift u)) (h₂ : Inv c ψ X Y w (lift u) b) : Inv c ψ X Y w a b where
   oo := fun u' v hu hv => (h₁.oo u' u hu rfl).trans (h₂.oo u v rfl hv)
   lo := fun s j v hj hu hv => uAt_trans (h₁.lo s j u hj hu rfl) (h₂.oo u v rfl hv)
@@ -313,7 +313,7 @@ theorem inv_trans_old {a b : V (2 * (k + (2 * w.length + 2)))} {u : V (2 * k)}
   lu := fun s s' j j' hj hj' hu hv => bridge_base (h₁.lo s j u hj hu rfl) (h₂.ou s' u j' hj' rfl hv)
 
 /-- Every derived pair satisfies the four clauses of the closure invariant. -/
-theorem derives_inv {ϕ : Constraint n k} {a b : V (2 * (k + (2 * w.length + 2)))}
+theorem derives_inv {ϕ : ConstraintSystem n k} {a b : Var (2 * (k + (2 * w.length + 2)))}
     (h : Derives (Spine.extension c ϕ X Y w) a b) : Inv c (signed c ϕ) X Y w a b := by
   induction h with
   | refl a => exact inv_refl a
@@ -357,7 +357,7 @@ end Invariant
 
 section Backward
 
-variable {k : ℕ} {c : Fin n → Bool} {ϕ : Constraint n k} {X Y : V (2 * k)}
+variable {k : ℕ} {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {X Y : Var (2 * k)}
   {w : List (Fin n)}
 
 /-- The signed translation of the system. -/
@@ -379,7 +379,7 @@ theorem derives_lv_of_uAt (s : Bool) : ∀ j, j ≤ w.length → ∀ v, UAt ψ (
       exact hstep.trans (derives_lift (upperAt_nil_iff.mp hp))
 
 theorem derives_up_of_lAt (s : Bool) {j : ℕ} (hj : j ≤ w.length)
-    {u : V (2 * k)} (h : LAt ψ w (flipV (lroot X Y s)) j u) :
+    {u : Var (2 * k)} (h : LAt ψ w (flipV (lroot X Y s)) j u) :
     Derives (Spine.extension c ϕ X Y w) (lift u) (flipV (lv c X Y w s j)) := by
   have hd := derives_flip (signed_flipClosed c (Spine.varianceExtension c ϕ X Y w))
     (derives_lv_of_uAt s j hj _ ((lAt_flip_iff (signed_flipClosed c ϕ)).mp h))

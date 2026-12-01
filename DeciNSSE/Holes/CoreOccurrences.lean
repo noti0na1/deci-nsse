@@ -1,4 +1,5 @@
 import DeciNSSE.Holes.Cores
+import Mathlib.Tactic.ByContra
 
 /-! # Occurrences of persistent cores
 

@@ -26,27 +26,9 @@ open SignDuality Events
 
 variable {n k : ℕ}
 
-/-- A label clash is a derived pair from a lower root to an upper root with
-incompatible labels. -/
-theorem labelClash_iff_roots {N : ℕ} (Φ : Constraint n N) :
-    LabelClash Φ ↔ ∃ u v, Derives Φ u v ∧
-      ((Lit.eqTop u ∈ Φ ∧ Lit.eqBot v ∈ Φ) ∨
-        (Lit.eqTop u ∈ Φ ∧ ∃ b, Lit.leF v b ∈ Φ) ∨
-        ((∃ a, Lit.fLe a u ∈ Φ) ∧ Lit.eqBot v ∈ Φ)) := by
-  constructor
-  · rintro ⟨x, ⟨⟨u, hu, hux⟩, ⟨v, hv, hxv⟩⟩ | ⟨⟨u, hu, hux⟩, ⟨v, b, hv, hxv⟩⟩ |
-      ⟨⟨a, u, hu, hux⟩, ⟨v, hv, hxv⟩⟩⟩
-    · exact ⟨u, v, hux.trans hxv, Or.inl ⟨hu, hv⟩⟩
-    · exact ⟨u, v, hux.trans hxv, Or.inr (Or.inl ⟨hu, b, hv⟩)⟩
-    · exact ⟨u, v, hux.trans hxv, Or.inr (Or.inr ⟨⟨a, hu⟩, hv⟩)⟩
-  · rintro ⟨u, v, h, ⟨hu, hv⟩ | ⟨hu, b, hv⟩ | ⟨⟨a, hu⟩, hv⟩⟩
-    · exact ⟨v, Or.inl ⟨⟨u, hu, h⟩, ⟨v, hv, .refl v⟩⟩⟩
-    · exact ⟨v, Or.inr (Or.inl ⟨⟨u, hu, h⟩, ⟨v, b, hv, .refl v⟩⟩)⟩
-    · exact ⟨v, Or.inr (Or.inr ⟨⟨a, u, hu, h⟩, ⟨v, hv, .refl v⟩⟩)⟩
-
 section Events
 
-variable {c : Fin n → Bool} {ψ : Constraint n (2 * k)} {X Y : V (2 * k)} {w : List (Fin n)}
+variable {c : Fin n → Bool} {ψ : ConstraintSystem n (2 * k)} {X Y : Var (2 * k)} {w : List (Fin n)}
 
 @[simp] theorem lroot_false : lroot X Y false = X := rfl
 
@@ -54,7 +36,7 @@ variable {c : Fin n → Bool} {ψ : Constraint n (2 * k)} {X Y : V (2 * k)} {w :
 
 /-- A bottom below a lower spine is readiness at its cut. -/
 theorem occurs_of_low_bot (hf : FlipClosed ψ) (s : Bool) {j : ℕ} (hj : j ≤ w.length)
-    {v : V (2 * k)} (hU : UAt ψ (lroot X Y s) w j v) (hv : Lit.eqBot v ∈ ψ) : Occurs ψ X Y w := by
+    {v : Var (2 * k)} (hU : UAt ψ (lroot X Y s) w j v) (hv : Lit.eqBot v ∈ ψ) : Occurs ψ X Y w := by
   cases s
   · exact Or.inl ⟨j, hj, Or.inl ⟨v, hU, hv⟩⟩
   · have hL : LAt ψ w (flipV (flipV Y)) j (flipV v) := (lAt_flip_iff hf).mpr (by simpa using hU)
@@ -63,7 +45,7 @@ theorem occurs_of_low_bot (hf : FlipClosed ψ) (s : Bool) {j : ℕ} (hj : j ≤ 
 
 /-- A top above an upper spine is readiness at its cut. -/
 theorem occurs_of_up_top (hf : FlipClosed ψ) (s : Bool) {j : ℕ} (hj : j ≤ w.length)
-    {u : V (2 * k)} (hL : LAt ψ w (flipV (lroot X Y s)) j u) (hu : Lit.eqTop u ∈ ψ) :
+    {u : Var (2 * k)} (hL : LAt ψ w (flipV (lroot X Y s)) j u) (hu : Lit.eqTop u ∈ ψ) :
     Occurs ψ X Y w := by
   cases s
   · exact occurs_of_low_bot hf false hj ((lAt_flip_iff hf).mp hL) (hf _ hu)
@@ -114,13 +96,13 @@ end Events
 
 section Main
 
-variable {c : Fin n → Bool} {ϕ : Constraint n k} {X Y : V (2 * k)} {w : List (Fin n)}
+variable {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {X Y : Var (2 * k)} {w : List (Fin n)}
 
 /-- The signed translation of the system. -/
 local notation "ψ" => signed c ϕ
 
 /-- A bottom filler bounds no clash from above. -/
-theorem lower_root_ne_bfill {u : V (2 * (k + (2 * w.length + 2)))} {q : Bool}
+theorem lower_root_ne_bfill {u : Var (2 * (k + (2 * w.length + 2)))} {q : Bool}
     (hd : Derives (Spine.extension c ϕ X Y w) u (bfill w q))
     (hu : Lit.eqTop u ∈ Spine.extension c ϕ X Y w ∨
       ∃ a, Lit.fLe a u ∈ Spine.extension c ϕ X Y w) : False := by
@@ -136,7 +118,7 @@ theorem lower_root_ne_bfill {u : V (2 * (k + (2 * w.length + 2)))} {q : Bool}
     · exact bfill_ne_lv q le_rfl h
 
 /-- A top filler bounds no clash from below. -/
-theorem upper_root_ne_tfill {v : V (2 * (k + (2 * w.length + 2)))} {q : Bool}
+theorem upper_root_ne_tfill {v : Var (2 * (k + (2 * w.length + 2)))} {q : Bool}
     (hd : Derives (Spine.extension c ϕ X Y w) (flipV (bfill w q)) v)
     (hv : Lit.eqBot v ∈ Spine.extension c ϕ X Y w ∨
       ∃ b, Lit.leF v b ∈ Spine.extension c ϕ X Y w) : False := by
@@ -152,7 +134,7 @@ theorem events_of_clash (h : LabelClash (Spine.extension c ϕ X Y w)) :
   have hf := signed_flipClosed c ϕ
   have hc := signed_signCoherent c ϕ
   have hext : FlipClosed (Spine.extension c ϕ X Y w) := signed_flipClosed c _
-  have hTopF {u v : V (2 * (k + (2 * w.length + 2)))} {b}
+  have hTopF {u v : Var (2 * (k + (2 * w.length + 2)))} {b}
       (hd : Derives (Spine.extension c ϕ X Y w) u v)
       (hu : Lit.eqTop u ∈ Spine.extension c ϕ X Y w)
       (hv : Lit.leF v b ∈ Spine.extension c ϕ X Y w) : LabelClash ψ ∨ Occurs ψ X Y w := by
@@ -196,7 +178,7 @@ theorem clash_of_clash (h : LabelClash ψ) : LabelClash (Spine.extension c ϕ X 
   · exact Or.inr (Or.inr ⟨⟨_, lift_mem hu⟩, lift_mem hv⟩)
 
 /-- A clash at a position `P_j` of the spine from `X` against an upper root carrying `⊥`. -/
-theorem clash_P_bot {j : ℕ} (hj : j ≤ w.length) {v : V (2 * (k + (2 * w.length + 2)))}
+theorem clash_P_bot {j : ℕ} (hj : j ≤ w.length) {v : Var (2 * (k + (2 * w.length + 2)))}
     (hd : Derives (Spine.extension c ϕ X Y w) (lv c X Y w false j) v)
     (hv : Lit.eqBot v ∈ Spine.extension c ϕ X Y w) : LabelClash (Spine.extension c ϕ X Y w) := by
   refine (labelClash_iff_roots _).mpr ⟨_, _, hd, ?_⟩
@@ -206,7 +188,7 @@ theorem clash_P_bot {j : ℕ} (hj : j ≤ w.length) {v : V (2 * (k + (2 * w.leng
     exact Or.inl ⟨top_mem, hv⟩
 
 /-- A clash at a lower root carrying `⊤` against a position `Y_j` of the spine from `Y`. -/
-theorem clash_top_Y {j : ℕ} (hj : j ≤ w.length) {u : V (2 * (k + (2 * w.length + 2)))}
+theorem clash_top_Y {j : ℕ} (hj : j ≤ w.length) {u : Var (2 * (k + (2 * w.length + 2)))}
     (hd : Derives (Spine.extension c ϕ X Y w) u (flipV (lv c X Y w true j)))
     (hu : Lit.eqTop u ∈ Spine.extension c ϕ X Y w) : LabelClash (Spine.extension c ϕ X Y w) := by
   refine (labelClash_iff_roots _).mpr ⟨_, _, hd, Or.inr (Or.inl ⟨hu, ?_⟩)⟩

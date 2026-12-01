@@ -1,4 +1,5 @@
 import DeciNSSE.Holes.Basic
+import Mathlib.Tactic.ByContra
 
 /-! # Expansion of block words
 

@@ -27,7 +27,7 @@ variable {n k : ℕ}
 
 section Generic
 
-variable {ψ : Constraint n (2 * k)} {X Y : V (2 * k)} {w : List (Fin n)}
+variable {ψ : ConstraintSystem n (2 * k)} {X Y : Var (2 * k)} {w : List (Fin n)}
 
 /-- Label holes are the words without events (no hypothesis). -/
 theorem hole_iff_not_occurs (w : List (Fin n)) :
@@ -41,21 +41,21 @@ section Signed
 
 /-- The label reader of the side `θ` of the query `ϕ ⊨? x ≤ y`: the reader of the
 signed translation at the query of that side. -/
-abbrev sideReader (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) (θ : Side) :
+abbrev sideReader (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) (θ : Side) :
     DFA (Fin n) (State (2 * k)) :=
   reader (signed c ϕ) (sideQuery x y θ).1 (sideQuery x y θ).2
 
 /-- The target of both sides: the rejected label states of the signed translation. -/
-abbrev sideTarget (c : Fin n → Bool) (ϕ : Constraint n k) : Set (State (2 * k)) :=
+abbrev sideTarget (c : Fin n → Bool) (ϕ : ConstraintSystem n k) : Set (State (2 * k)) :=
   target (signed c ϕ)
 
 /-- The holes of the side `θ` of the query `ϕ ⊨? x ≤ y`: the words that the side reader
 rejects without an admitted comparison. -/
-abbrev SideHole (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) (θ : Side)
+abbrev SideHole (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) (θ : Side)
     (w : List (Fin n)) : Prop :=
   IsReaderHole (sideReader c ϕ x y θ) admission (sideTarget c ϕ) w
 
-variable {c : Fin n → Bool} {ϕ : Constraint n k} {x y : V k}
+variable {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y : Var k}
 
 /-- Label-reader holes are the unsafe words of a satisfiable system, on either
 side, for every arity and variance. -/

@@ -13,7 +13,7 @@ import DeciNSSE.Monitor.Reader
 namespace DeciNSSE.Shortening
 open Monitor RejectedTail CoreOccurrences Cores Supports LetteredHierarchy HierarchyDepth
 open scoped List
-variable {n m : ℕ} {ψ : Constraint n m} {X Y : V m} {w : List (Fin n)}
+variable {n m : ℕ} {ψ : ConstraintSystem n m} {X Y : Var m} {w : List (Fin n)}
 
 private theorem top_successor (h : DeadEnd (reader ψ X Y) (target ψ) ((reader ψ X Y).eval w))
     (empty : ∀ a, ((reader ψ X Y).eval (w ++ [a])).U = ∅) (a : Fin n) :
@@ -34,7 +34,7 @@ private theorem top_successor (h : DeadEnd (reader ψ X Y) (target ψ) ((reader 
     and_false, or_false, mem_eval_L, mem_topVars] using hacc
 
 private theorem no_top_prefix (h : (reader ψ X Y).eval w ∈ target ψ)
-    {p : List (Fin n)} (hp : p <+: w) {z : V m} (hz : LowerAt ψ p z Y) (ht : Lit.eqTop z ∈ ψ) :
+    {p : List (Fin n)} (hp : p <+: w) {z : Var m} (hz : LowerAt ψ p z Y) (ht : Lit.eqTop z ∈ ψ) :
     False := by
   apply (mem_target_iff w).mp h
   exact Or.inl ⟨p.length, hp.length_le, by
@@ -90,7 +90,7 @@ theorem reader_deadEnd_depth [Inhabited (Fin n)] (hw : w ≠ [])
       (greatest i).choose_spec
     have separate (i : Fin (m + 1)) := separating_variable hw h (top_successor h empty)
       (spec i.castSucc) (spec i.succ)
-    let var (i : Fin (m + 1)) : V m := (separate i).choose
+    let var (i : Fin (m + 1)) : Var m := (separate i).choose
     have distinct {i j : Fin (m + 1)} (hlt : i < j) : var i ≠ var j := by
       intro he
       apply (separate i).choose_spec.2 j (f j.castSucc) hlt (spec j.castSucc)
@@ -101,7 +101,7 @@ theorem reader_deadEnd_depth [Inhabited (Fin n)] (hw : w ≠ [])
       rcases lt_trichotomy i j with hlt | heq | hgt
       exacts [(distinct hlt he).elim, heq, (distinct hgt he.symm).elim]
     have := Fintype.card_le_of_injective var inj
-    simp [V] at this
+    simp [Var] at this
   let M := reader ψ X Y
   let E := ofReader M (fun _ _ => False) (target ψ)
   have hem : supp E w (m + 1) = ∅ := by

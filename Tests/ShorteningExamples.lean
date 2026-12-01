@@ -1,4 +1,5 @@
 import DeciNSSE.Main
+import Mathlib.Data.Fin.VecNotation
 
 /-! # Checks on block shortening and bounded decisions
 
@@ -91,27 +92,27 @@ private def singleEntry :=
 
 #guard singleEntry == ([1], [0, 1], true, false, true)
 
-private def answers {n k : ℕ} (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) :=
+private def answers {n k : ℕ} (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) :=
   (@decide _ (decideEntails c ϕ x y), @decide _ (decideEntailsReg c ϕ x y),
     @decide _ (decideEntailsFin c ϕ x y))
 
 -- At arity zero the empty address suffices for either answer.
-#guard answers (n := 0) (fun _ => false) [] (0 : V 2) 1 == (false, false, false)
-#guard answers (n := 0) (fun _ => false) [] (0 : V 1) 0 == (true, true, true)
+#guard answers (n := 0) (fun _ => false) [] (0 : Var 2) 1 == (false, false, false)
+#guard answers (n := 0) (fun _ => false) [] (0 : Var 1) 0 == (true, true, true)
 
 private def covariant : Fin 2 → Bool := fun _ => false
 
 -- The empty system has a hole at the empty address for a query on distinct roots.
-#guard answers covariant [] (0 : V 2) 1 == (false, false, false)
-#guard sideSearchExp covariant [] (0 : V 2) 1 .l
+#guard answers covariant [] (0 : Var 2) 1 == (false, false, false)
+#guard sideSearchExp covariant [] (0 : Var 2) 1 .left
 
 -- Assigning both extreme leaves to one root makes every query vacuous.
-private def conflict : Constraint 2 1 := [.eqBot 0, .eqTop 0]
+private def conflict : ConstraintSystem 2 1 := [.eqBot 0, .eqTop 0]
 
 #guard answers covariant conflict 0 0 == (true, true, true)
 
 -- A root equal to its own binary constructor has no finite solution.
-private def cycle : Constraint 2 1 := [.leF 0 ![0, 0], .fLe ![0, 0] 0]
+private def cycle : ConstraintSystem 2 1 := [.leF 0 ![0, 0], .fLe ![0, 0] 0]
 
 #guard @decide _ (decideEntailsFin covariant cycle 0 0)
 

@@ -12,7 +12,7 @@ import DeciNSSE.Complexity.Tiling.Backbones
 namespace DeciNSSE.Complexity.Tiling.Emitter
 open Monitor Events Holes CoAlignment SignDuality
 open scoped List
-variable {n m : ℕ} (M : StoppingTable (Fin n)) {ψ : Constraint n (2*m)} {c : Fin n → Bool}
+variable {n m : ℕ} (M : StoppingTable (Fin n)) {ψ : ConstraintSystem n (2*m)} {c : Fin n → Bool}
 
 /-- In the emitted system each variable has bounds in at most one orientation. -/
 theorem polarized : Polarized (system M) := by

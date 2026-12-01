@@ -25,7 +25,7 @@ where they are installed with `letI` or passed to `@decide`.
 
 namespace DeciNSSE
 
-variable {n k : ℕ} (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
+variable {n k : ℕ} (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
 
 /-- Decide entailment over arbitrary trees for the given variance by testing
 satisfiability and searching side holes up to `Shortening.sideBound k`. -/
@@ -59,8 +59,8 @@ theorem decideEntailsFin_correct :
 searches `Shortening.sideSearchExp`. -/
 theorem decideEntails_eq :
     @decide _ (decideEntails c ϕ x y) =
-      (!satB c ϕ || !(Shortening.sideSearchExp c ϕ x y .l ||
-        Shortening.sideSearchExp c ϕ x y .r)) :=
+      (!satB c ϕ || !(Shortening.sideSearchExp c ϕ x y .left ||
+        Shortening.sideSearchExp c ϕ x y .right)) :=
   Bool.eq_iff_iff.mpr (by
     rw [decideEntails_correct, Monitor.entails_iff_sideHoles]
     simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, not_or,

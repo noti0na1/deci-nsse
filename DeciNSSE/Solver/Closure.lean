@@ -1,4 +1,5 @@
 import DeciNSSE.Solver.Mask
+import Mathlib.Data.Fintype.Card
 
 /-! # Saturation of a bit matrix
 
@@ -23,18 +24,18 @@ variable {n k : ℕ}
 abbrev Rows (k : ℕ) := Table k (BitVec k)
 
 /-- Decode a bit matrix as a relation. -/
-def relation (s : Rows k) : Finset (V k × V k) :=
+def relation (s : Rows k) : Finset (Var k × Var k) :=
   Finset.univ.filter fun p => (s p.1).getLsbD p.2 = true
 
-@[simp] theorem mem_relation (s : Rows k) (x y : V k) :
+@[simp] theorem mem_relation (s : Rows k) (x y : Var k) :
     (x, y) ∈ relation s ↔ (s x).getLsbD y = true := by simp [relation]
 
 /-- Decomposition rules grouped by the source child. -/
-def rules (ϕ : Constraint n k) (x : V k) : List (V k × V k × V k) :=
+def rules (ϕ : ConstraintSystem n k) (x : Var k) : List (Var k × Var k × Var k) :=
   (lowerLits ϕ).flatMap fun l => (List.finRange n).flatMap fun i =>
     if l.1 i = x then (upperLits ϕ).map fun u => (l.2, u.1, u.2 i) else []
 
-theorem mem_rules (ϕ : Constraint n k) (x u v y : V k) :
+theorem mem_rules (ϕ : ConstraintSystem n k) (x u v y : Var k) :
     (u, v, y) ∈ rules ϕ x ↔ ∃ a b i,
       Lit.fLe a u ∈ ϕ ∧ Lit.leF v b ∈ ϕ ∧ a i = x ∧ b i = y := by
   simp only [rules, List.mem_flatMap, List.mem_finRange, true_and]
@@ -50,18 +51,18 @@ theorem mem_rules (ϕ : Constraint n k) (x u v y : V k) :
       by simp only [hx, ite_true]; exact List.mem_map.mpr ⟨(v, b), (mem_upperLits ..).mpr hu, rfl⟩⟩
 
 /-- One simultaneous closure round. -/
-def expandRows (rs : V k → List (V k × V k × V k)) (s : Rows k) : Rows k :=
+def expandRows (rs : Var k → List (Var k × Var k × Var k)) (s : Rows k) : Rows k :=
   table fun x => s x ||| singleton x ||| image s (s x) |||
     union (rs x) (fun p => if (s p.1).getLsbD p.2.1 then singleton p.2.2 else BitVec.zero _)
 
-theorem expandRows_spec (ϕ : Constraint n k) (s : Rows k) :
+theorem expandRows_spec (ϕ : ConstraintSystem n k) (s : Rows k) :
     relation (expandRows (rules ϕ) s) = Closure.expand ϕ (relation s) := by
   ext ⟨x, y⟩
   simp only [mem_relation, expandRows, table_eq, BitVec.getLsbD_or, Bool.or_eq_true,
     bit_singleton, bit_image, bit_union, Closure.mem_expand, mem_relation]
   have hr : (∃ p ∈ rules ϕ x,
       (if (s p.1).getLsbD p.2.1 then singleton p.2.2 else BitVec.zero _).getLsbD y = true) ↔
-      ∃ a, ∃ u v : V k, ∃ b i, Lit.fLe a u ∈ ϕ ∧ (s u).getLsbD v = true ∧
+      ∃ a, ∃ u v : Var k, ∃ b i, Lit.fLe a u ∈ ϕ ∧ (s u).getLsbD v = true ∧
         Lit.leF v b ∈ ϕ ∧ a i = x ∧ b i = y := by
     constructor
     · rintro ⟨⟨u, v, z⟩, hp, hb⟩
@@ -86,8 +87,8 @@ theorem relation_injective : Function.Injective (relation (k := k)) := by
   simpa only [mem_relation] using Finset.ext_iff.mp h (x, ⟨i, hi⟩)
 
 /-- Saturation stops when no membership bit changes. -/
-def closeRowsWith (ϕ : Constraint n k) (rs : Table k (List (V k × V k × V k)))
-    (hrs : (rs : V k → List (V k × V k × V k)) = rules ϕ) (s : Rows k) : Rows k :=
+def closeRowsWith (ϕ : ConstraintSystem n k) (rs : Table k (List (Var k × Var k × Var k)))
+    (hrs : (rs : Var k → List (Var k × Var k × Var k)) = rules ϕ) (s : Rows k) : Rows k :=
   let t := expandRows rs s
   if _h : t = s then s else closeRowsWith ϕ rs hrs t
 termination_by k * k - (relation s).card
@@ -104,8 +105,8 @@ decreasing_by
   change k * k - (Closure.expand ϕ (relation s)).card < k * k - (relation s).card
   omega
 
-theorem closeRowsWith_spec (ϕ : Constraint n k) (rs : Table k (List (V k × V k × V k)))
-    (hrs : (rs : V k → List (V k × V k × V k)) = rules ϕ) (s : Rows k) :
+theorem closeRowsWith_spec (ϕ : ConstraintSystem n k) (rs : Table k (List (Var k × Var k × Var k)))
+    (hrs : (rs : Var k → List (Var k × Var k × Var k)) = rules ϕ) (s : Rows k) :
     relation (closeRowsWith ϕ rs hrs s) = Saturation.saturate (Closure.expand ϕ) (relation s) := by
   fun_induction closeRowsWith ϕ rs hrs s with
   | case1 s t he =>
@@ -127,10 +128,10 @@ theorem closeRowsWith_spec (ϕ : Constraint n k) (rs : Table k (List (V k × V k
         (Finset.subset_union_left : relation s ⊆ Closure.expand ϕ (relation s))).symm
 
 /-- Reuse the decomposition table throughout saturation. -/
-def closeRows (ϕ : Constraint n k) (s : Rows k) : Rows k :=
+def closeRows (ϕ : ConstraintSystem n k) (s : Rows k) : Rows k :=
   closeRowsWith ϕ (table (rules ϕ)) (table_eq _) s
 
-theorem closeRows_spec (ϕ : Constraint n k) (s : Rows k) :
+theorem closeRows_spec (ϕ : ConstraintSystem n k) (s : Rows k) :
     relation (closeRows ϕ s) = Saturation.saturate (Closure.expand ϕ) (relation s) :=
   closeRowsWith_spec ϕ _ _ s
 
@@ -144,28 +145,28 @@ def cacheLiteral : Lit n k → Lit n k
 @[simp] theorem cacheLiteral_eq (l : Lit n k) : cacheLiteral l = l := by
   cases l <;> simp [cacheLiteral]
 
-@[simp] theorem map_cacheLiteral (ϕ : Constraint n k) : ϕ.map cacheLiteral = ϕ := by
+@[simp] theorem map_cacheLiteral (ϕ : ConstraintSystem n k) : ϕ.map cacheLiteral = ϕ := by
   induction ϕ with
   | nil => rfl
   | cons l ls ih => simp only [List.map_cons, cacheLiteral_eq, ih]
 
 /-- Compute the same closure with packed rows. -/
-def derivedRows (ϕ : Constraint n k) : Rows k :=
+def derivedRows (ϕ : ConstraintSystem n k) : Rows k :=
   closeRows (ϕ.map cacheLiteral) (table fun _ => BitVec.zero k)
 
-theorem derivedRows_spec (ϕ : Constraint n k) : relation (derivedRows ϕ) = derivedPairs ϕ := by
+theorem derivedRows_spec (ϕ : ConstraintSystem n k) : relation (derivedRows ϕ) = derivedPairs ϕ := by
   rw [derivedRows, closeRows_spec]
   rw [map_cacheLiteral]
   congr 1
   ext p
   simp [relation]
 
-@[simp] theorem bit_derivedRows (ϕ : Constraint n k) (x y : V k) :
+@[simp] theorem bit_derivedRows (ϕ : ConstraintSystem n k) (x y : Var k) :
     (derivedRows ϕ x).getLsbD y = true ↔ Derives ϕ x y := by
   rw [← mem_relation, derivedRows_spec, mem_derivedPairs]
 
 /-- Decode packed saturation for callers of the finite-set interface. -/
-def derivedPairsFast (ϕ : Constraint n k) : Finset (V k × V k) := relation (derivedRows ϕ)
+def derivedPairsFast (ϕ : ConstraintSystem n k) : Finset (Var k × Var k) := relation (derivedRows ϕ)
 
 @[csimp] theorem derivedPairs_fast : @derivedPairs = @derivedPairsFast := by
   funext n k ϕ

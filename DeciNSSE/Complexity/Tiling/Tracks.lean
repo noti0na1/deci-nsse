@@ -15,27 +15,27 @@ open SignDuality
 variable {n k m : ℕ}
 
 /-- Form an upper or lower constructor inequality rooted at `u`, according to its orientation. -/
-def nodeLit (lower : Bool) (u : V k) (a : Fin n → V k) : Lit n k :=
+def nodeLit (lower : Bool) (u : Var k) (a : Fin n → Var k) : Lit n k :=
   if lower then .fLe a u else .leF u a
 
 /-- Form the equation to bottom for an upper bound or to top for a lower bound. -/
-def leafLit (lower : Bool) (u : V k) : Lit n k :=
+def leafLit (lower : Bool) (u : Var k) : Lit n k :=
   if lower then .eqTop u else .eqBot u
 
 /-- Signed coordinates agree exactly when both their base variables and their signs agree. -/
-theorem sv_eq_iff {u v : V k} {p q : Bool} :
+theorem sv_eq_iff {u v : Var k} {p q : Bool} :
     sv u p = sv v q ↔ u = v ∧ p = q :=
   ⟨fun h => ⟨by simpa using congrArg base h, by simpa using congrArg sign h⟩,
     fun ⟨h₁,h₂⟩ => h₁ ▸ h₂ ▸ rfl⟩
 
-private theorem node_signedLit (l : Lit n k) (c : Fin n → Bool) (b p : Bool) (u : V k) (a) :
+private theorem node_signedLit (l : Lit n k) (c : Fin n → Bool) (b p : Bool) (u : Var k) (a) :
     nodeLit b (sv u p) a ∈ signedLit c l ↔
       ∃ t, nodeLit (b ^^ p) u t = l ∧ a = fun i => sv (t i) (p ^^ c i) := by
   cases l <;> cases b <;> cases p <;> simp [nodeLit, signedLit, sv_eq_iff, eq_comm, and_comm]
 
 /-- A signed constructor literal comes from an original literal with the appropriate orientation
 and its child signs determined by variance. -/
-theorem node_signed (Z : Constraint n k) (c : Fin n → Bool) (b p : Bool) (u : V k) (a) :
+theorem node_signed (Z : ConstraintSystem n k) (c : Fin n → Bool) (b p : Bool) (u : Var k) (a) :
     nodeLit b (sv u p) a ∈ signed c Z ↔ ∃ t, nodeLit (b ^^ p) u t ∈ Z ∧
       a = fun i => sv (t i) (p ^^ c i) := by
   simp only [signed, List.mem_flatMap, node_signedLit]
@@ -47,18 +47,18 @@ theorem node_signed (Z : Constraint n k) (c : Fin n → Bool) (b p : Bool) (u : 
 
 /-- A leaf equation at a signed coordinate is the original leaf equation with its orientation
 adjusted by the sign. -/
-theorem leaf_signed (Z : Constraint n k) (c : Fin n → Bool) (b p : Bool) (u : V k) :
+theorem leaf_signed (Z : ConstraintSystem n k) (c : Fin n → Bool) (b p : Bool) (u : Var k) :
     leafLit b (sv u p) ∈ signed c Z ↔ leafLit (b ^^ p) u ∈ Z := by
   have one (l : Lit n k) : leafLit b (sv u p) ∈ signedLit c l ↔ leafLit (b ^^ p) u = l := by
     cases l <;> cases b <;> cases p <;> simp [leafLit, signedLit, sv_eq_iff, eq_comm]
   simp [signed, one]
 
 /-- No variable is the root of both an upper and a lower constructor literal. -/
-def Separated (Z : Constraint n k) : Prop :=
+def Separated (Z : ConstraintSystem n k) : Prop :=
   ∀ x a b, nodeLit true x a ∈ Z → nodeLit false x b ∉ Z
 
 /-- The variable closure of a separated system relates only equal variables. -/
-theorem Separated.derives {Z : Constraint n k} (h : Separated Z) {u v}
+theorem Separated.derives {Z : ConstraintSystem n k} (h : Separated Z) {u v}
     (d : Derives Z u v) : u = v := by
   induction d with
   | refl => rfl
@@ -66,7 +66,7 @@ theorem Separated.derives {Z : Constraint n k} (h : Separated Z) {u v}
   | decomp _ hl _ hu ih => exact (h _ _ _ (ih ▸ hl) hu).elim
 
 /-- Signed translation preserves separation of upper and lower constructor roots. -/
-theorem Separated.signed {Z : Constraint n k} (h : Separated Z) (c : Fin n → Bool) :
+theorem Separated.signed {Z : ConstraintSystem n k} (h : Separated Z) (c : Fin n → Bool) :
     Separated (DeciNSSE.signed c Z) := by
   intro x a b hl hu
   obtain ⟨x,p,rfl⟩ := sv_cases x
@@ -75,12 +75,12 @@ theorem Separated.signed {Z : Constraint n k} (h : Separated Z) (c : Fin n → B
   cases p <;> first | exact h _ _ _ ha hb | exact h _ _ _ hb ha
 
 /-- Reach a variable by following syntactic upper or lower constructor children. -/
-def Trace (Z : Constraint n k) (b : Bool) : List (Fin n) → V k → V k → Prop
+def Trace (Z : ConstraintSystem n k) (b : Bool) : List (Fin n) → Var k → Var k → Prop
   | [], x, z => x = z
   | i :: w, x, z => ∃ a, nodeLit b x a ∈ Z ∧ Trace Z b w (a i) z
 
 /-- A syntactic trace on a concatenation splits at a common intermediate variable. -/
-theorem trace_append (Z : Constraint n k) (b : Bool) (u v : List (Fin n)) (x z : V k) :
+theorem trace_append (Z : ConstraintSystem n k) (b : Bool) (u v : List (Fin n)) (x z : Var k) :
     Trace Z b (u ++ v) x z ↔ ∃ y, Trace Z b u x y ∧ Trace Z b v y z := by
   induction u generalizing x with
   | nil => simp [Trace]
@@ -91,7 +91,7 @@ theorem trace_append (Z : Constraint n k) (b : Bool) (u v : List (Fin n)) (x z :
 
 /-- For separated systems an upper path bound is exactly a trace along upper constructor
 children. -/
-theorem upper_trace {Z : Constraint n k} (sep : Separated Z) (w) (x z) :
+theorem upper_trace {Z : ConstraintSystem n k} (sep : Separated Z) (w) (x z) :
     UpperAt Z w x z ↔ Trace Z false w x z := by
   induction w generalizing x with
   | nil => exact ⟨fun h => sep.derives (upperAt_nil_iff.mp h), fun he => he ▸ .nil (.refl _)⟩
@@ -105,7 +105,7 @@ theorem upper_trace {Z : Constraint n k} (sep : Separated Z) (w) (x z) :
 
 /-- For separated systems a lower path bound is exactly a trace along lower constructor
 children. -/
-theorem lower_trace {Z : Constraint n k} (sep : Separated Z) (w) (x z) :
+theorem lower_trace {Z : ConstraintSystem n k} (sep : Separated Z) (w) (x z) :
     LowerAt Z w z x ↔ Trace Z true w x z := by
   induction w generalizing x with
   | nil =>
@@ -120,10 +120,10 @@ theorem lower_trace {Z : Constraint n k} (sep : Separated Z) (w) (x z) :
 
 /-- A signed track maps each base variable at sign `p` into `ψ`, sending child `i` to sign
 `p ^^ c i` and flipping upper and lower orientation when `dual = true`. -/
-structure Track (Z : Constraint n k) (ψ : Constraint n (2*m))
+structure Track (Z : ConstraintSystem n k) (ψ : ConstraintSystem n (2*m))
     (c : Fin n → Bool) (dual : Bool) where
   /-- The variable representing a base variable at the given copy sign. -/
-  var : Bool → V k → V (2*m)
+  var : Bool → Var k → Var (2*m)
   /-- Constructor literals pass along the track with the specified orientation and child signs. -/
   node : ∀ b p x a, nodeLit b (var p x) a ∈ ψ ↔
     ∃ t, nodeLit (b ^^ dual) x t ∈ Z ∧ a = fun i => var (p ^^ c i) (t i)
@@ -140,7 +140,7 @@ structure Track (Z : Constraint n k) (ψ : Constraint n (2*m))
 
 /-- A trace along a signed copy projects to a base trace whose endpoint copy is fixed by the
 path polarity. -/
-theorem Track.path_iff {Z : Constraint n k} {ψ : Constraint n (2*m)} {c dual}
+theorem Track.path_iff {Z : ConstraintSystem n k} {ψ : ConstraintSystem n (2*m)} {c dual}
     (F : Track Z ψ c dual) (b p : Bool) (w : List (Fin n)) (x z) :
     Trace ψ b w (F.var p x) z ↔
       ∃ y, Trace Z (b ^^ dual) w x y ∧ z = F.var (p ^^ polarity c w) y := by
@@ -156,7 +156,7 @@ theorem Track.path_iff {Z : Constraint n k} {ψ : Constraint n (2*m)} {c dual}
       exact ⟨_,⟨t,ht,rfl⟩,(ih _ _).mpr ⟨y,hy,he⟩⟩
 
 /-- With covariant children one signing stays in a single sign block. -/
-def singleTrack (Z : Constraint n k) (d : Bool) :
+def singleTrack (Z : ConstraintSystem n k) (d : Bool) :
     Track Z (signed (fun _ => false) Z) (fun _ => false) d where
   var _ x := sv x d
   node b p x a := by simpa using node_signed Z (fun _ => false) b d x a
@@ -168,7 +168,7 @@ def singleTrack (Z : Constraint n k) (d : Bool) :
 
 /-- The two-copy variance construction maps each base variable to two opposite-orientation signed
 copies, tracking path polarity along the variance `c`. -/
-def doubleTrack (Z : Constraint n k) (c : Fin n → Bool) (d : Bool) :
+def doubleTrack (Z : ConstraintSystem n k) (c : Fin n → Bool) (d : Bool) :
     Track Z (signed c (signed c Z)) c d where
   var p x := sv (sv x p) (d ^^ p)
   node b p x a := by
@@ -188,22 +188,22 @@ def doubleTrack (Z : Constraint n k) (c : Fin n → Bool) (d : Bool) :
 
 /-- A variable has a bound in the indicated orientation from a constructor literal or an
 equation to a leaf. -/
-def HasBound (Z : Constraint n k) (b : Bool) (x : V k) :=
+def HasBound (Z : ConstraintSystem n k) (b : Bool) (x : Var k) :=
   (∃ a, nodeLit b x a ∈ Z) ∨ leafLit b x ∈ Z
 
 /-- A bound at a signed coordinate corresponds to a bound at the base variable with orientation
 adjusted by the sign. -/
-theorem hasBound_signed (Z : Constraint n k) (c : Fin n → Bool) (b p : Bool) (u : V k) :
+theorem hasBound_signed (Z : ConstraintSystem n k) (c : Fin n → Bool) (b p : Bool) (u : Var k) :
     HasBound (signed c Z) b (sv u p) ↔ HasBound Z (b ^^ p) u := by
   simp only [HasBound, node_signed, leaf_signed]
   apply or_congr_left
   exact ⟨fun ⟨_,t,ht,_⟩ => ⟨t,ht⟩, fun ⟨t,ht⟩ => ⟨_,t,ht,rfl⟩⟩
 
 /-- Every variable with an upper bound is free of lower bounds. -/
-def Polarized (Z : Constraint n k) := ∀ x, HasBound Z false x → ¬ HasBound Z true x
+def Polarized (Z : ConstraintSystem n k) := ∀ x, HasBound Z false x → ¬ HasBound Z true x
 
 /-- Signed translation preserves the separation of all upper and lower bounds. -/
-theorem Polarized.signed {Z : Constraint n k} (h : Polarized Z) (c : Fin n → Bool) :
+theorem Polarized.signed {Z : ConstraintSystem n k} (h : Polarized Z) (c : Fin n → Bool) :
     Polarized (DeciNSSE.signed c Z) := by
   intro x hb ht
   obtain ⟨v,p,rfl⟩ := sv_cases x
@@ -212,10 +212,10 @@ theorem Polarized.signed {Z : Constraint n k} (h : Polarized Z) (c : Fin n → B
 
 /-- A polarized system has a finite solution for every variance by assigning extreme leaves to
 the variables. -/
-theorem Polarized.finite {Z : Constraint n k} (h : Polarized Z) (c : Fin n → Bool) :
+theorem Polarized.finite {Z : ConstraintSystem n k} (h : Polarized Z) (c : Fin n → Bool) :
     SatisfiableFin c Z := by
   classical
-  let ρ (v : V k) : FTree n := if HasBound Z false v then .bot else .top
+  let ρ (v : Var k) : FiniteTree n := if HasBound Z false v then .bot else .top
   have bot (v) (hb : HasBound Z false v) : (ρ v).toTree = Tree.bot := by simp [ρ,hb]
   have top (v) (ht : HasBound Z true v) : (ρ v).toTree = Tree.top := by
     simp [ρ,show ¬ HasBound Z false v from fun hb => h v hb ht]
@@ -229,7 +229,7 @@ theorem Polarized.finite {Z : Constraint n k} (h : Polarized Z) (c : Fin n → B
 
 /-- A signed track has a constructor bound at a copied variable exactly when the base variable
 has the corresponding oriented constructor bound. -/
-theorem Track.has_node {Z : Constraint n k} {ψ : Constraint n (2*m)} {c dual}
+theorem Track.has_node {Z : ConstraintSystem n k} {ψ : ConstraintSystem n (2*m)} {c dual}
     (F : Track Z ψ c dual) (b p) (x) :
     (∃ a, nodeLit b (F.var p x) a ∈ ψ) ↔ ∃ t, nodeLit (b ^^ dual) x t ∈ Z := by
   simp only [F.node]

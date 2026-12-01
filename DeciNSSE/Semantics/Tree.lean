@@ -1,4 +1,6 @@
-import DeciNSSE.Semantics.Sym
+import DeciNSSE.Semantics.Label
+import Mathlib.Data.List.Infix
+import Mathlib.Tactic.ByContra
 
 /-! # Finite and infinite trees
 
@@ -12,25 +14,22 @@ namespace DeciNSSE
 /-- A finite or infinite tree represented by a well-formed partial labeling of paths. -/
 structure Tree (n : ℕ) where
   /-- The optional label at each path from the root. -/
-  fn : List (Fin n) → Option Sym
+  fn : List (Fin n) → Option Label
   /-- The root exists, and exactly constructor-labeled paths have children. -/
-  wf : fn [] ≠ none ∧ ∀ π i, (fn (π ++ [i])).isSome ↔ fn π = some Sym.f
+  wf : fn [] ≠ none ∧ ∀ π i, (fn (π ++ [i])).isSome ↔ fn π = some Label.f
 
 namespace Tree
 
 variable {n : ℕ}
 
 @[ext] theorem ext {t u : Tree n} (h : t.fn = u.fn) : t = u := by
-  cases t
-  cases u
-  cases h
-  rfl
+  cases t; cases u; cases h; rfl
 
 theorem root_isSome (t : Tree n) : (t.fn []).isSome :=
   Option.isSome_iff_ne_none.mpr t.wf.1
 
 theorem child_isSome_iff (t : Tree n) (π : List (Fin n)) (i : Fin n) :
-    (t.fn (π ++ [i])).isSome ↔ t.fn π = some Sym.f := t.wf.2 π i
+    (t.fn (π ++ [i])).isSome ↔ t.fn π = some Label.f := t.wf.2 π i
 
 /-- Removing any suffix preserves membership in the domain. -/
 theorem domain_append_left (t : Tree n) (π ρ : List (Fin n))
@@ -38,14 +37,14 @@ theorem domain_append_left (t : Tree n) (π ρ : List (Fin n))
   induction ρ using List.reverseRecOn with
   | nil => simpa using h
   | append_singleton ρ i ih =>
-    have hf : t.fn (π ++ ρ) = some Sym.f :=
+    have hf : t.fn (π ++ ρ) = some Label.f :=
       (t.child_isSome_iff (π ++ ρ) i).mp (by simpa [List.append_assoc] using h)
     exact ih (by simp [hf])
 
 /-- Every proper prefix of a path in the domain is labeled `f`. -/
 theorem label_eq_f_of_proper_prefix (t : Tree n) {π ρ : List (Fin n)}
     (hprefix : π.IsPrefix ρ) (hne : π ≠ ρ) (h : (t.fn ρ).isSome) :
-    t.fn π = some Sym.f := by
+    t.fn π = some Label.f := by
   obtain ⟨σ, rfl⟩ := hprefix
   cases σ with
   | nil => simp at hne
@@ -56,7 +55,7 @@ theorem label_eq_f_of_proper_prefix (t : Tree n) {π ρ : List (Fin n)}
 /-- The least tree, consisting of a single bottom leaf. -/
 def bot : Tree n where
   fn
-    | [] => some Sym.bot
+    | [] => some Label.bot
     | _ :: _ => none
   wf := by
     constructor
@@ -66,7 +65,7 @@ def bot : Tree n where
 /-- The greatest tree, consisting of a single top leaf. -/
 def top : Tree n where
   fn
-    | [] => some Sym.top
+    | [] => some Label.top
     | _ :: _ => none
   wf := by
     constructor
@@ -76,7 +75,7 @@ def top : Tree n where
 /-- The constructor applied to its indexed family of children. -/
 def node (a : Fin n → Tree n) : Tree n where
   fn
-    | [] => some Sym.f
+    | [] => some Label.f
     | i :: w => (a i).fn w
   wf := by
     constructor
@@ -86,13 +85,13 @@ def node (a : Fin n → Tree n) : Tree n where
       | nil => simpa using (a i).root_isSome
       | cons j w => exact (a j).child_isSome_iff w i
 
-@[simp] theorem bot_fn_nil : (bot : Tree n).fn [] = some Sym.bot := rfl
+@[simp] theorem bot_fn_nil : (bot : Tree n).fn [] = some Label.bot := rfl
 @[simp] theorem bot_fn_cons (i : Fin n) (π : List (Fin n)) :
     (bot : Tree n).fn (i :: π) = none := rfl
-@[simp] theorem top_fn_nil : (top : Tree n).fn [] = some Sym.top := rfl
+@[simp] theorem top_fn_nil : (top : Tree n).fn [] = some Label.top := rfl
 @[simp] theorem top_fn_cons (i : Fin n) (π : List (Fin n)) :
     (top : Tree n).fn (i :: π) = none := rfl
-@[simp] theorem node_fn_nil (a : Fin n → Tree n) : (node a).fn [] = some Sym.f := rfl
+@[simp] theorem node_fn_nil (a : Fin n → Tree n) : (node a).fn [] = some Label.f := rfl
 @[simp] theorem node_fn_cons (a : Fin n → Tree n) (i : Fin n) (w : List (Fin n)) :
     (node a).fn (i :: w) = (a i).fn w := rfl
 
@@ -124,7 +123,7 @@ theorem subtree_fn {t u : Tree n} {π : List (Fin n)} (h : t.subtree π = some u
   · contradiction
 
 /-- A bottom or top root has no nonempty paths in its domain. -/
-theorem fn_cons_eq_none_of_root_ne_f (t : Tree n) (h : t.fn [] ≠ some Sym.f)
+theorem fn_cons_eq_none_of_root_ne_f (t : Tree n) (h : t.fn [] ≠ some Label.f)
     (i : Fin n) (π : List (Fin n)) : t.fn (i :: π) = none := by
   by_contra hsome
   apply h
@@ -132,7 +131,7 @@ theorem fn_cons_eq_none_of_root_ne_f (t : Tree n) (h : t.fn [] ≠ some Sym.f)
   exact t.domain_append_left [i] π (Option.isSome_iff_ne_none.mpr hsome)
 
 /-- Two trees with the same leaf symbol at the root are equal: neither has children. -/
-private theorem eq_of_root_leaf {t u : Tree n} {s : Sym} (hs : s ≠ Sym.f)
+private theorem eq_of_root_leaf {t u : Tree n} {s : Label} (hs : s ≠ Label.f)
     (ht : t.fn [] = some s) (hu : u.fn [] = some s) : t = u := by
   apply ext
   funext π
@@ -142,14 +141,14 @@ private theorem eq_of_root_leaf {t u : Tree n} {s : Sym} (hs : s ≠ Sym.f)
     rw [t.fn_cons_eq_none_of_root_ne_f (by simp [ht, hs]) i π,
       u.fn_cons_eq_none_of_root_ne_f (by simp [hu, hs]) i π]
 
-@[simp] theorem root_eq_bot_iff (t : Tree n) : t.fn [] = some Sym.bot ↔ t = bot :=
+@[simp] theorem root_eq_bot_iff (t : Tree n) : t.fn [] = some Label.bot ↔ t = bot :=
   ⟨fun h => eq_of_root_leaf (by decide) h rfl, by rintro rfl; rfl⟩
 
-@[simp] theorem root_eq_top_iff (t : Tree n) : t.fn [] = some Sym.top ↔ t = top :=
+@[simp] theorem root_eq_top_iff (t : Tree n) : t.fn [] = some Label.top ↔ t = top :=
   ⟨fun h => eq_of_root_leaf (by decide) h rfl, by rintro rfl; rfl⟩
 
 /-- A child of a tree whose root is the constructor. -/
-def branch (t : Tree n) (i : Fin n) (h : t.fn [] = some Sym.f) : Tree n where
+def branch (t : Tree n) (i : Fin n) (h : t.fn [] = some Label.f) : Tree n where
   fn := fun π => t.fn (i :: π)
   wf := by
     constructor
@@ -157,7 +156,7 @@ def branch (t : Tree n) (i : Fin n) (h : t.fn [] = some Sym.f) : Tree n where
     · intro π j
       exact t.child_isSome_iff (i :: π) j
 
-theorem eq_node_of_root_eq_f (t : Tree n) (h : t.fn [] = some Sym.f) :
+theorem eq_node_of_root_eq_f (t : Tree n) (h : t.fn [] = some Label.f) :
     t = node (fun i => t.branch i h) := by
   apply ext
   funext π
@@ -217,8 +216,8 @@ theorem middle_isSome {t u v : Tree n} (htu : t ≤ u) (huv : u ≤ v)
     have ht' := (t.child_isSome_iff π i).mp ht
     have hv' := (v.child_isSome_iff π i).mp hv
     obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (ih (by simp [ht']) (by simp [hv']))
-    have hb' : b = Sym.f := _root_.le_antisymm (huv π b Sym.f hb hv')
-      (htu π Sym.f b ht' hb)
+    have hb' : b = Label.f := _root_.le_antisymm (huv π b Label.f hb hv')
+      (htu π Label.f b ht' hb)
     exact (u.child_isSome_iff π i).mpr (by simpa [hb'] using hb)
 
 theorem le_trans {t u v : Tree n} (htu : t ≤ u) (huv : u ≤ v) : t ≤ v := by
@@ -253,23 +252,27 @@ instance : PartialOrder (Tree n) where
   le_trans := fun _ _ _ => Tree.le_trans
   le_antisymm := fun _ _ => Tree.le_antisymm
 
+instance : Bot (Tree n) := ⟨Tree.bot⟩
+instance : Top (Tree n) := ⟨Tree.top⟩
+
 @[simp] theorem bot_le (t : Tree n) : bot ≤ t := by
   intro π a b ha hb
   cases π with
-  | nil => simp only [bot_fn_nil, Option.some.injEq] at ha; subst a; exact Sym.bot_le b
+  | nil => simp only [bot_fn_nil, Option.some.injEq] at ha; subst a; exact Label.bot_le b
   | cons i π => simp at ha
 
 @[simp] theorem le_top (t : Tree n) : t ≤ top := by
   intro π a b ha hb
   cases π with
-  | nil => simp only [top_fn_nil, Option.some.injEq] at hb; subst b; exact Sym.le_top a
+  | nil => simp only [top_fn_nil, Option.some.injEq] at hb; subst b; exact Label.le_top a
   | cons i π => simp at hb
 
-@[simp] theorem le_bot_iff (t : Tree n) : t ≤ bot ↔ t = bot :=
-  ⟨fun h => le_antisymm h (bot_le t), fun h => h ▸ le_refl bot⟩
+instance : BoundedOrder (Tree n) where
+  bot_le := bot_le
+  le_top := le_top
 
-@[simp] theorem top_le_iff (t : Tree n) : top ≤ t ↔ t = top :=
-  ⟨fun h => le_antisymm (le_top t) h, fun h => h ▸ le_refl top⟩
+@[simp] theorem le_bot_iff (t : Tree n) : t ≤ bot ↔ t = bot := _root_.le_bot_iff
+@[simp] theorem top_le_iff (t : Tree n) : top ≤ t ↔ t = top := _root_.top_le_iff
 
 @[simp] theorem node_le_node_iff (a b : Fin n → Tree n) :
     node a ≤ node b ↔ ∀ i, a i ≤ b i := by

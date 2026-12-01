@@ -50,8 +50,8 @@ local notation "Z" => system M
 @[simp] theorem l_eq_marker (p q) : l M p = marker M q ↔ p = M.start ∧ q = M.start := by
   unfold marker; split <;> simp_all [l,Fin.ext_iff]; omega
 
-private theorem vectors_at {k : ℕ} (f : Fin n → List (V k)) (d : V k)
-    (hn : ∀ i, f i ≠ []) (i : Fin n) (z : V k) :
+private theorem vectors_at {k : ℕ} (f : Fin n → List (Var k)) (d : Var k)
+    (hn : ∀ i, f i ≠ []) (i : Fin n) (z : Var k) :
     (∃ a ∈ vectors f d, a i = z) ↔ z ∈ f i := by
   simp only [vectors, List.mem_flatMap, List.mem_finRange, true_and, List.mem_map]
   constructor
@@ -68,7 +68,7 @@ private theorem vectors_at {k : ℕ} (f : Fin n → List (V k)) (d : V k)
 /-- Every state has at least one upper child choice, falling back to the dummy variable if
 needed. -/
 theorem upper_nonempty (r) : upper M r ≠ [] := by
-  have general (xs : List (V (K M))) : (if xs.isEmpty then [dummy M] else xs) ≠ [] := by
+  have general (xs : List (Var (K M))) : (if xs.isEmpty then [dummy M] else xs) ≠ [] := by
     cases xs <;> simp
   exact general _
 

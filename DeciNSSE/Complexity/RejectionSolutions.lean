@@ -1,6 +1,7 @@
 import DeciNSSE.Complexity.RejectionSystem
-import DeciNSSE.Transfer.Safety
-import DeciNSSE.Words
+import DeciNSSE.Constraints.Safety
+import DeciNSSE.Data.Words
+import Mathlib.Tactic.ByContra
 
 /-! # Unsafe words of the rejection system
 
@@ -55,7 +56,7 @@ theorem trace_confined {g t : Tree n} (hg : g ≤ Tree.node (binaryChildren g g 
 
 section Solution
 
-variable (hn : 2 ≤ n) {A : BinNFA m} {ρ : V (m + 4) → Tree n}
+variable (hn : 2 ≤ n) {A : BinNFA m} {ρ : Var (m + 4) → Tree n}
   (hρ : Covariant.Sat ρ (rejectionSystem n A))
 include hρ
 
@@ -109,7 +110,7 @@ variable {A : BinNFA m}
 
 /-- No word is left unsafe, since `x` is top at no path. -/
 theorem not_unsafe_left (w : List (Fin n)) :
-    ¬ Unsafe (fun _ => false) (rejectionSystem n A) xVar yVar .l w := by
+    ¬ Unsafe (fun _ => false) (rejectionSystem n A) xVar yVar .left w := by
   rintro ⟨ρ, hρ, hx, -⟩
   rw [sat_false] at hρ
   rw [prefTop_false_iff] at hx
@@ -121,10 +122,10 @@ variable (hn : 2 ≤ n)
 rejects. -/
 theorem exists_of_unsafe {θ : Side} {w : List (Fin n)}
     (h : Unsafe (fun _ => false) (rejectionSystem n A) xVar yVar θ w) :
-    θ = .r ∧ ∃ u, ¬ A.Accepts u ∧ w = u.map (embedDir hn) := by
+    θ = .right ∧ ∃ u, ¬ A.Accepts u ∧ w = u.map (embedDir hn) := by
   cases θ with
-  | l => exact absurd h (not_unsafe_left w)
-  | r =>
+  | left => exact absurd h (not_unsafe_left w)
+  | right =>
     obtain ⟨ρ, hρ, hy, hx⟩ := h
     rw [sat_false] at hρ
     rw [prefBot_false_iff] at hy hx

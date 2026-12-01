@@ -50,18 +50,18 @@ def inverseRows (d : Rows m) : Rows m := table fun y =>
   simp [inverseRows]
 
 /-- One-letter upper paths, with the closure shared between rows. -/
-def upperRows (ψ : Constraint n m) (d : Rows m) : Table n (Rows m) :=
+def upperRows (ψ : ConstraintSystem n m) (d : Rows m) : Table n (Rows m) :=
   table fun i => table fun x => union (upperLits ψ) fun p =>
     if (d x).getLsbD p.1 then d (p.2 i) else BitVec.zero _
 
 /-- One-letter lower paths, with the transposed closure shared between rows. -/
-def lowerRows (ψ : Constraint n m) (closure : Rows m) : Table n (Rows m) :=
+def lowerRows (ψ : ConstraintSystem n m) (closure : Rows m) : Table n (Rows m) :=
   let d := inverseRows closure
   table fun i => table fun y => union (lowerLits ψ) fun p =>
     if (d y).getLsbD p.2 then d (p.1 i) else BitVec.zero _
 
 /-- The upper rows of a letter are the one-letter upper path judgments. -/
-theorem upperRows_spec (ψ : Constraint n m) (i : Fin n) (x y : V m) :
+theorem upperRows_spec (ψ : ConstraintSystem n m) (i : Fin n) (x y : Var m) :
     (upperRows ψ (derivedRows ψ) i x).getLsbD y = true ↔
       PathDecision.upper ψ (derivedPairs ψ) [i] x y = true := by
   simp only [upperRows, table_eq, bit_union, PathDecision.upper, List.any_eq_true,
@@ -74,7 +74,7 @@ theorem upperRows_spec (ψ : Constraint n m) (i : Fin n) (x y : V m) :
     simp [hn]
 
 /-- The lower rows of a letter are the one-letter lower path judgments. -/
-theorem lowerRows_spec (ψ : Constraint n m) (i : Fin n) (x y : V m) :
+theorem lowerRows_spec (ψ : ConstraintSystem n m) (i : Fin n) (x y : Var m) :
     (lowerRows ψ (derivedRows ψ) i y).getLsbD x = true ↔
       PathDecision.lower ψ (derivedPairs ψ) [i] x y = true := by
   simp only [lowerRows, table_eq, bit_union, PathDecision.lower, List.any_eq_true,
@@ -92,7 +92,7 @@ def ready (bot top : BitVec m) (s : PackedState m) : Bool :=
   meets s.upper bot || meets s.lower top || meets s.upper s.lower
 
 /-- The packed readiness test is readiness of the decoded label sets. -/
-theorem ready_spec (ψ : Constraint n m) (s : PackedState m) :
+theorem ready_spec (ψ : ConstraintSystem n m) (s : PackedState m) :
     ready (ofList (botVars ψ)) (ofList (topVars ψ)) s = true ↔
       Monitor.Ready ψ s.decode.U s.decode.L := by
   simp only [ready, Bool.or_eq_true, meets_iff, bit_ofList, Monitor.Ready,
@@ -133,13 +133,13 @@ structure PackedReader (n m : ℕ) where
   start : PackedState m
 
 /-- The packed reader of `ψ ⊨? X ≤ Y` over the closure rows `d`. -/
-def packedReaderOf (ψ : Constraint n m) (d : Rows m) (X Y : V m) : PackedReader n m :=
+def packedReaderOf (ψ : ConstraintSystem n m) (d : Rows m) (X Y : Var m) : PackedReader n m :=
   ⟨upperRows ψ d, lowerRows ψ d, ofList (botVars ψ), ofList (topVars ψ),
     ofList ((upperLits ψ).map Prod.fst), ⟨d X, inverseRows d Y, false⟩⟩
 
 /-- The packed reader of `ψ ⊨? X ≤ Y`, the packed counterpart of `Monitor.reader ψ X Y`.
 The closure and the transition matrices are computed once. -/
-def packedReader (ψ : Constraint n m) (X Y : V m) : PackedReader n m :=
+def packedReader (ψ : ConstraintSystem n m) (X Y : Var m) : PackedReader n m :=
   packedReaderOf ψ (derivedRows ψ) X Y
 
 /-- One reader transition: extend both label sets and update the latch. -/
@@ -160,13 +160,13 @@ private theorem state_ext {a b : Monitor.State m} (hu : a.U = b.U)
   cases a; cases b; simp_all
 
 /-- Decoding the packed start state gives the start state of the finite-set reader. -/
-theorem packedReader_start (ψ : Constraint n m) (X Y : V m) :
+theorem packedReader_start (ψ : ConstraintSystem n m) (X Y : Var m) :
     (packedReader ψ X Y).start.decode = (Monitor.reader ψ X Y).start := by
   apply state_ext <;> simp [packedReader, packedReaderOf, PackedState.decode, Monitor.reader_start,
     Finset.ext_iff, mem_derivedPairs]
 
 /-- Decoding commutes with one transition. -/
-theorem packedReader_step (ψ : Constraint n m) (X Y : V m) (s : PackedState m) (a : Fin n) :
+theorem packedReader_step (ψ : ConstraintSystem n m) (X Y : Var m) (s : PackedState m) (a : Fin n) :
     ((packedReader ψ X Y).step s a).decode = (Monitor.reader ψ X Y).step s.decode a := by
   apply state_ext
   · ext i
@@ -183,7 +183,7 @@ theorem packedReader_step (ψ : Constraint n m) (X Y : V m) (s : PackedState m) 
     exact Bool.eq_iff_iff.mpr (by simp only [decide_eq_true_eq]; exact ready_spec ψ s)
 
 /-- Packed acceptance is acceptance of the decoded state. -/
-theorem packedReader_accept (ψ : Constraint n m) (X Y : V m) (s : PackedState m) :
+theorem packedReader_accept (ψ : ConstraintSystem n m) (X Y : Var m) (s : PackedState m) :
     (packedReader ψ X Y).accept s = true ↔ Monitor.Accept ψ s.decode := by
   simp only [PackedReader.accept, packedReader, packedReaderOf, Bool.or_eq_true, ready_spec,
     meets_iff, bit_ofList, List.mem_map, Monitor.Accept, PackedState.decode, mem_decode, or_assoc]
@@ -191,7 +191,7 @@ theorem packedReader_accept (ψ : Constraint n m) (X Y : V m) (s : PackedState m
     ⟨fun ⟨_, hi, p, hp, hpi⟩ => ⟨p, hp, hpi ▸ hi⟩, fun ⟨p, hp, hi⟩ => ⟨p.1, hi, p, hp, rfl⟩⟩)
 
 /-- Decoding commutes with evaluation on every word. -/
-theorem packedReader_eval (ψ : Constraint n m) (X Y : V m) (w : List (Fin n)) :
+theorem packedReader_eval (ψ : ConstraintSystem n m) (X Y : Var m) (w : List (Fin n)) :
     ((packedReader ψ X Y).machine.eval w).decode = (Monitor.reader ψ X Y).eval w := by
   induction w using List.reverseRecOn with
   | nil => exact packedReader_start ψ X Y
@@ -201,7 +201,7 @@ theorem packedReader_eval (ψ : Constraint n m) (X Y : V m) (w : List (Fin n)) :
       (congrArg (fun s => (Monitor.reader ψ X Y).step s a) ih)
 
 /-- Decoding preserves the entire hole language. -/
-theorem packedReader_hole (ψ : Constraint n (2 * k)) (X Y : V (2 * k)) (w : List (Fin n)) :
+theorem packedReader_hole (ψ : ConstraintSystem n (2 * k)) (X Y : Var (2 * k)) (w : List (Fin n)) :
     IsReaderHole (packedReader ψ X Y).machine (fun s t => admitted s t = true)
       {s | (packedReader ψ X Y).accept s = false} w ↔
     IsReaderHole (Monitor.reader ψ X Y) Monitor.admission (Monitor.target ψ) w := by
@@ -213,12 +213,12 @@ theorem packedReader_hole (ψ : Constraint n (2 * k)) (X Y : V (2 * k)) (w : Lis
 
 /-- The packed reader of the side `θ` of the query `ϕ ⊨? x ≤ y`, the packed counterpart
 of `Monitor.sideReader`. -/
-abbrev packedSideReader (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) (θ : Side) :
+abbrev packedSideReader (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) (θ : Side) :
     PackedReader n (2 * k) :=
   packedReader (signed c ϕ) (Events.sideQuery x y θ).1 (Events.sideQuery x y θ).2
 
 /-- The packed side reader has the holes of the label reader of that side. -/
-theorem packedSideReader_hole (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
+theorem packedSideReader_hole (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (θ : Side) (w : List (Fin n)) :
     IsReaderHole (packedSideReader c ϕ x y θ).machine (fun s t => admitted s t = true)
       {s | (packedSideReader c ϕ x y θ).accept s = false} w ↔
@@ -227,15 +227,15 @@ theorem packedSideReader_hole (c : Fin n → Bool) (ϕ : Constraint n k) (x y : 
 
 /-- The packed readers of the top-prefix and the bottom-prefix side. They differ in
 the start state only, so the closure and the transition matrices are computed once. -/
-def packedSideReaders (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) :
+def packedSideReaders (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) :
     PackedReader n (2 * k) × PackedReader n (2 * k) :=
   let d := derivedRows (signed c ϕ)
   let l := packedReaderOf (signed c ϕ) d (sv x false) (sv y false)
   (l, { l with start := ⟨d (sv y true), inverseRows d (sv x true), false⟩ })
 
 /-- The shared pair consists of the two packed side readers. -/
-theorem packedSideReaders_eq (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) :
+theorem packedSideReaders_eq (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) :
     packedSideReaders c ϕ x y =
-      (packedSideReader c ϕ x y .l, packedSideReader c ϕ x y .r) := rfl
+      (packedSideReader c ϕ x y .left, packedSideReader c ϕ x y .right) := rfl
 
 end DeciNSSE.Solver

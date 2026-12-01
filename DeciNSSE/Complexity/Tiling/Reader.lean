@@ -2,6 +2,8 @@ import DeciNSSE.Complexity.Tiling.Spatial
 import DeciNSSE.Complexity.Tiling.Authentication
 import DeciNSSE.Complexity.Tiling.GridAuth
 import DeciNSSE.Complexity.Tiling.Bits
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Ring
 
 /-! # Reading a tiling in two orders
 

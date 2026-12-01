@@ -1,4 +1,6 @@
 import DeciNSSE.Complexity.Tiling.RecordRun
+import Mathlib.Tactic.ByContra
+import Mathlib.Tactic.Linarith
 
 /-! # Record boundaries in the two traversals
 

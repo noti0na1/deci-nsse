@@ -31,7 +31,6 @@ def polarity (c : Fin n → Bool) : List (Fin n) → Bool
   | nil => rfl
   | cons i π ih => simp [polarity, ih]
 
-
 /-- Reading one more letter shifts the polarity by its variance. -/
 theorem polarity_append_singleton (c : Fin n → Bool) (π : List (Fin n)) (i : Fin n) :
     polarity c (π ++ [i]) = Bool.xor (polarity c π) (c i) := by
@@ -41,30 +40,30 @@ theorem polarity_append_singleton (c : Fin n → Bool) (π : List (Fin n)) (i : 
 
 end DeciNSSE
 
-namespace DeciNSSE.Sym
+namespace DeciNSSE.Label
 
 /-- Compare two labels in the direction selected by the polarity bit. -/
-def leP (p : Bool) (a b : Sym) : Prop := if p then b ≤ a else a ≤ b
+def leP (p : Bool) (a b : Label) : Prop := if p then b ≤ a else a ≤ b
 
 /-- Exchange bottom and top when the polarity bit is true. -/
-def flip : Bool → Sym → Sym
+def flip : Bool → Label → Label
   | false, a => a
   | true, bot => top
   | true, f => f
   | true, top => bot
 
-@[simp] theorem flip_false (a : Sym) : flip false a = a := rfl
+@[simp] theorem flip_false (a : Label) : flip false a = a := rfl
 @[simp] theorem flip_f (p : Bool) : flip p f = f := by cases p <;> rfl
-@[simp] theorem flip_involutive (p : Bool) (a : Sym) : flip p (flip p a) = a := by
+@[simp] theorem flip_involutive (p : Bool) (a : Label) : flip p (flip p a) = a := by
   cases p <;> cases a <;> rfl
-@[simp] theorem flip_eq_f (p : Bool) (a : Sym) : flip p a = f ↔ a = f := by
+@[simp] theorem flip_eq_f (p : Bool) (a : Label) : flip p a = f ↔ a = f := by
   cases p <;> cases a <;> decide
 
-theorem leP_iff_flip (p : Bool) (a b : Sym) :
+theorem leP_iff_flip (p : Bool) (a b : Label) :
     leP p a b ↔ flip p a ≤ flip p b := by
   cases p <;> cases a <;> cases b <;> simp [leP, flip]
 
-end DeciNSSE.Sym
+end DeciNSSE.Label
 
 namespace DeciNSSE
 
@@ -73,24 +72,24 @@ variable {n : ℕ}
 /-- Flip leaf labels according to `p` XOR the path polarity, leaving constructor labels
 and the domain unchanged. -/
 def Tree.normalize (c : Fin n → Bool) (p : Bool) (t : Tree n) : Tree n where
-  fn π := (t.fn π).map (Sym.flip (Bool.xor p (polarity c π)))
+  fn π := (t.fn π).map (Label.flip (Bool.xor p (polarity c π)))
   wf := by
     constructor
     · simpa using t.wf.1
     · intro π i
-      simpa only [Option.isSome_map, Option.map_eq_some_iff, Sym.flip_eq_f,
+      simpa only [Option.isSome_map, Option.map_eq_some_iff, Label.flip_eq_f,
         exists_eq_right] using t.wf.2 π i
 
 @[simp] theorem normalize_fn (c : Fin n → Bool) (p : Bool) (t : Tree n) (π : List (Fin n)) :
-    (Tree.normalize c p t).fn π = (t.fn π).map (Sym.flip (Bool.xor p (polarity c π))) := rfl
+    (Tree.normalize c p t).fn π = (t.fn π).map (Label.flip (Bool.xor p (polarity c π))) := rfl
 
 @[simp] theorem normalize_domain (c : Fin n → Bool) (p : Bool) (t : Tree n) (π : List (Fin n)) :
     ((Tree.normalize c p t).fn π).isSome = (t.fn π).isSome := by simp
 
 @[simp] theorem normalize_constructor (c : Fin n → Bool) (p : Bool) (t : Tree n)
     (π : List (Fin n)) :
-    (Tree.normalize c p t).fn π = some Sym.f ↔ t.fn π = some Sym.f := by
-  simp only [normalize_fn, Option.map_eq_some_iff, Sym.flip_eq_f, exists_eq_right]
+    (Tree.normalize c p t).fn π = some Label.f ↔ t.fn π = some Label.f := by
+  simp only [normalize_fn, Option.map_eq_some_iff, Label.flip_eq_f, exists_eq_right]
 
 @[simp] theorem normalize_involutive (c : Fin n → Bool) (p : Bool) (t : Tree n) :
     Tree.normalize c p (Tree.normalize c p t) = t := by
@@ -104,12 +103,12 @@ theorem normalize_injective (c : Fin n → Bool) (p : Bool) :
 @[simp] theorem normalize_bot (c : Fin n → Bool) (p : Bool) :
     Tree.normalize c p Tree.bot = if p then Tree.top else Tree.bot := by
   apply Tree.ext; funext π
-  cases p <;> cases π <;> simp [Sym.flip]
+  cases p <;> cases π <;> simp [Label.flip]
 
 @[simp] theorem normalize_top (c : Fin n → Bool) (p : Bool) :
     Tree.normalize c p Tree.top = if p then Tree.bot else Tree.top := by
   apply Tree.ext; funext π
-  cases p <;> cases π <;> simp [Sym.flip]
+  cases p <;> cases π <;> simp [Label.flip]
 
 @[simp] theorem normalize_node (c : Fin n → Bool) (p : Bool) (a : Fin n → Tree n) :
     Tree.normalize c p (Tree.node a) =
@@ -127,7 +126,7 @@ theorem normalize_injective (c : Fin n → Bool) (p : Bool) :
 def Tree.dual : Tree n → Tree n := Tree.normalize (fun _ => false) true
 
 @[simp] theorem dual_fn (t : Tree n) (π : List (Fin n)) :
-    (Tree.dual t).fn π = (t.fn π).map (Sym.flip true) := by simp [Tree.dual]
+    (Tree.dual t).fn π = (t.fn π).map (Label.flip true) := by simp [Tree.dual]
 
 @[simp] theorem dual_involutive (t : Tree n) : Tree.dual (Tree.dual t) = t :=
   normalize_involutive _ _ _
@@ -143,6 +142,21 @@ def Tree.dual : Tree n → Tree n := Tree.normalize (fun _ => false) true
   | none => simp [h]
   | some a => cases hp : polarity c π <;> simp [h, hp]
 
+@[simp] theorem normalize_not (c : Fin n → Bool) (p : Bool) (t : Tree n) :
+    Tree.normalize c (!p) t = Tree.dual (Tree.normalize c p t) := by cases p <;> simp
+
+@[simp] theorem normalize_false_eq_bot (c : Fin n → Bool) (t : Tree n) :
+    Tree.normalize c false t = Tree.bot ↔ t = Tree.bot := by
+  constructor
+  · intro h; have := congrArg (Tree.normalize c false) h; simpa using this
+  · rintro rfl; simp
+
+@[simp] theorem normalize_false_eq_top (c : Fin n → Bool) (t : Tree n) :
+    Tree.normalize c false t = Tree.top ↔ t = Tree.top := by
+  constructor
+  · intro h; have := congrArg (Tree.normalize c false) h; simpa using this
+  · rintro rfl; simp
+
 @[simp] theorem dual_eq_bot (t : Tree n) : Tree.dual t = Tree.bot ↔ t = Tree.top := by
   constructor
   · intro h; have := congrArg Tree.dual h; simpa using this
@@ -156,12 +170,12 @@ def Tree.dual : Tree n → Tree n := Tree.normalize (fun _ => false) true
 @[simp] theorem dual_le_iff (t u : Tree n) : Tree.dual t ≤ Tree.dual u ↔ u ≤ t := by
   constructor
   · intro h π a b ha hb
-    have hh := h π (Sym.flip true b) (Sym.flip true a)
+    have hh := h π (Label.flip true b) (Label.flip true a)
       (by simp [hb]) (by simp [ha])
-    exact (Sym.leP_iff_flip true b a).mpr hh
+    exact (Label.leP_iff_flip true b a).mpr hh
   · intro h π a b ha hb
     obtain ⟨a', ha', rfl⟩ := Option.map_eq_some_iff.mp ha
     obtain ⟨b', hb', rfl⟩ := Option.map_eq_some_iff.mp hb
-    simpa using (Sym.leP_iff_flip true a' b').mp (h π b' a' hb' ha')
+    simpa using (Label.leP_iff_flip true a' b').mp (h π b' a' hb' ha')
 
 end DeciNSSE

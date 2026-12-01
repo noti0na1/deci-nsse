@@ -1,4 +1,5 @@
 import DeciNSSE.Complexity.Unary
+import Mathlib.Data.Fin.VecNotation
 
 /-! # Checks of the arity-one deciders
 
@@ -7,9 +8,9 @@ Kernel evaluation of the arity-one deciders on two variables.
 
 namespace DeciNSSE.Complexity.Unary
 
-private def lowerUpper : Constraint 1 2 := [.leF 0 ![0], .fLe ![1] 1]
-private def lowerLower : Constraint 1 2 := [.leF 0 ![0], .leF 1 ![1]]
-private def crossed : Constraint 1 2 := [.leF 0 ![1], .leF 1 ![0]]
+private def lowerUpper : ConstraintSystem 1 2 := [.leF 0 ![0], .fLe ![1] 1]
+private def lowerLower : ConstraintSystem 1 2 := [.leF 0 ![0], .leF 1 ![1]]
+private def crossed : ConstraintSystem 1 2 := [.leF 0 ![1], .leF 1 ![0]]
 private def covariant : Fin 1 → Bool := fun _ => false
 private def contravariant : Fin 1 → Bool := fun _ => true
 

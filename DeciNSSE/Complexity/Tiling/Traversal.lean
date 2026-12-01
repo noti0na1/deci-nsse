@@ -1,4 +1,5 @@
 import DeciNSSE.Complexity.Tiling.CellStep
+import Mathlib.Tactic.ByContra
 
 /-! # Finite-state verification of an ordered traversal
 

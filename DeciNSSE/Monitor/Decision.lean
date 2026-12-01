@@ -23,16 +23,16 @@ The deciders take a decider for the existence of holes on each side.
 
 namespace DeciNSSE.Monitor
 
-variable {n : ℕ} {c : Fin n → Bool} {k : ℕ} {ϕ : Constraint n k} {x y : V k}
+variable {n : ℕ} {c : Fin n → Bool} {k : ℕ} {ϕ : ConstraintSystem n k} {x y : Var k}
 
 /-- Entailment is unsatisfiability or the absence of holes on both sides. -/
 theorem entails_iff_sideHoles :
     Entails c ϕ x y ↔ satB c ϕ = false ∨
-      ((¬ ∃ w, SideHole c ϕ x y .l w) ∧ (¬ ∃ w, SideHole c ϕ x y .r w)) := by
+      ((¬ ∃ w, SideHole c ϕ x y .left w) ∧ (¬ ∃ w, SideHole c ϕ x y .right w)) := by
   rw [entails_iff_not_sideUnsafe, satB_eq_false_iff]
   by_cases hs : Satisfiable c ϕ
   · simp only [hs, not_true_eq_false, false_or, hole_iff_unsafe hs, not_exists]
-    exact ⟨fun h => ⟨h .l, h .r⟩, fun h θ => by cases θ <;> [exact h.1; exact h.2]⟩
+    exact ⟨fun h => ⟨h .left, h .right⟩, fun h θ => by cases θ <;> [exact h.1; exact h.2]⟩
   · simp only [hs, not_false_eq_true, true_or, iff_true]
     exact fun θ w => not_unsafe_of_unsat hs w
 
@@ -42,12 +42,12 @@ theorem entails_of_satB_false (h : satB c ϕ = false) : Entails c ϕ x y :=
 
 /-- On a satisfiable system, entailment is the absence of holes on both sides. -/
 theorem entails_iff_no_holes (h : satB c ϕ = true) :
-    Entails c ϕ x y ↔ (¬ ∃ w, SideHole c ϕ x y .l w) ∧ (¬ ∃ w, SideHole c ϕ x y .r w) := by
+    Entails c ϕ x y ↔ (¬ ∃ w, SideHole c ϕ x y .left w) ∧ (¬ ∃ w, SideHole c ϕ x y .right w) := by
   rw [entails_iff_sideHoles, h]
   simp
 
 /-- Finite entailment is finite unsatisfiability or unrestricted entailment. -/
-theorem entailsFin_iff_satFinB (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) :
+theorem entailsFin_iff_satFinB (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) :
     EntailsFin c ϕ x y ↔ satFinB c ϕ = false ∨ Entails c ϕ x y := by
   rw [entailsFin_iff, satFinB_eq_false_iff]
 
@@ -57,8 +57,8 @@ systems. -/
 @[instance_reducible] def decideEntailsWith
     (dec : ∀ θ, Decidable (∃ w, SideHole c ϕ x y θ w)) : Decidable (Entails c ϕ x y) :=
   if h : satB c ϕ = true then
-    letI := dec .l
-    letI := dec .r
+    letI := dec .left
+    letI := dec .right
     decidable_of_iff _ (entails_iff_no_holes h).symm
   else
     isTrue (entails_of_satB_false (Bool.eq_false_iff.mpr h))

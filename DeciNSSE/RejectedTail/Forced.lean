@@ -1,4 +1,8 @@
 import DeciNSSE.RejectedTail.Periodic
+import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.Tactic.ByContra
+import Mathlib.Tactic.Convert
+import Mathlib.Tactic.Linarith
 
 /-! # Eventually periodic continuations
 

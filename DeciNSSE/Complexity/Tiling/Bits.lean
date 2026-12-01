@@ -1,4 +1,5 @@
 import DeciNSSE.Complexity.Tiling.FixedCode
+import Mathlib.Tactic.ByContra
 
 /-! # Fixed-width binary numerals
 

@@ -1,5 +1,7 @@
 import DeciNSSE.RejectedTail.Forced
 import DeciNSSE.Holes.Hierarchy.Unary
+import Mathlib.Tactic.ByContra
+import Mathlib.Tactic.Linarith
 
 /-! # Periodic continuations and rejected dead ends
 

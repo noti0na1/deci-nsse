@@ -1,4 +1,5 @@
 import DeciNSSE.Holes.Hierarchy.Canonical
+import Mathlib.Tactic.ByContra
 
 /-! # Start cores of the canonical hierarchy
 

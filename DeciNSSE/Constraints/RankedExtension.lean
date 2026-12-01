@@ -12,27 +12,27 @@ namespace DeciNSSE
 
 section Rename
 
-variable {n k K : ℕ} {r : V k → V K} {ϕ : Constraint n k}
+variable {n k K : ℕ} {r : Var k → Var K} {ϕ : ConstraintSystem n k}
 
-theorem fLe_mem_rename {a : Fin n → V K} {c : V K} (h : Lit.fLe a c ∈ ϕ.map (Lit.rename r)) :
+theorem fLe_mem_rename {a : Fin n → Var K} {c : Var K} (h : Lit.fLe a c ∈ ϕ.map (Lit.rename r)) :
     ∃ a' c', Lit.fLe a' c' ∈ ϕ ∧ a = r ∘ a' ∧ c = r c' := by
   obtain ⟨l, hl, he⟩ := List.mem_map.mp h
   cases l <;> simp only [Lit.rename, Lit.fLe.injEq, reduceCtorEq] at he
   exact ⟨_, _, hl, he.1.symm, he.2.symm⟩
 
-theorem leF_mem_rename {c : V K} {b : Fin n → V K} (h : Lit.leF c b ∈ ϕ.map (Lit.rename r)) :
+theorem leF_mem_rename {c : Var K} {b : Fin n → Var K} (h : Lit.leF c b ∈ ϕ.map (Lit.rename r)) :
     ∃ c' b', Lit.leF c' b' ∈ ϕ ∧ c = r c' ∧ b = r ∘ b' := by
   obtain ⟨l, hl, he⟩ := List.mem_map.mp h
   cases l <;> simp only [Lit.rename, Lit.leF.injEq, reduceCtorEq] at he
   exact ⟨_, _, hl, he.1.symm, he.2.symm⟩
 
-theorem eqBot_mem_rename {c : V K} (h : Lit.eqBot c ∈ ϕ.map (Lit.rename r)) :
+theorem eqBot_mem_rename {c : Var K} (h : Lit.eqBot c ∈ ϕ.map (Lit.rename r)) :
     ∃ c', Lit.eqBot c' ∈ ϕ ∧ c = r c' := by
   obtain ⟨l, hl, he⟩ := List.mem_map.mp h
   cases l <;> simp only [Lit.rename, Lit.eqBot.injEq, reduceCtorEq] at he
   exact ⟨_, hl, he.symm⟩
 
-theorem eqTop_mem_rename {c : V K} (h : Lit.eqTop c ∈ ϕ.map (Lit.rename r)) :
+theorem eqTop_mem_rename {c : Var K} (h : Lit.eqTop c ∈ ϕ.map (Lit.rename r)) :
     ∃ c', Lit.eqTop c' ∈ ϕ ∧ c = r c' := by
   obtain ⟨l, hl, he⟩ := List.mem_map.mp h
   cases l <;> simp only [Lit.rename, Lit.eqTop.injEq, reduceCtorEq] at he
@@ -48,8 +48,8 @@ variable {n k K : ℕ}
 a natural-number rank. Every fresh lower (upper) constructor literal has all
 children in the source (sink) class, a non-sink (non-source) root, and
 strictly greater child ranks. -/
-structure Extension (ι : V k → V K) (ϕ : Constraint n k) (ψ : Constraint n K)
-    (Source Sink : V K → Prop) (rank : V K → ℕ) : Prop where
+structure Extension (ι : Var k → Var K) (ϕ : ConstraintSystem n k) (ψ : ConstraintSystem n K)
+    (Source Sink : Var K → Prop) (rank : Var K → ℕ) : Prop where
   injective : Function.Injective ι
   not_source_old : ∀ u, ¬ Source (ι u)
   not_sink_old : ∀ u, ¬ Sink (ι u)
@@ -63,18 +63,18 @@ structure Extension (ι : V k → V K) (ϕ : Constraint n k) (ψ : Constraint n 
     (∃ c' b', Lit.leF c' b' ∈ ϕ ∧ c = ι c' ∧ b = ι ∘ b') ∨
     ((∀ i, Sink (b i) ∧ rank c < rank (b i)) ∧ ¬ Source c)
 
-variable {ι : V k → V K} {ϕ : Constraint n k} {ψ : Constraint n K}
-  {Source Sink : V K → Prop} {rank : V K → ℕ}
+variable {ι : Var k → Var K} {ϕ : ConstraintSystem n k} {ψ : ConstraintSystem n K}
+  {Source Sink : Var K → Prop} {rank : Var K → ℕ}
 
 theorem Extension.upper_children (e : Extension ι ϕ ψ Source Sink rank)
-    {c : V K} {b : Fin n → V K} (h : Lit.leF c b ∈ ψ) (i : Fin n) :
+    {c : Var K} {b : Fin n → Var K} (h : Lit.leF c b ∈ ψ) (i : Fin n) :
     ¬ Source (b i) := by
   rcases e.upper _ _ h with ⟨c', b', _, rfl, rfl⟩ | ⟨hb, _⟩
   · exact e.not_source_old (b' i)
   · exact e.source_not_sink.mt (not_not.mpr (hb i).1)
 
 theorem Extension.lower_children (e : Extension ι ϕ ψ Source Sink rank)
-    {a : Fin n → V K} {c : V K} (h : Lit.fLe a c ∈ ψ) (i : Fin n) :
+    {a : Fin n → Var K} {c : Var K} (h : Lit.fLe a c ∈ ψ) (i : Fin n) :
     ¬ Sink (a i) := by
   rcases e.lower _ _ h with ⟨a', c', _, rfl, rfl⟩ | ⟨ha, _⟩
   · exact e.not_sink_old (a' i)
@@ -82,7 +82,7 @@ theorem Extension.lower_children (e : Extension ι ϕ ψ Source Sink rank)
 
 /-- Only reflexivity and transitivity can end in a source. -/
 theorem Extension.derives_into_source (e : Extension ι ϕ ψ Source Sink rank)
-    {a b : V K} (h : Derives ψ a b) (hb : Source b) : a = b := by
+    {a b : Var K} (h : Derives ψ a b) (hb : Source b) : a = b := by
   induction h with
   | refl => rfl
   | trans _ _ ih ih' =>
@@ -92,7 +92,7 @@ theorem Extension.derives_into_source (e : Extension ι ϕ ψ Source Sink rank)
 
 /-- Dually, only reflexivity and transitivity can start in a sink. -/
 theorem Extension.derives_out_of_sink (e : Extension ι ϕ ψ Source Sink rank)
-    {a b : V K} (h : Derives ψ a b) (ha : Sink a) : b = a := by
+    {a b : Var K} (h : Derives ψ a b) (ha : Sink a) : b = a := by
   induction h with
   | refl => rfl
   | trans _ _ ih ih' =>
@@ -102,7 +102,7 @@ theorem Extension.derives_out_of_sink (e : Extension ι ϕ ψ Source Sink rank)
 
 /-- A transitivity intermediate between old endpoints must itself be old. -/
 theorem Extension.middle_original (e : Extension ι ϕ ψ Source Sink rank)
-    {u v : V k} {w : V K} (hl : Derives ψ (ι u) w) (hr : Derives ψ w (ι v)) :
+    {u v : Var k} {w : Var K} (hl : Derives ψ (ι u) w) (hr : Derives ψ w (ι v)) :
     ∃ t, w = ι t := by
   rcases e.variable_cases w with h | hs | ht
   · exact h
@@ -112,7 +112,7 @@ theorem Extension.middle_original (e : Extension ι ϕ ψ Source Sink rank)
     exact False.elim (e.not_sink_old v (he ▸ ht))
 
 theorem Extension.derives_reflect (e : Extension ι ϕ ψ Source Sink rank)
-    {a b : V K} (h : Derives ψ a b) :
+    {a b : Var K} (h : Derives ψ a b) :
     ∀ u v, a = ι u → b = ι v → Derives ϕ u v := by
   induction h with
   | refl a =>
@@ -134,14 +134,14 @@ theorem Extension.derives_reflect (e : Extension ι ϕ ψ Source Sink rank)
     · exact False.elim (e.not_source_old u (ha ▸ (hs i).1))
 
 /-- The closure between old variables is unchanged by the extension. -/
-theorem Extension.derives_original (e : Extension ι ϕ ψ Source Sink rank) (u v : V k) :
+theorem Extension.derives_original (e : Extension ι ϕ ψ Source Sink rank) (u v : Var k) :
     Derives ψ (ι u) (ι v) ↔ Derives ϕ u v :=
   ⟨fun h => e.derives_reflect h u v rfl rfl, fun h => h.map _ e.old_mem⟩
 
 /-- A lower path ending at a source stays among sources, strictly increasing
 the rank whenever the path is nonempty. This also excludes old endpoints. -/
 theorem Extension.lowerAt_source (e : Extension ι ϕ ψ Source Sink rank)
-    {π : List (Fin n)} {a b : V K} (h : LowerAt ψ π a b)
+    {π : List (Fin n)} {a b : Var K} (h : LowerAt ψ π a b)
     (hb : Source b) : Source a ∧ rank b ≤ rank a ∧ (π ≠ [] → rank b < rank a) := by
   induction h with
   | nil hd =>
@@ -159,7 +159,7 @@ theorem Extension.lowerAt_source (e : Extension ι ϕ ψ Source Sink rank)
 
 /-- The symmetric rank invariant for upper paths starting at a sink. -/
 theorem Extension.upperAt_sink (e : Extension ι ϕ ψ Source Sink rank)
-    {π : List (Fin n)} {a b : V K} (h : UpperAt ψ π a b)
+    {π : List (Fin n)} {a b : Var K} (h : UpperAt ψ π a b)
     (ha : Sink a) : Sink b ∧ rank a ≤ rank b ∧ (π ≠ [] → rank a < rank b) := by
   induction h with
   | nil hd =>
@@ -177,7 +177,7 @@ theorem Extension.upperAt_sink (e : Extension ι ϕ ψ Source Sink rank)
 
 /-- Lower paths between original variables cannot use a fresh constructor edge. -/
 theorem Extension.lowerAt_reflect (e : Extension ι ϕ ψ Source Sink rank)
-    {π : List (Fin n)} {a b : V K} (h : LowerAt ψ π a b) :
+    {π : List (Fin n)} {a b : Var K} (h : LowerAt ψ π a b) :
     ∀ u v, a = ι u → b = ι v → LowerAt ϕ π u v := by
   induction h with
   | nil hd =>
@@ -191,7 +191,7 @@ theorem Extension.lowerAt_reflect (e : Extension ι ϕ ψ Source Sink rank)
 
 /-- Upper paths between original variables cannot use a fresh constructor edge. -/
 theorem Extension.upperAt_reflect (e : Extension ι ϕ ψ Source Sink rank)
-    {π : List (Fin n)} {a b : V K} (h : UpperAt ψ π a b) :
+    {π : List (Fin n)} {a b : Var K} (h : UpperAt ψ π a b) :
     ∀ u v, a = ι u → b = ι v → UpperAt ϕ π u v := by
   induction h with
   | nil hd =>
@@ -204,18 +204,18 @@ theorem Extension.upperAt_reflect (e : Extension ι ϕ ψ Source Sink rank)
     · exact False.elim (e.not_sink_old v (e.upperAt_sink hp (hc i).1).1)
 
 theorem Extension.lowerAt_original (e : Extension ι ϕ ψ Source Sink rank)
-    (π : List (Fin n)) (u v : V k) :
+    (π : List (Fin n)) (u v : Var k) :
     LowerAt ψ π (ι u) (ι v) ↔ LowerAt ϕ π u v :=
   ⟨fun h => e.lowerAt_reflect h u v rfl rfl, fun h => h.map _ e.old_mem⟩
 
 theorem Extension.upperAt_original (e : Extension ι ϕ ψ Source Sink rank)
-    (π : List (Fin n)) (u v : V k) :
+    (π : List (Fin n)) (u v : Var k) :
     UpperAt ψ π (ι u) (ι v) ↔ UpperAt ϕ π u v :=
   ⟨fun h => e.upperAt_reflect h u v rfl rfl, fun h => h.map _ e.old_mem⟩
 
 /-- Both witnesses of a nonempty lower/upper cycle must be original variables. -/
 theorem Extension.cycle_original (e : Extension ι ϕ ψ Source Sink rank)
-    {π : List (Fin n)} {a b : V K} (hn : π ≠ []) (hl : LowerAt ψ π a a)
+    {π : List (Fin n)} {a b : Var K} (hn : π ≠ []) (hl : LowerAt ψ π a a)
     (hd : Derives ψ a b) (hu : UpperAt ψ π b b) :
     (∃ u, a = ι u) ∧ (∃ v, b = ι v) := by
   have hsa : ¬ Source a := fun hs => (Nat.lt_irrefl _) ((e.lowerAt_source hl hs).2.2 hn)
@@ -234,7 +234,7 @@ theorem Extension.cycle_original (e : Extension ι ϕ ψ Source Sink rank)
 
 /-- A nonempty lower/upper cycle of the extension is one of the original constraint. -/
 theorem Extension.cycle_reflect (e : Extension ι ϕ ψ Source Sink rank)
-    {π : List (Fin n)} {a b : V K} (hn : π ≠ []) (hl : LowerAt ψ π a a)
+    {π : List (Fin n)} {a b : Var K} (hn : π ≠ []) (hl : LowerAt ψ π a a)
     (hd : Derives ψ a b) (hu : UpperAt ψ π b b) :
     ∃ u v, LowerAt ϕ π u u ∧ Derives ϕ u v ∧ UpperAt ϕ π v v := by
   obtain ⟨⟨u, rfl⟩, ⟨v, rfl⟩⟩ := e.cycle_original hn hl hd hu

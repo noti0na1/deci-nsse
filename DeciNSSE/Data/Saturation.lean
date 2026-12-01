@@ -7,9 +7,7 @@ import Mathlib.Logic.Relation
 An operator on the finite subsets of a finite type is saturated from a set by
 adding its image until nothing new appears. Each round strictly enlarges the
 set, so the saturation stops; it stops at the first closed set, and the
-computation never enumerates the type. The closure of a
-constraint system saturates its rules. The reachable set of a vertex in a finite
-graph, given by a step function `next : α → Finset α`, saturates the successors.
+computation never enumerates the type.
 
 ## Main declarations
 

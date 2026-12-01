@@ -48,15 +48,6 @@ def ofList (xs : List (Fin m)) : BitVec m := union xs singleton
 @[simp] theorem bit_ofList (xs : List (Fin m)) (i : Fin m) :
     (ofList xs).getLsbD i = true ↔ i ∈ xs := by simp [ofList]
 
-/-- Encode a finite set. -/
-def encode (s : Finset (Fin m)) : BitVec m := ofList (s.sort (· ≤ ·))
-
-@[simp] theorem bit_encode (s : Finset (Fin m)) (i : Fin m) :
-    (encode s).getLsbD i = true ↔ i ∈ s := by simp [encode]
-
-@[simp] theorem decode_encode (s : Finset (Fin m)) : decode (encode s) = s := by
-  ext i; simp
-
 /-- An array-backed finite function. -/
 structure Table (m : ℕ) (β : Type) where
   values : Vector β m

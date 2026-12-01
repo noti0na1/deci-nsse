@@ -1,5 +1,5 @@
 import DeciNSSE.Satisfiability.VarianceShape
-import DeciNSSE.Transfer.RankedExtension
+import DeciNSSE.Constraints.RankedExtension
 
 /-! # The four-spine extension
 
@@ -50,29 +50,22 @@ open SignDuality Safety
 
 variable {n k : ℕ}
 
-theorem signed_ext {K : ℕ} {z z' : V (2 * K)} (hb : base z = base z') (hs : sign z = sign z') :
-    z = z' := by
-  rw [← sv_base_sign z, ← sv_base_sign z', hb, hs]
-
-theorem flipV_injective {K : ℕ} : Function.Injective (flipV (k := K)) := fun a b h => by
-  simpa using congrArg flipV h
-
 section Layout
 
 /-- Embed a signed variable, keeping the index of its base and its sign. -/
-def lift {M : ℕ} (z : V (2 * k)) : V (2 * (k + M)) := sv (Fin.castAdd M (base z)) (sign z)
+def lift {M : ℕ} (z : Var (2 * k)) : Var (2 * (k + M)) := sv (Fin.castAdd M (base z)) (sign z)
 
 variable {M : ℕ}
 
-@[simp] theorem base_lift (z : V (2 * k)) : base (lift (M := M) z) = Fin.castAdd M (base z) := by
+@[simp] theorem base_lift (z : Var (2 * k)) : base (lift (M := M) z) = Fin.castAdd M (base z) := by
   simp [lift]
 
-@[simp] theorem sign_lift (z : V (2 * k)) : sign (lift (M := M) z) = sign z := by simp [lift]
+@[simp] theorem sign_lift (z : Var (2 * k)) : sign (lift (M := M) z) = sign z := by simp [lift]
 
-@[simp] theorem flipV_lift (z : V (2 * k)) : flipV (lift (M := M) z) = lift (flipV z) := by
+@[simp] theorem flipV_lift (z : Var (2 * k)) : flipV (lift (M := M) z) = lift (flipV z) := by
   simp [lift, flipV]
 
-theorem base_lift_lt (z : V (2 * k)) : (base (lift (M := M) z)).val < k := by
+theorem base_lift_lt (z : Var (2 * k)) : (base (lift (M := M) z)).val < k := by
   simp
 
 theorem lift_injective : Function.Injective (lift (k := k) (M := M)) := fun a b h =>
@@ -87,15 +80,15 @@ def boff (m : ℕ) : Bool → ℕ
 theorem boff_le (m : ℕ) (s : Bool) : boff m s ≤ m := by cases s <;> simp [boff]
 
 /-- The roots of the two lower spines: `X` (`false`) and `σY` (`true`). -/
-def lroot (X Y : V (2 * k)) : Bool → V (2 * k)
+def lroot (X Y : Var (2 * k)) : Bool → Var (2 * k)
   | false => X
   | true => flipV Y
 
-variable (c : Fin n → Bool) (X Y : V (2 * k)) (w : List (Fin n))
+variable (c : Fin n → Bool) (X Y : Var (2 * k)) (w : List (Fin n))
 
 /-- The base of position `j` of the spine `s`: the base of the root at position `0`,
 and the fresh variable `k + boff |w| s + j - 1` at a position `0 < j ≤ |w|`. -/
-def pbase (s : Bool) (j : ℕ) : V (k + (2 * w.length + 2)) :=
+def pbase (s : Bool) (j : ℕ) : Var (k + (2 * w.length + 2)) :=
   if h : 0 < j ∧ j ≤ w.length then
     ⟨k + boff w.length s + j - 1, by have := boff_le w.length s; have := h.2; omega⟩
   else Fin.castAdd _ (base (lroot X Y s))
@@ -105,49 +98,49 @@ polarity of `w[:j]`. -/
 def psign (s : Bool) (j : ℕ) : Bool := Bool.xor (sign (lroot X Y s)) (polarity c (w.take j))
 
 /-- The filler variables: `fbase false` is constrained to bottom and `fbase true` to top. -/
-def fbase (q : Bool) : V (k + (2 * w.length + 2)) :=
+def fbase (q : Bool) : Var (k + (2 * w.length + 2)) :=
   ⟨k + 2 * w.length + q.toNat, by have := Bool.toNat_le q; omega⟩
 
 /-- Position `j` of the lower spine `s`, `P_j` (`s = false`) or `W_j` (`s = true`): the
 base `pbase s j` at the sign `psign s j`. Position `0` is the lifted root. Its sign dual
 is position `j` of the paired upper spine, `Q_j` or `Y_j`. -/
-def lv (s : Bool) (j : ℕ) : V (2 * (k + (2 * w.length + 2))) :=
+def lv (s : Bool) (j : ℕ) : Var (2 * (k + (2 * w.length + 2))) :=
   sv (pbase X Y w s j) (psign c X Y w s j)
 
 /-- The bottom filler of sign `q`; its sign dual is the top filler of sign `!q`. -/
-def bfill (q : Bool) : V (2 * (k + (2 * w.length + 2))) := sv (fbase w q) q
+def bfill (q : Bool) : Var (2 * (k + (2 * w.length + 2))) := sv (fbase w q) q
 
 /-- Children of the link at position `j` of the lower spine `s` reading `i`: the
 next position at `i`, and the bottom filler of the coherent sign elsewhere. -/
-def kids (s : Bool) (j : ℕ) (i i' : Fin n) : V (2 * (k + (2 * w.length + 2))) :=
+def kids (s : Bool) (j : ℕ) (i i' : Fin n) : Var (2 * (k + (2 * w.length + 2))) :=
   if i' = i then lv c X Y w s (j + 1)
   else bfill w (Bool.xor (sign (lv c X Y w s j)) (c i'))
 
 /-- Children of the terminal lower bound of `W_m`: bottom fillers of the coherent signs. -/
-def endKids (i' : Fin n) : V (2 * (k + (2 * w.length + 2))) :=
+def endKids (i' : Fin n) : Var (2 * (k + (2 * w.length + 2))) :=
   bfill w (Bool.xor (sign (lv c X Y w true w.length)) (c i'))
 
 /-- The variance literal whose signed forms are `f(a^{p ⊕ c}) ≤ u^p` and its sign dual:
 a lower constructor bound of `u` when `p` is `false` and an upper one when `p` is `true`. -/
-def lowerLit {K : ℕ} (p : Bool) (a : Fin n → V K) (u : V K) : Lit n K :=
+def lowerLit {K : ℕ} (p : Bool) (a : Fin n → Var K) (u : Var K) : Lit n K :=
   if p then .leF u a else .fLe a u
 
 /-- The variance literal whose signed forms are `u^p = ⊤` and its sign dual. -/
-def topLit {K : ℕ} (p : Bool) (u : V K) : Lit n K := if p then .eqBot u else .eqTop u
+def topLit {K : ℕ} (p : Bool) (u : Var K) : Lit n K := if p then .eqBot u else .eqTop u
 
 /-- Children of the variance link at position `j` of the spine `s` reading `i`: the base
 of the next position at `i`, and the filler of the coherent sign elsewhere. -/
-def linkKids (s : Bool) (j : ℕ) (i i' : Fin n) : V (k + (2 * w.length + 2)) :=
+def linkKids (s : Bool) (j : ℕ) (i i' : Fin n) : Var (k + (2 * w.length + 2)) :=
   if i' = i then pbase X Y w s (j + 1) else fbase w (Bool.xor (psign c X Y w s j) (c i'))
 
 /-- The variance links of the spine `s`, one for each letter of `w`. -/
-def links (s : Bool) : Constraint n (k + (2 * w.length + 2)) :=
+def links (s : Bool) : ConstraintSystem n (k + (2 * w.length + 2)) :=
   w.mapIdx fun j i => lowerLit (psign c X Y w s j) (linkKids c X Y w s j i) (pbase X Y w s j)
 
 /-- The variance literals of the two spines: their links, the polarized top at the end of
 the spine from `X`, the polarized constructor bound with filler children at the end of the
 spine from `σY`, and the two fillers. -/
-def spines : Constraint n (k + (2 * w.length + 2)) :=
+def spines : ConstraintSystem n (k + (2 * w.length + 2)) :=
   links c X Y w false ++ links c X Y w true ++
     [topLit (psign c X Y w false w.length) (pbase X Y w false w.length),
       lowerLit (psign c X Y w true w.length)
@@ -166,19 +159,19 @@ end Layout
 
 /-- The variance extension of `ϕ` along `w` for the signed roots `X` and `Y`: the system
 on the old variables together with the two spines. -/
-def _root_.DeciNSSE.Spine.varianceExtension (c : Fin n → Bool) (ϕ : Constraint n k)
-    (X Y : V (2 * k)) (w : List (Fin n)) : Constraint n (k + (2 * w.length + 2)) :=
+def _root_.DeciNSSE.Spine.varianceExtension (c : Fin n → Bool) (ϕ : ConstraintSystem n k)
+    (X Y : Var (2 * k)) (w : List (Fin n)) : ConstraintSystem n (k + (2 * w.length + 2)) :=
   ϕ.map (Lit.rename (Fin.castAdd _)) ++ spines c X Y w
 
 /-- The four-spine extension of `ϕ` along `w` for the signed roots `X` and `Y`: the signed
 translation of the variance extension. -/
-def _root_.DeciNSSE.Spine.extension (c : Fin n → Bool) (ϕ : Constraint n k)
-    (X Y : V (2 * k)) (w : List (Fin n)) : Constraint n (2 * (k + (2 * w.length + 2))) :=
+def _root_.DeciNSSE.Spine.extension (c : Fin n → Bool) (ϕ : ConstraintSystem n k)
+    (X Y : Var (2 * k)) (w : List (Fin n)) : ConstraintSystem n (2 * (k + (2 * w.length + 2))) :=
   signed c (Spine.varianceExtension c ϕ X Y w)
 
 section Positions
 
-variable {c : Fin n → Bool} {X Y : V (2 * k)} {w : List (Fin n)}
+variable {c : Fin n → Bool} {X Y : Var (2 * k)} {w : List (Fin n)}
 
 @[simp] theorem kids_self (s : Bool) (j : ℕ) (i : Fin n) :
     kids c X Y w s j i i = lv c X Y w s (j + 1) := by simp [kids]
@@ -221,21 +214,21 @@ theorem lv_base_eq {s s' : Bool} {j j' : ℕ} (h : 0 < j ∧ j ≤ w.length)
   rw [base_lv_val h, base_lv_val h'] at hv
   cases s <;> cases s' <;> simp only [boff] at hv <;> first | exact ⟨rfl, by omega⟩ | omega
 
-theorem lv_ne_lift {s : Bool} {j : ℕ} (h : 0 < j ∧ j ≤ w.length) (u : V (2 * k)) :
+theorem lv_ne_lift {s : Bool} {j : ℕ} (h : 0 < j ∧ j ≤ w.length) (u : Var (2 * k)) :
     lv c X Y w s j ≠ lift u := by
   intro he
   have hv := congrArg (fun z => (base z).val) he
   simp only [base_lv_val h] at hv
   have := base_lift_lt (M := 2 * w.length + 2) u; omega
 
-theorem lv_eq_lift {s : Bool} {j : ℕ} (hj : j ≤ w.length) {u : V (2 * k)}
+theorem lv_eq_lift {s : Bool} {j : ℕ} (hj : j ≤ w.length) {u : Var (2 * k)}
     (h : lv c X Y w s j = lift u) : j = 0 ∧ u = lroot X Y s := by
   by_cases h0 : 0 < j
   · exact absurd h (lv_ne_lift ⟨h0, hj⟩ u)
   · obtain rfl : j = 0 := by omega
     exact ⟨rfl, (lift_injective (by simpa using h)).symm⟩
 
-theorem flipV_lv_eq_lift {s : Bool} {j : ℕ} (hj : j ≤ w.length) {u : V (2 * k)}
+theorem flipV_lv_eq_lift {s : Bool} {j : ℕ} (hj : j ≤ w.length) {u : Var (2 * k)}
     (h : flipV (lv c X Y w s j) = lift u) : j = 0 ∧ u = flipV (lroot X Y s) := by
   have h' : lv c X Y w s j = lift (flipV u) := by rw [← flipV_lift, ← h, flipV_flipV]
   obtain ⟨rfl, hu⟩ := lv_eq_lift hj h'
@@ -271,7 +264,7 @@ theorem lv_eq_flipV_lv {s s' : Bool} {j j' : ℕ} (hj : j ≤ w.length) (hj' : j
     obtain rfl : j' = 0 := by omega
     exact ⟨rfl, rfl, lift_injective (by simpa using h)⟩
 
-theorem bfill_ne_lift (q : Bool) (u : V (2 * k)) : bfill w q ≠ lift u := by
+theorem bfill_ne_lift (q : Bool) (u : Var (2 * k)) : bfill w q ≠ lift u := by
   intro he
   have hv := congrArg (fun z => (base z).val) he
   simp only [base_bfill_val] at hv
@@ -302,16 +295,16 @@ end Positions
 
 section Literals
 
-variable {c : Fin n → Bool} {ϕ : Constraint n k} {X Y : V (2 * k)} {w : List (Fin n)}
+variable {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {X Y : Var (2 * k)} {w : List (Fin n)}
 
-theorem mem_signedLit_lowerLit {K : ℕ} (p : Bool) (a : Fin n → V K) (u : V K)
+theorem mem_signedLit_lowerLit {K : ℕ} (p : Bool) (a : Fin n → Var K) (u : Var K)
     (l : Lit n (2 * K)) : l ∈ signedLit c (lowerLit p a u) ↔
       l = .fLe (fun i => sv (a i) (Bool.xor p (c i))) (sv u p) ∨
       dualFlip l = .fLe (fun i => sv (a i) (Bool.xor p (c i))) (sv u p) := by
   rw [dualFlip_eq_iff]
   cases p <;> simp [lowerLit, signedLit, dualFlip, Function.comp_def, or_comm]
 
-theorem mem_signedLit_topLit {K : ℕ} (p : Bool) (u : V K) (l : Lit n (2 * K)) :
+theorem mem_signedLit_topLit {K : ℕ} (p : Bool) (u : Var K) (l : Lit n (2 * K)) :
     l ∈ signedLit c (topLit p u) ↔ l = .eqTop (sv u p) ∨ dualFlip l = .eqTop (sv u p) := by
   rw [dualFlip_eq_iff]
   cases p <;> simp [topLit, signedLit, dualFlip, or_comm]
@@ -408,8 +401,8 @@ theorem bfill_mem (q : Bool) : Lit.eqBot (bfill w q) ∈ Spine.extension c ϕ X 
   half_mem (Or.inr (Or.inr (Or.inr ⟨q, rfl⟩)))
 
 /-- Lower constructor literals: lifted, a link of a lower spine, or the terminal bound of `W_m`. -/
-theorem mem_fLe {a : Fin n → V (2 * (k + (2 * w.length + 2)))}
-    {u : V (2 * (k + (2 * w.length + 2)))}
+theorem mem_fLe {a : Fin n → Var (2 * (k + (2 * w.length + 2)))}
+    {u : Var (2 * (k + (2 * w.length + 2)))}
     (h : Lit.fLe a u ∈ Spine.extension c ϕ X Y w) :
     (∃ a' u', Lit.fLe a' u' ∈ signed c ϕ ∧ a = lift ∘ a' ∧ u = lift u') ∨
       (∃ s j, ∃ hj : j < w.length, a = kids c X Y w s j w[j] ∧ u = lv c X Y w s j) ∨
@@ -422,18 +415,15 @@ theorem mem_fLe {a : Fin n → V (2 * (k + (2 * w.length + 2)))}
     · exact Or.inr (Or.inr he)
   · rcases h with ⟨s, j, hj, he⟩ | he | he | ⟨q, he⟩ <;> simp [dualFlip] at he
 
-theorem eq_flipV_of_flipV_eq {K : ℕ} {z z' : V (2 * K)} (h : flipV z = z') : z = flipV z' := by
-  rw [← h, flipV_flipV]
-
 /-- Upper constructor literals: lifted, or the sign dual of a lower spine literal. -/
-theorem mem_leF {v : V (2 * (k + (2 * w.length + 2)))}
-    {b : Fin n → V (2 * (k + (2 * w.length + 2)))}
+theorem mem_leF {v : Var (2 * (k + (2 * w.length + 2)))}
+    {b : Fin n → Var (2 * (k + (2 * w.length + 2)))}
     (h : Lit.leF v b ∈ Spine.extension c ϕ X Y w) :
     (∃ v' b', Lit.leF v' b' ∈ signed c ϕ ∧ v = lift v' ∧ b = lift ∘ b') ∨
       (∃ s j, ∃ hj : j < w.length,
         b = flipV ∘ kids c X Y w s j w[j] ∧ v = flipV (lv c X Y w s j)) ∨
       (b = flipV ∘ endKids c X Y w ∧ v = flipV (lv c X Y w true w.length)) := by
-  have hb {a : Fin n → V (2 * (k + (2 * w.length + 2)))} (h : flipV ∘ b = a) : b = flipV ∘ a := by
+  have hb {a : Fin n → Var (2 * (k + (2 * w.length + 2)))} (h : flipV ∘ b = a) : b = flipV ∘ a := by
     rw [← h]; funext i; simp
   rcases mem_extension.mp h with h | h | h
   · exact Or.inl (leF_mem_rename h)
@@ -443,7 +433,7 @@ theorem mem_leF {v : V (2 * (k + (2 * w.length + 2)))}
     · exact Or.inr (Or.inl ⟨s, j, hj, hb he.1, eq_flipV_of_flipV_eq he.2⟩)
     · exact Or.inr (Or.inr ⟨hb he.1, eq_flipV_of_flipV_eq he.2⟩)
 
-theorem mem_eqTop {u : V (2 * (k + (2 * w.length + 2)))}
+theorem mem_eqTop {u : Var (2 * (k + (2 * w.length + 2)))}
     (h : Lit.eqTop u ∈ Spine.extension c ϕ X Y w) :
     (∃ u', Lit.eqTop u' ∈ signed c ϕ ∧ u = lift u') ∨ u = lv c X Y w false w.length ∨
       ∃ q, u = flipV (bfill w q) := by
@@ -456,7 +446,7 @@ theorem mem_eqTop {u : V (2 * (k + (2 * w.length + 2)))}
       simp only [dualFlip, Lit.eqBot.injEq, reduceCtorEq] at he
     exact Or.inr (Or.inr ⟨q, eq_flipV_of_flipV_eq he⟩)
 
-theorem mem_eqBot {v : V (2 * (k + (2 * w.length + 2)))}
+theorem mem_eqBot {v : Var (2 * (k + (2 * w.length + 2)))}
     (h : Lit.eqBot v ∈ Spine.extension c ϕ X Y w) :
     (∃ v', Lit.eqBot v' ∈ signed c ϕ ∧ v = lift v') ∨ v = flipV (lv c X Y w false w.length) ∨
       ∃ q, v = bfill w q := by
@@ -473,18 +463,18 @@ end Literals
 
 section Ranked
 
-variable (c : Fin n → Bool) (X Y : V (2 * k)) (w : List (Fin n))
+variable (c : Fin n → Bool) (X Y : Var (2 * k)) (w : List (Fin n))
 
 /-- Sources: fresh lower spine positions and bottom fillers. -/
-def Source (z : V (2 * (k + (2 * w.length + 2)))) : Prop :=
+def Source (z : Var (2 * (k + (2 * w.length + 2)))) : Prop :=
   (∃ s j, 0 < j ∧ j ≤ w.length ∧ z = lv c X Y w s j) ∨ ∃ q, z = bfill w q
 
 /-- Sinks: the sign duals of sources, fresh upper spine positions and top fillers. -/
-def Sink (z : V (2 * (k + (2 * w.length + 2)))) : Prop := Source c X Y w (flipV z)
+def Sink (z : Var (2 * (k + (2 * w.length + 2)))) : Prop := Source c X Y w (flipV z)
 
 variable {c X Y w}
 
-theorem not_source_lift (u : V (2 * k)) : ¬ Source c X Y w (lift u) := by
+theorem not_source_lift (u : Var (2 * k)) : ¬ Source c X Y w (lift u) := by
   rintro (⟨s, j, h0, hj, he⟩ | ⟨q, he⟩)
   · exact lv_ne_lift ⟨h0, hj⟩ u he.symm
   · exact bfill_ne_lift q u he.symm
@@ -510,8 +500,8 @@ theorem source_bfill (q : Bool) : Source c X Y w (bfill w q) := Or.inr ⟨q, rfl
 theorem sink_flipV_bfill (q : Bool) : Sink c X Y w (flipV (bfill w q)) := by
   simp only [Sink, flipV_flipV]; exact source_bfill q
 
-theorem lowerHalf_fresh {a : Fin n → V (2 * (k + (2 * w.length + 2)))}
-    {u : V (2 * (k + (2 * w.length + 2)))} (h : LowerHalf c X Y w (.fLe a u)) :
+theorem lowerHalf_fresh {a : Fin n → Var (2 * (k + (2 * w.length + 2)))}
+    {u : Var (2 * (k + (2 * w.length + 2)))} (h : LowerHalf c X Y w (.fLe a u)) :
     (∀ i, Source c X Y w (a i) ∧ (base u).val < (base (a i)).val) ∧
       ¬ Source c X Y w (flipV u) := by
   rcases h with ⟨s, j, hj, he⟩ | he | he | ⟨q, he⟩
@@ -538,10 +528,10 @@ theorem lowerHalf_fresh {a : Fin n → V (2 * (k + (2 * w.length + 2)))}
     simp only [endKids, base_bfill_val]; omega
   · simp at he
 
-theorem variable_cases (z : V (2 * (k + (2 * w.length + 2)))) :
+theorem variable_cases (z : Var (2 * (k + (2 * w.length + 2)))) :
     (∃ u, z = lift u) ∨ Source c X Y w z ∨ Sink c X Y w z := by
   obtain ⟨b, p, rfl⟩ := sv_cases z
-  have hpair (z' : V (2 * (k + (2 * w.length + 2)))) (hz : Source c X Y w z')
+  have hpair (z' : Var (2 * (k + (2 * w.length + 2)))) (hz : Source c X Y w z')
       (hb : base z' = b) : Source c X Y w (sv b p) ∨ Sink c X Y w (sv b p) := by
     by_cases hp : p = sign z'
     · left; rwa [show sv b p = z' from signed_ext (by simp [hb]) (by simp [hp])]
@@ -565,7 +555,7 @@ theorem variable_cases (z : V (2 * (k + (2 * w.length + 2)))) :
 variable (c X Y w) in
 /-- The extension is a ranked source and sink extension of the signed
 translation, ranked by base index. -/
-theorem extension_ranked (ϕ : Constraint n k) :
+theorem extension_ranked (ϕ : ConstraintSystem n k) :
     Ranked.Extension lift (signed c ϕ) (Spine.extension c ϕ X Y w) (Source c X Y w) (Sink c X Y w)
       (fun z => (base z).val) where
   injective := lift_injective
@@ -593,19 +583,19 @@ theorem extension_ranked (ϕ : Constraint n k) :
       obtain ⟨hs, hr⟩ := hk i
       exact ⟨by simpa [Sink] using hs, by simpa using hr⟩
 
-variable {ϕ : Constraint n k}
+variable {ϕ : ConstraintSystem n k}
 
 /-- A derivation into a source is an identity. -/
-theorem derives_into_source {a b : V (2 * (k + (2 * w.length + 2)))}
+theorem derives_into_source {a b : Var (2 * (k + (2 * w.length + 2)))}
     (h : Derives (Spine.extension c ϕ X Y w) a b) (hb : Source c X Y w b) : a = b :=
   (extension_ranked c X Y w ϕ).derives_into_source h hb
 
 /-- A derivation out of a sink is an identity. -/
-theorem derives_out_of_sink {a b : V (2 * (k + (2 * w.length + 2)))}
+theorem derives_out_of_sink {a b : Var (2 * (k + (2 * w.length + 2)))}
     (h : Derives (Spine.extension c ϕ X Y w) a b) (ha : Sink c X Y w a) : b = a :=
   (extension_ranked c X Y w ϕ).derives_out_of_sink h ha
 
-theorem derives_lift {u v : V (2 * k)} (h : Derives (signed c ϕ) u v) :
+theorem derives_lift {u v : Var (2 * k)} (h : Derives (signed c ϕ) u v) :
     Derives (Spine.extension c ϕ X Y w) (lift u) (lift v) :=
   ((extension_ranked c X Y w ϕ).derives_original u v).mpr h
 
@@ -613,10 +603,10 @@ end Ranked
 
 section Solutions
 
-variable {c : Fin n → Bool} {ϕ : Constraint n k} {X Y : V (2 * k)} {w : List (Fin n)}
+variable {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {X Y : Var (2 * k)} {w : List (Fin n)}
 
 /-- Along a lower spine, a solution stays below the trace of the spine root. -/
-theorem lv_le_trace {M : V (2 * (k + (2 * w.length + 2))) → Tree n}
+theorem lv_le_trace {M : Var (2 * (k + (2 * w.length + 2))) → Tree n}
     (hM : Covariant.Sat M (Spine.extension c ϕ X Y w)) (s : Bool) :
     ∀ j ≤ w.length, M (lv c X Y w s j) ≤ trace (M (lv c X Y w s 0)) (w.take j)
   | 0, _ => by simp
@@ -627,12 +617,12 @@ theorem lv_le_trace {M : V (2 * (k + (2 * w.length + 2))) → Tree n}
     exact le_trans hd (descend_mono (lv_le_trace hM s j (by omega)) _)
 
 /-- Restriction to the old variables commutes with normalization. -/
-theorem normalized_comp_castAdd (c : Fin n → Bool) {M : ℕ} (ρ : V (k + M) → Tree n) :
+theorem normalized_comp_castAdd (c : Fin n → Bool) {M : ℕ} (ρ : Var (k + M) → Tree n) :
     normalized c (ρ ∘ Fin.castAdd M) = normalized c ρ ∘ lift := by
   funext z; simp [normalized]
 
 /-- A solution of the variance extension restricts to a top-prefix witness. -/
-theorem witness_of_sat {ρ : V (k + (2 * w.length + 2)) → Tree n}
+theorem witness_of_sat {ρ : Var (k + (2 * w.length + 2)) → Tree n}
     (hρ : Sat c ρ (Spine.varianceExtension c ϕ X Y w)) :
     Sat c (ρ ∘ Fin.castAdd _) ϕ ∧ covPrefTop w (normalized c (ρ ∘ Fin.castAdd _) X) ∧
       ¬ covPrefTop w (normalized c (ρ ∘ Fin.castAdd _) Y) := by
@@ -659,7 +649,7 @@ variable (c X Y w) in
 fresh variable of a spine position reads the trace of the normalized root along the
 prefix of the position, oriented by the sign of the position; the fillers read bottom
 and top. -/
-def extend (ρ : V k → Tree n) (b : V (k + (2 * w.length + 2))) : Tree n :=
+def extend (ρ : Var k → Tree n) (b : Var (k + (2 * w.length + 2))) : Tree n :=
   if hb : b.val < k then ρ ⟨b.val, hb⟩
   else if b.val < k + 2 * w.length then
     Tree.normalize c
@@ -669,11 +659,11 @@ def extend (ρ : V k → Tree n) (b : V (k + (2 * w.length + 2))) : Tree n :=
         (w.take (b.val - k - boff w.length (decide (k + w.length ≤ b.val)) + 1)))
   else if b.val = k + 2 * w.length then Tree.bot else Tree.top
 
-theorem extend_lift (ρ : V k → Tree n) (z : V (2 * k)) :
+theorem extend_lift (ρ : Var k → Tree n) (z : Var (2 * k)) :
     normalized c (extend c X Y w ρ) (lift z) = normalized c ρ z := by
   simp [normalized, extend]
 
-theorem extend_lv (ρ : V k → Tree n) (s : Bool) {j : ℕ} (hj : j ≤ w.length) :
+theorem extend_lv (ρ : Var k → Tree n) (s : Bool) {j : ℕ} (hj : j ≤ w.length) :
     normalized c (extend c X Y w ρ) (lv c X Y w s j) =
       trace (normalized c ρ (lroot X Y s)) (w.take j) := by
   by_cases h0 : 0 < j
@@ -689,15 +679,15 @@ theorem extend_lv (ρ : V k → Tree n) (s : Bool) {j : ℕ} (hj : j ≤ w.lengt
   · obtain rfl : j = 0 := by omega
     rw [lv_zero, extend_lift]; rfl
 
-theorem extend_bfill (ρ : V k → Tree n) (q : Bool) :
+theorem extend_bfill (ρ : Var k → Tree n) (q : Bool) :
     normalized c (extend c X Y w ρ) (bfill w q) = Tree.bot := by
   simp only [normalized, extend, sign_bfill, base_bfill_val]
   rw [dite_eq_right (by omega), ite_eq_right (by omega)]
   cases q <;> simp
 
 /-- A lower link holds when the next position follows the trace and the fillers are `⊥`. -/
-theorem node_le_of_descend {ρ : V (2 * (k + (2 * w.length + 2))) → Tree n}
-    {a : Fin n → V (2 * (k + (2 * w.length + 2)))}
+theorem node_le_of_descend {ρ : Var (2 * (k + (2 * w.length + 2))) → Tree n}
+    {a : Fin n → Var (2 * (k + (2 * w.length + 2)))}
     {t : Tree n} {i : Fin n} (ht : t ≠ Tree.bot) (hi : ρ (a i) = descend t i)
     (ho : ∀ i', i' ≠ i → ρ (a i') = Tree.bot) : Tree.node (ρ ∘ a) ≤ t := by
   rcases t.eq_bot_or_eq_top_or_node with rfl | rfl | ⟨b, rfl⟩
@@ -710,7 +700,7 @@ theorem node_le_of_descend {ρ : V (2 * (k + (2 * w.length + 2))) → Tree n}
     · simp [ho i' h]
 
 /-- A top-prefix witness extends to a solution of the variance extension. -/
-theorem extend_sat {ρ : V k → Tree n} (hρ : Sat c ρ ϕ) (hx : covPrefTop w (normalized c ρ X))
+theorem extend_sat {ρ : Var k → Tree n} (hρ : Sat c ρ ϕ) (hx : covPrefTop w (normalized c ρ X))
     (hy : ¬ covPrefTop w (normalized c ρ Y)) :
     Sat c (extend c X Y w ρ) (Spine.varianceExtension c ϕ X Y w) := by
   have hroot (s : Bool) : trace (normalized c ρ (lroot X Y s)) w ≠ Tree.bot := by

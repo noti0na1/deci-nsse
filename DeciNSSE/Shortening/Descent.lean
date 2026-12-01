@@ -1,5 +1,7 @@
 import DeciNSSE.Shortening.Blocks
 import DeciNSSE.Holes.Depth
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Ring
 
 /-! # Descent through the canonical hierarchy
 
