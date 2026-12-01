@@ -1,4 +1,5 @@
-import DeciNSSE.Main
+import DeciNSSE.Monitor.Bridge
+import DeciNSSE.Transfer.Finite
 
 /-! # Computable countermodel extraction
 

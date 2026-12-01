@@ -53,38 +53,6 @@ theorem mem_supp {D0 : Lettered α Q} {w : List α} {j : ℕ} {q : Q} :
       orig j ((tower D0 (markOf w) j).core (hierOf w j) x) = some q := by
   simp [supp, List.mem_filterMap]
 
-/-- Supports decrease along the hierarchy. -/
-theorem supp_succ_subset (D0 : Lettered α Q) {w : List α} (hw : w ≠ []) (j : ℕ) :
-    supp D0 w (j + 1) ⊆ supp D0 w j := by
-  intro q hq
-  obtain ⟨x, hx, hxq⟩ := mem_supp.mp hq
-  rcases x with _ | k
-  · have h0 : (tower D0 (markOf w) (j + 1)).core (hierOf w (j + 1)) 0 = none :=
-      der_core_zero (tower D0 (markOf w) j) (markOf w j) (hierOf w (j + 1))
-    rw [h0] at hxq
-    simp [orig] at hxq
-  · have hk : k < (hierOf w (j + 1)).length := by omega
-    have h := der_core_succ_eq (tower D0 (markOf w) j) (markOf w j) (hierOf w (j + 1)) k hk
-    rw [expand_hierOf hw j] at h
-    have h' : (tower D0 (markOf w) (j + 1)).core (hierOf w (j + 1)) (k + 1) =
-        some ((tower D0 (markOf w) j).core (hierOf w j)
-          (cutP (markOf w j) (hierOf w (j + 1)) (k + 1) - 1)) := h
-    rw [h'] at hxq
-    simp only [orig] at hxq
-    refine mem_supp.mpr ⟨_, ?_, hxq⟩
-    have h1 := cutP_le_length (markOf w j) (hierOf w (j + 1)) (k + 1)
-    have h2 := cutP_succ_pos (markOf w j) (hierOf w (j + 1)) k hk
-    rw [expand_hierOf hw j] at h1
-    omega
-
-/-- Supports form a descending chain. -/
-theorem supp_anti (D0 : Lettered α Q) {w : List α} (hw : w ≠ []) {i j : ℕ} (hij : i ≤ j) :
-    supp D0 w j ⊆ supp D0 w i := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hij
-  induction d with
-  | zero => exact subset_rfl
-  | succ d ih => exact (supp_succ_subset D0 hw (i + d)).trans (ih (by omega))
-
 end Supports
 
 section ExpandLetters

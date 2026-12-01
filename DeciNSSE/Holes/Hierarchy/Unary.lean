@@ -1,16 +1,15 @@
 import DeciNSSE.Holes.Hierarchy.Canonical
-import DeciNSSE.Holes.Packets
 
 /-! # Unary levels and pumping
 
 A level of the canonical hierarchy is unary when it is a power of one letter.
-The words of `𝓛(d)` have a unary level at most `d`. Some power of a letter `x` is a
-hole exactly when some power `x^m` with `1 ≤ m ≤ |C|` is, since the run of a power is
-the orbit of the start core under one transition.
+Some power of a letter `x` is a hole exactly when some power `x^m` with
+`1 ≤ m ≤ |C|` is, since the run of a power is the orbit of the start core under
+one transition.
 
 ## Main declarations
 
-- `IsUnary`, `InL`: unary words, and the words with a unary level at most `d`.
+- `IsUnary`: unary words.
 - `core_replicate`, `iterate_small`: runs of powers, and orbits in finite sets.
 - `exists_unary_hole_iff`: a unary hole can be chosen with at most `|C|`
   letters.
@@ -28,12 +27,6 @@ variable {α : Type u} {Q : Type v}
 
 /-- A unary word `x^m`. -/
 def IsUnary {β : Type*} (u : List β) : Prop := ∀ a ∈ u, ∀ b ∈ u, a = b
-
-variable [DecidableEq α] [Inhabited α]
-
-/-- `w ∈ 𝓛(d)`: some level `i ≤ d` of the canonical hierarchy of `w` is unary. -/
-def InL (d : ℕ) (w : List α) : Prop :=
-  ∃ i ≤ d, IsUnary (hierOf w i)
 
 /-- The core run of `x^m` is the orbit of `⋆` under `κ(x, ·)`. -/
 theorem core_replicate {Γ C : Type*} (D : Lettered Γ C) (x : Γ) (m : ℕ) :
@@ -58,7 +51,7 @@ theorem iterate_small {C : Type*} [Fintype C] (f : C → C) (c : C) :
     | cons a w ih =>
       simpa only [DFA.evalFrom_cons, List.length_cons, Function.iterate_succ_apply]
         using ih (f q)
-  obtain ⟨w, hw, hcard, he⟩ := Packets.exists_short_evalFrom A c (List.replicate n ())
+  obtain ⟨w, hw, hcard, he⟩ := Holes.exists_short_evalFrom A c (List.replicate n ())
   exact ⟨w.length, by simpa using hw.length_le, hcard, by simpa only
     [heval, List.length_replicate] using he⟩
 

@@ -1,21 +1,19 @@
-import DeciNSSE.Holes.Packets
 import DeciNSSE.RejectedTail.Periodic
 
-/-! # Forced periodic continuations
+/-! # Eventually periodic continuations
 
-If every rejected state on a cycle has at most one rejected outgoing letter,
-a long rejected path has a forced periodic continuation. Shortening its
-transient part preserves the absence of admissions.
+Shortening the transient prefix before the least periodic onset preserves
+the absence of admitted equal-suffix pairs.
 
 ## Main declarations
 
 - `PeriodicFrom`, `EqualSuffix`: eventually periodic streams and equal
   infinite suffixes.
+- `rejected_extension`, `extension_noInfiniteAdmission`: rejected extensions
+  preserve holehood.
 - `spliceStream`, `compress_periodic_prefix`: replacing and shortening the
   transient part.
-- `RejectedCycle`, `ForcedCycles`, `forced_path_tracks`: forced cycles and
-  the paths that follow them.
-- `periodic_witness_brt`: a periodic witness gives a short rejected tail.
+- `trajectory_period`: finite deterministic trajectories are eventually periodic.
 
 The declarations are in the namespace `DeciNSSE.RejectedTail`.
 -/
@@ -237,7 +235,7 @@ theorem compress_periodic_prefix [Fintype Q] (M : DFA α Q) (R : Q → Q → Pro
   rcases A with _ | B
   · exact ⟨[], by simp, rfl, spliceStream_periodic hp,
       spliceStream_noInfiniteAdmission M R hp hc rfl (by simp)⟩
-  · obtain ⟨v, _, hv, hve⟩ := Packets.exists_short_evalFrom M M.start (streamPrefix W B)
+  · obtain ⟨v, _, hv, hve⟩ := Holes.exists_short_evalFrom M M.start (streamPrefix W B)
     let u := v ++ [W B]
     have he : M.eval u = M.eval (streamPrefix W (B + 1)) := by
       simp [u, streamPrefix_succ, DFA.eval, hve]
@@ -258,87 +256,6 @@ theorem streamPrefix_prefix (W : ℕ → α) {k n : ℕ} (hk : k ≤ n) :
     streamPrefix W k <+: streamPrefix W n := by
   rw [← streamPrefix_take W hk]
   exact List.take_prefix _ _
-
-/-- Truncating an eventually periodic rejected stream without infinite admissions yields a
-hole with rejected tail at most `2 * Fintype.card Q`. Because rejection persists between
-rejected prefixes, every prefix from the first rejected cut onward stays in `T`, so truncation
-need not wait for the original periodic onset. -/
-theorem periodic_witness_brt [Fintype Q] (M : DFA α Q)
-    (R : Q → Q → Prop) (T : Set Q) [h : RejectedPath M R T]
-    {W : ℕ → α} {n d : ℕ} (hd : 0 < d) (hdN : d ≤ Fintype.card Q)
-    (hp : PeriodicFrom W n d) (hc : NoInfiniteAdmission M R W)
-    (ht : ∀ k, n ≤ k → M.eval (streamPrefix W k) ∈ T) :
-    ∃ w J, IsReaderHole M R T w ∧ IsFirstRejectedPrefix M T w J ∧
-      w.length - J ≤ 2 * Fintype.card Q := by
-  obtain ⟨A, hAn, hper, _, hmis⟩ := exists_periodicOnset hp
-  obtain ⟨u, hu, hue, hup, huc⟩ := compress_periodic_prefix M R hd hper hc hmis
-  let U := spliceStream u W A
-  have htar (k : ℕ) : M.eval (streamPrefix U (u.length + (n - A) + k)) ∈ T := by
-    rw [Nat.add_assoc, spliceStream_eval M hue]
-    apply ht
-    omega
-  obtain ⟨J, hJ⟩ := exists_firstRejectedPrefix M T (by simpa using htar 0)
-  have hj : J ≤ u.length + (n - A) := by simpa using hJ.1
-  let L := u.length + J + d
-  have hJT : M.eval (streamPrefix U J) ∈ T := by
-    simpa only [streamPrefix_take U hj] using hJ.2.1
-  have hL : M.eval (streamPrefix U L) ∈ T :=
-    h.between _ _ _ (streamPrefix_prefix U (by dsimp [L]; omega))
-      (streamPrefix_prefix U (show L ≤ u.length + (n - A) + L by omega)) hJT (htar L)
-  have hJL : IsFirstRejectedPrefix M T (streamPrefix U L) J := by
-    refine ⟨by simp [L]; omega, ?_, ?_⟩
-    · rwa [streamPrefix_take U (by dsimp [L]; omega)]
-    · intro j hjJ
-      rw [streamPrefix_take U (by dsimp [L]; omega)]
-      simpa only [streamPrefix_take U (show j ≤ u.length + (n - A) by omega)] using hJ.2.2 j hjJ
-  obtain ⟨hh, hlen⟩ := periodic_truncation M R T h.cone U hd hup huc hL hJL
-  exact ⟨_, J, hh, hJL, by omega⟩
-
-/-- Reachable rejected states with a nonempty return. -/
-def RejectedCycle (M : DFA α Q) (T : Set Q) (q : Q) : Prop :=
-  (∃ v, M.eval v = q) ∧ q ∈ T ∧ ∃ c : List α, c ≠ [] ∧ M.evalFrom q c = q
-
-/-- No branching: at a state of a rejected cycle, at most one letter stays in the target.
-This bounds the number of such letters, not of successor states. -/
-def ForcedCycles (M : DFA α Q) (T : Set Q) : Prop :=
-  ∀ q, RejectedCycle M T q → ∀ a b, M.step q a ∈ T → M.step q b ∈ T → a = b
-
-private theorem step_mem_of_cycle (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
-    [h : RejectedPath M R T] {q : Q} {v c : List α} {a : α}
-    (hv : M.eval v = q) (hqt : q ∈ T) (hr : M.evalFrom q (a :: c) = q) :
-    M.step q a ∈ T := by
-  have ht : M.eval (v ++ a :: c) ∈ T := by
-    simpa only [DFA.eval, DFA.evalFrom_of_append, show M.evalFrom M.start v = q from hv,
-      hr] using hqt
-  have hh := h.between v (v ++ [a]) (v ++ a :: c) (List.prefix_append _ _)
-    ⟨c, by simp⟩ (hv ▸ hqt) ht
-  simpa only [DFA.eval_append_singleton, hv] using hh
-
-/-- Every state of a rejected cycle has a letter that stays in the target. -/
-theorem cycle_safe_letter (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
-    [h : RejectedPath M R T] {q : Q} (hq : RejectedCycle M T q) :
-    ∃ a, M.step q a ∈ T := by
-  obtain ⟨⟨v, hv⟩, hqt, ⟨c, hc, hr⟩⟩ := hq
-  cases c with
-  | nil => exact (hc rfl).elim
-  | cons a c => exact ⟨a, step_mem_of_cycle M R T hv hqt hr⟩
-
-/-- With forced cycles, the target letter of a rejected-cycle state leads to a rejected-cycle state.
--/
-theorem forced_cycle_step (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
-    [h : RejectedPath M R T] (hf : ForcedCycles M T)
-    {q : Q} (hq : RejectedCycle M T q) {a : α} (ha : M.step q a ∈ T) :
-    RejectedCycle M T (M.step q a) := by
-  obtain ⟨⟨v, hv⟩, hqt, ⟨c, hc, hr⟩⟩ := hq
-  cases c with
-  | nil => exact (hc rfl).elim
-  | cons b c =>
-    have hb := step_mem_of_cycle M R T hv hqt hr
-    have hab := hf q ⟨⟨v, hv⟩, hqt, ⟨b :: c, hc, hr⟩⟩ a b ha hb
-    subst b
-    refine ⟨⟨v ++ [a], by simp [hv]⟩, ha, c ++ [a], by simp, ?_⟩
-    rw [DFA.evalFrom_append_singleton]
-    exact congrArg (fun q => M.step q a) hr
 
 /-- Equal states on a deterministic trajectory have equal futures. -/
 theorem trajectory_eq_future {S : Type*} (f : S → S) (q : ℕ → S)
@@ -362,34 +279,5 @@ theorem trajectory_period [Fintype Q] (f : Q → Q) (q : ℕ → Q)
   intro k
   have hh := trajectory_eq_future f q hq he k
   convert hh.symm using 1; congr 1; omega
-
-/-- Safe continuations at cyclic rejected states follow the unique
-safe-letter trajectory. -/
-theorem forced_path_tracks (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
-    [h : RejectedPath M R T] (hf : ForcedCycles M T)
-    (q : ℕ → Q) (a : ℕ → α) (hq : ∀ i, RejectedCycle M T (q i))
-    (hs : ∀ i, M.step (q i) (a i) ∈ T) (hstep : ∀ i, q (i + 1) = M.step (q i) (a i))
-    {v z : List α} (hv : M.eval v = q 0) (hc : M.eval (v ++ z) ∈ T) :
-    z = streamPrefix a z.length := by
-  have hprefix (k : ℕ) : M.eval (v ++ z.take k) ∈ T := by
-    apply h.between v (v ++ z.take k) (v ++ z) (List.prefix_append _ _)
-      ((List.prefix_append_right_inj v).mpr (List.take_prefix _ _)) (hv ▸ (hq 0).2.1) hc
-  have hkey : ∀ k ≤ z.length, M.eval (v ++ z.take k) = q k ∧ z.take k = streamPrefix a k := by
-    intro k
-    induction k with
-    | zero => intro _; exact ⟨by simpa using hv, rfl⟩
-    | succ k ih =>
-      intro hk
-      have hk' : k < z.length := by omega
-      obtain ⟨he, hp⟩ := ih (by omega)
-      have hsafe : M.step (q k) z[k] ∈ T := by
-        simpa only [List.take_succ_eq_append_getElem hk', ← List.append_assoc,
-          DFA.eval_append_singleton, he] using hprefix (k + 1)
-      have ha := hf (q k) (hq k) z[k] (a k) hsafe (hs k)
-      refine ⟨?_, ?_⟩
-      · rw [List.take_succ_eq_append_getElem hk', ← List.append_assoc,
-          DFA.eval_append_singleton, he, ha, ← hstep]
-      · rw [List.take_succ_eq_append_getElem hk', hp, ha, streamPrefix_succ]
-  simpa using (hkey z.length le_rfl).2
 
 end DeciNSSE.RejectedTail

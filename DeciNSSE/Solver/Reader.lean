@@ -1,5 +1,5 @@
 import DeciNSSE.Solver.Closure
-import DeciNSSE.Certificates
+import DeciNSSE.Monitor.Bridge
 
 /-! # Packed label readers
 

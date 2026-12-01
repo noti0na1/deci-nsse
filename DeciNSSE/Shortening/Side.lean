@@ -11,8 +11,7 @@ import DeciNSSE.Monitor.Decision
   depth and action estimates for the signed label reader.
 - `sideHole_iff_bounded` bounds witnesses uniformly in arity and variance.
 - `not_entails_iff_bounded` and its domain variants characterize non-entailment.
-- `decideEntailsExp`, `decideEntailsRegExp`, `decideEntailsFinExp` search the
-  quartic-exponent witness bound.
+- `sideSearchExp`, `decideSideHolesExp` search the quartic-exponent witness bound.
 -/
 
 namespace DeciNSSE
@@ -196,9 +195,6 @@ theorem sideHole_iff_bounded :
       exact ⟨u, hu, hl⟩
   · rintro ⟨w, hw, _⟩; exact ⟨w, hw⟩
 
-/-- There is no well-formed query root over zero variables. -/
-theorem no_query_zero (x : V 0) : False := Fin.elim0 x
-
 /-- At arity zero the empty word is the entire search space. -/
 theorem nullary_sideHole_iff (c : Fin 0 → Bool) (ϕ : Constraint 0 k) (x y : V k) (θ : Side) :
     (∃ w, SideHole c ϕ x y θ w) ↔ SideHole c ϕ x y θ [] := by
@@ -249,17 +245,17 @@ theorem not_entailsFin_iff_bounded :
 the given side. -/
 theorem decideSideHolesExp_iff :
     (∃ w, SideHole c ϕ x y θ w) ↔
-      ∃ w ∈ Packets.boundedLists (Finset.univ : Finset (Fin n)) (sideBound k),
+      ∃ w ∈ Holes.boundedLists (Finset.univ : Finset (Fin n)) (sideBound k),
         SideHole c ϕ x y θ w := by
   rw [sideHole_iff_bounded]
-  simp [Packets.mem_boundedLists, and_comm]
+  simp [Holes.mem_boundedLists, and_comm]
 
 /-- Boolean side search with immediate answers for the empty address and nullary arity. -/
 def sideSearchExp : Bool :=
   letI : ∀ w, Decidable (SideHole c ϕ x y θ w) :=
-    Packets.decHole (sideReader c ϕ x y θ) admission (sideTarget c ϕ)
+    Holes.decHole (sideReader c ϕ x y θ) admission (sideTarget c ϕ)
   if SideHole c ϕ x y θ [] then true else if n = 0 then false else
-    decide (∃ w ∈ Packets.boundedLists (Finset.univ : Finset (Fin n)) (sideBound k),
+    decide (∃ w ∈ Holes.boundedLists (Finset.univ : Finset (Fin n)) (sideBound k),
       SideHole c ϕ x y θ w)
 
 /-- The bounded Boolean search returns true exactly when the side reader has a hole. -/
@@ -272,70 +268,9 @@ theorem sideSearchExp_correct :
   · exact decide_eq_true_iff.trans (decideSideHolesExp_iff ..).symm
 
 /-- Bounded enumeration of a single side, including the empty address. -/
-def decideSideHolesExp : Decidable (∃ w, SideHole c ϕ x y θ w) :=
+@[instance_reducible] def decideSideHolesExp : Decidable (∃ w, SideHole c ϕ x y θ w) :=
   decidable_of_iff (sideSearchExp c ϕ x y θ = true) (sideSearchExp_correct ..)
 
 end Shortening
-
-variable {n k : ℕ} (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
-
-/-- Decide arbitrary-tree entailment by testing satisfiability and, after the early exits,
-enumerating every word up to `sideBound k` in a side search. The exhaustive search serves as a
-specification, and the README's “Lean solver” section describes the practical solver `nsse`. -/
-@[instance_reducible] def decideEntailsExp : Decidable (Entails c ϕ x y) :=
-  Monitor.decideEntailsWith (Shortening.decideSideHolesExp c ϕ x y)
-
-/-- Decide regular entailment by regular transfer, enumerating every word up to `sideBound k` in
-a side search after the early exits. The exhaustive search serves as a specification, and `nsse`
-checks the equivalent arbitrary-tree query in practice (see “Lean solver” in the README). -/
-@[instance_reducible] def decideEntailsRegExp : Decidable (EntailsReg c ϕ x y) :=
-  Monitor.decideEntailsRegWith (Shortening.decideSideHolesExp c ϕ x y)
-
-/-- Decide finite entailment by testing finite satisfiability and, after the early exits,
-enumerating every word up to `sideBound k` in a side search. The exhaustive search serves as a
-specification, and the README's “Lean solver” section describes `nsse` for practical
-arbitrary-tree queries. -/
-@[instance_reducible] def decideEntailsFinExp : Decidable (EntailsFin c ϕ x y) :=
-  Monitor.decideEntailsFinWith (Shortening.decideSideHolesExp c ϕ x y)
-
-/-- The decision returns true exactly when the query holds over arbitrary trees. -/
-theorem decideEntailsExp_correct :
-    @decide _ (decideEntailsExp c ϕ x y) = true ↔ Entails c ϕ x y :=
-  @decide_eq_true_iff _ (decideEntailsExp c ϕ x y)
-
-/-- The decision returns true exactly when the query holds over regular trees. -/
-theorem decideEntailsRegExp_correct :
-    @decide _ (decideEntailsRegExp c ϕ x y) = true ↔ EntailsReg c ϕ x y :=
-  @decide_eq_true_iff _ (decideEntailsRegExp c ϕ x y)
-
-/-- The decision returns true exactly when the query holds over finite trees. -/
-theorem decideEntailsFinExp_correct :
-    @decide _ (decideEntailsFinExp c ϕ x y) = true ↔ EntailsFin c ϕ x y :=
-  @decide_eq_true_iff _ (decideEntailsFinExp c ϕ x y)
-
-/-- Express `decideEntailsExp` as a Boolean combination of `satB` and the two bounded side
-searches `sideSearchExp`. -/
-theorem decideEntailsExp_eq :
-    @decide _ (decideEntailsExp c ϕ x y) =
-      (!satB c ϕ || !(Shortening.sideSearchExp c ϕ x y .l ||
-        Shortening.sideSearchExp c ϕ x y .r)) :=
-  Bool.eq_iff_iff.mpr (by
-    rw [decideEntailsExp_correct, Monitor.entails_iff_sideHoles]
-    simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, not_or,
-      Shortening.sideSearchExp_correct])
-
-/-- `decideEntailsRegExp` returns the same Boolean value as `decideEntailsExp`. -/
-theorem decideEntailsRegExp_eq :
-    @decide _ (decideEntailsRegExp c ϕ x y) = @decide _ (decideEntailsExp c ϕ x y) :=
-  Bool.eq_iff_iff.mpr (by
-    rw [decideEntailsRegExp_correct, decideEntailsExp_correct, entailsReg_iff_entails])
-
-/-- Express `decideEntailsFinExp` as `!satFinB c ϕ || decideEntailsExp c ϕ x y`. -/
-theorem decideEntailsFinExp_eq :
-    @decide _ (decideEntailsFinExp c ϕ x y) =
-      (!satFinB c ϕ || @decide _ (decideEntailsExp c ϕ x y)) :=
-  Bool.eq_iff_iff.mpr (by
-    rw [decideEntailsFinExp_correct, Monitor.entailsFin_iff_satFinB]
-    simp only [Bool.or_eq_true, Bool.not_eq_true', decideEntailsExp_correct])
 
 end DeciNSSE

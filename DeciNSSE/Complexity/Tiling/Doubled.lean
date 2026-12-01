@@ -1,5 +1,4 @@
 import DeciNSSE.Complexity.Tiling.FixedCode
-import DeciNSSE.Complexity.Directions
 
 /-! # Doubled direction codes
 
@@ -14,18 +13,18 @@ variable {n : ℕ}
 /-- Encode each binary symbol as two identical constructor directions. The decoder remembers the
 first direction until the pair is complete. -/
 def doubledCode (hn : 2 ≤ n) : FixedCode (Fin 2) (Fin n) where
-  spell a := [Directions.embedDir hn a, Directions.embedDir hn a]
+  spell a := [Fin.castLE hn a, Fin.castLE hn a]
   width := 2
   pos := by decide
   length _ := rfl
-  inj := fun _ _ h => Directions.embedDir_injective hn (List.cons.inj h).1
+  inj := fun _ _ h => Fin.castLE_injective hn (List.cons.inj h).1
   phases := 3
   parse phase a := if h : a.val < 2 then
     if phase = 0 then some (.inl (a.val + 1))
     else if phase = a.val + 1 then some (.inr ⟨a.val,h⟩) else none
     else none
   partialWord p i := (p = [] ∧ i = 0) ∨
-    ∃ b : Fin 2, p = [Directions.embedDir hn b] ∧ i = b.val + 1
+    ∃ b : Fin 2, p = [Fin.castLE hn b] ∧ i = b.val + 1
   initial := Or.inl ⟨rfl,rfl⟩
   bounded := by rintro _ _ (⟨rfl,rfl⟩ | ⟨b,rfl,rfl⟩) <;> omega
   boundary := by rintro _ (⟨rfl,_⟩ | ⟨b,_,h⟩) <;> simp_all
@@ -48,7 +47,7 @@ def doubledCode (hn : 2 ≤ n) : FixedCode (Fin 2) (Fin n) where
       fin_cases a <;> simp
     · simp only [List.singleton_append, List.cons.injEq, List.nil_eq] at h
       obtain ⟨eq, eq', rfl⟩ := h
-      have := Directions.embedDir_injective hn eq
+      have := Fin.castLE_injective hn eq
       subst bit; subst b
       simp [a.isLt]
 

@@ -1,5 +1,6 @@
 import DeciNSSE.Certificates.Product
 import DeciNSSE.Countermodels
+import DeciNSSE.Monitor.Decision
 
 /-! # Certificates for subtype entailment
 

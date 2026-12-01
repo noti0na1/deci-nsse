@@ -15,6 +15,10 @@ rev = "v4.36.0"
 name = "DeciNSSE"
 allowNonModules = true
 
+[[lean_lib]]
+name = "Tests"
+allowNonModules = true
+
 [[lean_exe]]
 name = "nsse-check"
 root = "DeciNSSE.Certificates.Command"

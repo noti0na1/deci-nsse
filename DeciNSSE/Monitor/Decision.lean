@@ -1,5 +1,4 @@
 import DeciNSSE.Monitor.Bridge
-import DeciNSSE.RejectedTail.Decision
 import DeciNSSE.Transfer.Finite
 import DeciNSSE.Transfer.Regular
 
@@ -9,9 +8,7 @@ Satisfiability is tested before either hole search. The absence of holes on
 both sides decides arbitrary-tree entailment; regular and finite transfer
 give the corresponding decisions in the restricted domains.
 
-The deciders take a decider for the existence of holes on each side. The bounded
-hole search `Monitor.decideSideHoles` gives the deciders of `DeciNSSE.Main`; the
-summary and arity-one deciders pass their own hole searches.
+The deciders take a decider for the existence of holes on each side.
 
 ## Main declarations
 
@@ -19,7 +16,6 @@ summary and arity-one deciders pass their own hole searches.
   holes on both sides.
 - `Monitor.entailsFin_iff_satFinB`: finite entailment is finite unsatisfiability or
   unrestricted entailment.
-- `Monitor.decideSideHoles`: the bounded hole search of one side.
 - `Monitor.decideEntailsWith`, `Monitor.decideEntailsRegWith`,
   `Monitor.decideEntailsFinWith`: entailment over arbitrary, regular and finite
   trees from a side-hole decider.
@@ -54,13 +50,6 @@ theorem entails_iff_no_holes (h : satB c ϕ = true) :
 theorem entailsFin_iff_satFinB (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) :
     EntailsFin c ϕ x y ↔ satFinB c ϕ = false ∨ Entails c ϕ x y := by
   rw [entailsFin_iff, satFinB_eq_false_iff]
-
-/-- The bounded hole search of one side: `RejectedTail.decideHole` enumerates the words of
-length at most `RejectedTail.holeLengthBound N` for the state count `N = 2 * 4^(2*k)` of the
-side reader. -/
-@[instance_reducible] def decideSideHoles (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k)
-    (θ : Side) : Decidable (∃ w, SideHole c ϕ x y θ w) :=
-  RejectedTail.decideHole _ _ _ (card_state (2 * k))
 
 /-- Entailment over arbitrary trees, from a decider `dec` for the existence of holes on
 each side. Satisfiability is tested first; the hole searches run only on satisfiable

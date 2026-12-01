@@ -1,9 +1,7 @@
 import DeciNSSE.Complexity.Tiling.EmitterHoles
 import DeciNSSE.Complexity.Tiling.Doubled
 import DeciNSSE.Complexity.Tiling.Reader
-import DeciNSSE.Complexity.Directions
 import DeciNSSE.Monitor.Decision
-import DeciNSSE.Shortening.Readers
 
 /-! # Reduction of exponential tiling to non-entailment
 
@@ -29,11 +27,6 @@ time of the reduction is not formalized.
 namespace DeciNSSE.Complexity.Tiling
 open Monitor
 variable {n t : ℕ} {D : Type*}
-
-/-- Reaching a table target precludes reaching any target after a nonempty continuation. -/
-theorem StoppingTable.stopping {α : Type*} (M : StoppingTable α) :
-    Shortening.Stopping M.dfa (↑M.target : Set (Fin M.size)) :=
-  fun _ hq _ hw => M.not_target_after_target hq hw
 
 private theorem entails_of_holes {k : ℕ} {c : Fin n → Bool} {ϕ : Constraint n k} {x y : V k}
     {P : Prop} (hf : SatisfiableFin c ϕ)
@@ -73,7 +66,7 @@ theorem emit_correct (hn : 0 < n) (M : StoppingTable (Fin n)) :
 
 /-- Encode a binary word by repeating each bit twice in the first two constructor directions. -/
 def doubleWord (hn : 2 ≤ n) (u : List (Fin 2)) :=
-  u.flatMap fun b => [Directions.embedDir hn b, Directions.embedDir hn b]
+  u.flatMap fun b => [Fin.castLE hn b, Fin.castLE hn b]
 
 /-- Compile a binary table to read doubled directions, remembering the first bit until its
 matching direction is read. -/
@@ -115,9 +108,9 @@ theorem lifted_holes (hn : 2 ≤ n) (c : Fin n → Bool) (M : StoppingTable (Fin
     induction u with
     | nil => rfl
     | cons a u ih =>
-      change (c (Directions.embedDir hn a) ^^
-        (c (Directions.embedDir hn a) ^^ polarity c (doubleWord hn u))) = false
-      rw [ih]; cases c (Directions.embedDir hn a) <;> rfl
+      change (c (Fin.castLE hn a) ^^
+        (c (Fin.castLE hn a) ^^ polarity c (doubleWord hn u))) = false
+      rw [ih]; cases c (Fin.castLE hn a) <;> rfl
   have even (a b : List (Fin n)) (h : (B.dfa.eval a,B.dfa.eval b) ∈ B.pairs) :
       polarity c a = polarity c b := by
     obtain ⟨u,v,hu,hv⟩ := (doubledCode hn).pair_boundaries M a b h

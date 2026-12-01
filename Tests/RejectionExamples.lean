@@ -2,30 +2,23 @@ import DeciNSSE.Complexity.RejectionCountermodel
 
 /-! # An example of the rejection system
 
-The automaton `noZeroZero` accepts the binary words without the prefix `00`,
-and all its states are final. At arity three, the unsafe words of its rejection
-system are the binary words that extend `00`; at arity two, entailment fails
-already over finite trees. These checks exercise `Rejection.unsafe_iff` and
-`Rejection.not_entailsFin_rejectionSystem` on a concrete automaton.
+Checks `Rejection.unsafe_iff` and `Rejection.not_entailsFin_rejectionSystem` on
+the concrete all-final automaton `noZeroZero`.
 -/
 
 namespace DeciNSSE.Complexity.Rejection
 
 open Directions
 
-/-- All-final binary automaton accepting the words without the prefix `00`: state `0` (initial)
-moves to `1` on `0` and to `2` on `1`, state `1` moves to `2` on `1`, and state `2` loops. -/
 private def noZeroZero : BinNFA 3 :=
   ⟨fun q => q = 0, fun _ => true, [(0, 0, 1), (0, 1, 2), (1, 1, 2), (2, 0, 2), (2, 1, 2)]⟩
 
-/-- The looping state accepts every word. -/
 private theorem noZeroZero_acceptsFrom_two (u : List (Fin 2)) : noZeroZero.AcceptsFrom 2 u := by
   refine ⟨2, rfl, ?_⟩
   induction u with
   | nil => rfl
   | cons a u ih => exact ⟨2, by fin_cases a <;> simp [noZeroZero], ih⟩
 
-/-- The automaton accepts exactly the words without the prefix `00`. -/
 private theorem noZeroZero_accepts_iff (u : List (Fin 2)) :
     noZeroZero.Accepts u ↔ ¬ [0, 0] <+: u := by
   constructor
@@ -47,13 +40,11 @@ private theorem noZeroZero_accepts_iff (u : List (Fin 2)) :
               (noZeroZero.acceptsFrom_cons (by simp [noZeroZero]) (noZeroZero_acceptsFrom_two v))
       · exact noZeroZero.acceptsFrom_cons (by simp [noZeroZero]) (noZeroZero_acceptsFrom_two v)
 
-/-- For `W = 00` at arity three, the unsafe words are the binary words that extend `00`. -/
 example (θ : Side) (w : List (Fin 3)) :
     Unsafe (fun _ => false) (rejectionSystem 3 noZeroZero) xVar yVar θ w ↔
       θ = .r ∧ ∃ v, w = ([0, 0] ++ v).map (embedDir (by norm_num)) :=
   unsafe_iff _ (fun _ => rfl) (List.cons_ne_nil _ _) noZeroZero_accepts_iff θ w
 
-/-- For `W = 00`, entailment fails already over finite trees. -/
 example : ¬ EntailsFin (fun _ => false) (rejectionSystem 2 noZeroZero) xVar yVar :=
   not_entailsFin_rejectionSystem le_rfl (fun _ => rfl) (List.cons_ne_nil _ _)
     noZeroZero_accepts_iff

@@ -2,16 +2,15 @@ import DeciNSSE.Holes.Depth
 import DeciNSSE.Holes.Supports
 import DeciNSSE.Holes.StartCores
 
-/-! # Counting hierarchy support plateaus
+/-! # Depth after empty support
 
-Decreasing finite supports and a bound on the duration of each nonempty
-plateau give a bound on hierarchy depth. Once support is empty, only the
-introduced start cores remain.
+Once support is empty, only the introduced start cores remain, bounding the
+canonical hierarchy depth.
 
 ## Main declarations
 
+- `depth_le_level_add_length`: remaining depth bounded by current level length.
 - `depth_le_of_empty_support`: depth after the support is empty.
-- `depth_le_of_support_width`: depth from the plateau widths.
 
 The declarations are in the namespace `DeciNSSE.RejectedTail`.
 -/
@@ -22,35 +21,6 @@ open CoAlignment LetteredHierarchy Supports HierarchyDepth StartCores
 section
 variable {α Q : Type*} [DecidableEq α] [Inhabited α] [DecidableEq Q]
 variable (E : Lettered α Q) {w : List α}
-
-/-- Count all levels, including level zero, by descending support size. -/
-theorem support_prefix_count [Fintype Q] (hw : w ≠ []) {B q : ℕ} (hB : 0 < B)
-    (hn : ∀ j < q, (supp E w j).Nonempty)
-    (hs : ∀ a b, a ≤ b → b < q → supp E w a = supp E w b → b + 1 - a ≤ B) :
-    q ≤ Fintype.card Q * B := by
-  have count : ∀ c j L, (supp E w j).card ≤ c → j + L ≤ q → L ≤ c * B := by
-    intro c
-    induction c with
-    | zero =>
-      intro j L hc hl
-      by_cases hL : L = 0
-      · simp [hL]
-      · have := Finset.card_pos.mpr (hn j (by omega)); omega
-    | succ c ih =>
-      intro j L hc hl
-      by_cases hb : L ≤ B
-      · rw [Nat.succ_mul]; omega
-      · have hj : j + B < q := by omega
-        have hne : supp E w (j + B) ≠ supp E w j := by
-          intro he
-          have := hs j (j + B) (by omega) hj he.symm
-          omega
-        have hlt := Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
-          ⟨supp_anti E hw (by omega : j ≤ j + B), hne⟩)
-        have hh := ih (j + B) (L - B) (by omega) (by omega)
-        rw [Nat.succ_mul]
-        omega
-  exact (count (Fintype.card Q) 0 q (Finset.card_le_univ _) (by omega))
 
 /-- The remaining depth is bounded by the current level's positive length. -/
 theorem depth_le_level_add_length (hw : w ≠ []) (q : ℕ) :
@@ -98,30 +68,5 @@ theorem depth_le_of_empty_support (hw : w ≠ []) {q : ℕ} (he : supp E w q = �
   have := depth_le_level_add_length hw q
   omega
 
-/-- Bounded inclusive nonempty-support widths bound canonical depth. -/
-theorem depth_le_of_support_width [Fintype Q] (hw : w ≠ []) {B : ℕ} (hB : 0 < B)
-    (hs : ∀ a b, a ≤ b → b ≤ depth w → supp E w a = supp E w b →
-      (supp E w a).Nonempty → b + 1 - a ≤ B) :
-    depth w ≤ 2 * Fintype.card Q * B - 1 := by
-  classical
-  rw [Nat.mul_assoc]
-  by_cases hex : ∃ q, q ≤ depth w ∧ supp E w q = ∅
-  · let q := Nat.find hex
-    have hq := Nat.find_spec hex
-    have hn : ∀ j < q, (supp E w j).Nonempty := by
-      intro j hj
-      apply Finset.nonempty_iff_ne_empty.mpr
-      intro he
-      exact Nat.find_min hex hj ⟨by dsimp [q] at hj; omega, he⟩
-    have hc := support_prefix_count E hw hB hn
-      (fun a b hab hb he => hs a b hab (by dsimp [q] at hb; omega) he (hn a (by omega)))
-    have hd := depth_le_of_empty_support E hw hq.2
-    omega
-  · have hn : ∀ j < depth w + 1, (supp E w j).Nonempty := by
-      intro j hj
-      exact Finset.nonempty_iff_ne_empty.mpr (fun he => hex ⟨j, by omega, he⟩)
-    have hc := support_prefix_count E hw hB hn
-      (fun a b hab hb he => hs a b hab (by omega) he (hn a (by omega)))
-    omega
 end
 end DeciNSSE.RejectedTail

@@ -1,3 +1,4 @@
+import DeciNSSE.Certificates
 import DeciNSSE.Solver.Reader
 
 /-! # Checking certificates with packed readers

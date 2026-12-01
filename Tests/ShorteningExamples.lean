@@ -1,17 +1,10 @@
-import DeciNSSE.Shortening.Readers
-import DeciNSSE.Shortening.Side
+import DeciNSSE.Main
 
 /-! # Checks on block shortening and bounded decisions
 
 The block examples test what happens to a hole when blocks are shortened independently
 or loop erasure tests only the initial core. The decision examples reach the empty-word,
 empty-alphabet or unsatisfiability branches before enumerating words.
-
-## Main declarations
-
-- `compareBlocks` tests the hole predicate before and after independent shortening.
-- `singleEntry` compares erasure on one and on both entry cores.
-- `answers` evaluates the three bounded entailment decisions.
 -/
 
 namespace DeciNSSE.Shortening.Examples
@@ -37,7 +30,7 @@ private theorem holeB_iff {α Q : Type*} [DecidableEq α] (D : Lettered α Q)
   cases he : D.label w w.length with
   | none => simp
   | some p =>
-    rcases p with ⟨q,a⟩
+    rcases p with ⟨q, a⟩
     simp only [Bool.and_eq_true, decide_eq_true_eq, exists_some_eq_iff, List.all_eq_true,
       List.mem_range, IsComp]
     grind
@@ -98,24 +91,9 @@ private def singleEntry :=
 
 #guard singleEntry == ([1], [0, 1], true, false, true)
 
--- There is a single possible word over the empty alphabet.
-private def emptyTarget (b : Bool) : Set Unit := Set.ofPred fun _ => b = true
-
-private def emptyDecision (b : Bool) : Bool :=
-  let M : DFA (Fin 0) Unit := ⟨fun q _ => q, (), ∅⟩
-  let R (_ _ : Unit) : Prop := False
-  letI : DecidableRel R := fun _ _ => isFalse id
-  letI : DecidablePred (· ∈ emptyTarget b) := fun _ =>
-    inferInstanceAs (Decidable (b = true))
-  letI : RejectedTail.RejectedPath M R (emptyTarget b) :=
-    ⟨fun _ _ _ _ _ h _ => h, fun _ _ _ _ _ _ _ _ _ h => h.elim⟩
-  @decide _ (Shortening.decideHoleExp M R (emptyTarget b) (N := 1) (by decide))
-
-#guard (emptyDecision true, emptyDecision false) == (true, false)
-
 private def answers {n k : ℕ} (c : Fin n → Bool) (ϕ : Constraint n k) (x y : V k) :=
-  (@decide _ (decideEntailsExp c ϕ x y), @decide _ (decideEntailsRegExp c ϕ x y),
-    @decide _ (decideEntailsFinExp c ϕ x y))
+  (@decide _ (decideEntails c ϕ x y), @decide _ (decideEntailsReg c ϕ x y),
+    @decide _ (decideEntailsFin c ϕ x y))
 
 -- At arity zero the empty address suffices for either answer.
 #guard answers (n := 0) (fun _ => false) [] (0 : V 2) 1 == (false, false, false)
@@ -127,13 +105,6 @@ private def covariant : Fin 2 → Bool := fun _ => false
 #guard answers covariant [] (0 : V 2) 1 == (false, false, false)
 #guard sideSearchExp covariant [] (0 : V 2) 1 .l
 
-private def binaryReaderAnswer : Bool :=
-  let M := Monitor.sideReader covariant [] (0 : V 2) 1 .l
-  @decide _ (decideHoleExp M Monitor.admission (Monitor.sideTarget covariant ([] : Constraint 2 2))
-    (N := 2 * 4 ^ 4) (Monitor.card_state 4))
-
-#guard binaryReaderAnswer
-
 -- Assigning both extreme leaves to one root makes every query vacuous.
 private def conflict : Constraint 2 1 := [.eqBot 0, .eqTop 0]
 
@@ -142,6 +113,6 @@ private def conflict : Constraint 2 1 := [.eqBot 0, .eqTop 0]
 -- A root equal to its own binary constructor has no finite solution.
 private def cycle : Constraint 2 1 := [.leF 0 ![0, 0], .fLe ![0, 0] 0]
 
-#guard @decide _ (decideEntailsFinExp covariant cycle 0 0)
+#guard @decide _ (decideEntailsFin covariant cycle 0 0)
 
 end DeciNSSE.Shortening.Examples

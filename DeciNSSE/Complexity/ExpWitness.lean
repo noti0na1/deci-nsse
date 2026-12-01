@@ -141,7 +141,7 @@ theorem expSystem_result (r : Result (fun _ => false) (expSystem n k) xVar yVar)
     exact absurd (Solver.Checked.checkEntailmentPacked_sound _ _ _ _ cert h)
       (not_entails_expSystem hn k)
   | complete h =>
-    exact absurd ((decideEntails_correct _ _ _ _).mp h) (not_entails_expSystem hn k)
+    exact absurd h (not_entails_expSystem hn k)
   | refuted cert h model =>
     exact ⟨cert, h, model, rfl, expSystem_checkRefutationPacked_length hn k h⟩
 
