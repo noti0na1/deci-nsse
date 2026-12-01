@@ -1,40 +1,72 @@
-import DeciNSSE.RejectedTail.Periodic
+import DeciNSSE.Reader.RejectedPath
 import Mathlib.Data.Fintype.Pigeonhole
-import Mathlib.Tactic.ByContra
 import Mathlib.Tactic.Convert
 import Mathlib.Tactic.Linarith
 
-/-! # Eventually periodic continuations
+/-! # Eventually periodic streams and prefix compression
 
-Shortening the transient prefix before the least periodic onset preserves
-the absence of admitted equal-suffix pairs.
+An eventually periodic infinite word with no admitted pair of equal infinite suffixes
+truncates to a finite hole, and its transient prefix before the least periodic onset
+compresses to length at most `|Q|`.
 
 ## Main declarations
 
-- `PeriodicFrom`, `EqualSuffix`: eventually periodic streams and equal
-  infinite suffixes.
-- `rejected_extension`, `extension_noInfiniteAdmission`: rejected extensions
-  preserve holehood.
-- `spliceStream`, `compress_periodic_prefix`: replacing and shortening the
-  transient part.
-- `trajectory_period`: finite deterministic trajectories are eventually periodic.
-
-The declarations are in the namespace `DeciNSSE.RejectedTail`.
+- `streamPrefix`, `PeriodicFrom`, `EqualSuffix`, `Reader.NoAdmittedEqualSuffix`:
+  prefixes, eventual periodicity, and absence of admitted equal-suffix pairs.
+- `exists_leastPreperiod`, `finite_comparison_extends`, `periodic_truncation`:
+  minimal periodic onset and finite truncation of periodic streams.
+- `extension_noAdmittedEqualSuffix`, `spliceStream`, `compress_periodic_prefix`,
+  `trajectory_period`: transient prefix compression and deterministic orbit periodicity.
 -/
 
-namespace DeciNSSE.RejectedTail
-open Holes
+namespace DeciNSSE
+
+open scoped List
+
 variable {α Q : Type*}
 
-/-- Periodicity from a specified cut. -/
+/-- The prefix of length `n` of an infinite word `W : ℕ → α`. -/
+def streamPrefix (W : ℕ → α) (n : ℕ) : List α := List.ofFn (fun i : Fin n => W i)
+
+@[simp] theorem streamPrefix_length (W : ℕ → α) (n : ℕ) :
+    (streamPrefix W n).length = n := by simp [streamPrefix]
+
+@[simp] theorem streamPrefix_get (W : ℕ → α) {n i : ℕ} (hi : i < n) :
+    (streamPrefix W n)[i]? = some (W i) := by simp [streamPrefix, hi]
+
+theorem streamPrefix_take (W : ℕ → α) {n k : ℕ} (hk : k ≤ n) :
+    (streamPrefix W n).take k = streamPrefix W k := by
+  apply List.ext_getElem
+  · simp [hk]
+  · intro i _ _; simp [streamPrefix]
+
+@[simp] theorem streamPrefix_succ (W : ℕ → α) (n : ℕ) :
+    streamPrefix W (n + 1) = streamPrefix W n ++ [W n] := by
+  unfold streamPrefix
+  rw [List.ofFn_succ_last]
+  rfl
+
+theorem streamPrefix_add (W : ℕ → α) (A k : ℕ) :
+    streamPrefix W (A + k) = streamPrefix W A ++ streamPrefix (fun i => W (A + i)) k := by
+  induction k with
+  | zero => simp [streamPrefix]
+  | succ k ih =>
+    rw [show A + (k + 1) = A + k + 1 by omega, streamPrefix_succ, ih, streamPrefix_succ]
+    simp [List.append_assoc]
+
+theorem streamPrefix_prefix (W : ℕ → α) {k n : ℕ} (hk : k ≤ n) :
+    streamPrefix W k <+: streamPrefix W n := by
+  rw [← streamPrefix_take W hk]
+  exact List.take_prefix _ _
+
+/-- Periodicity of `W` with period `d` from cut `A` onwards. -/
 def PeriodicFrom (W : ℕ → α) (A d : ℕ) : Prop :=
   ∀ k, A ≤ k → W (k + d) = W k
 
-/-- Equality of two infinite suffixes. -/
+/-- Equality of the two infinite suffixes of `W` starting at `s` and `e`. -/
 def EqualSuffix (W : ℕ → α) (s e : ℕ) : Prop :=
   ∀ k, W (s + k) = W (e + k)
 
-/-- Equal infinite suffixes, letter by letter. -/
 theorem equalSuffix_iff (W : ℕ → α) {s e : ℕ} (h : s ≤ e) :
     EqualSuffix W s e ↔ ∀ k, e ≤ k → W (k - (e - s)) = W k := by
   constructor
@@ -45,7 +77,6 @@ theorem equalSuffix_iff (W : ℕ → α) {s e : ℕ} (h : s ≤ e) :
     have hh := he (e + k) (by omega)
     convert hh using 1; congr 1; omega
 
-/-- A period from `A` repeats any number of times. -/
 theorem periodicFrom_mul {W : ℕ → α} {A d : ℕ}
     (h : PeriodicFrom W A d) {k : ℕ} (hk : A ≤ k) (m : ℕ) :
     W (k + m * d) = W k := by
@@ -54,7 +85,7 @@ theorem periodicFrom_mul {W : ℕ → α} {A d : ℕ}
   | succ m ih =>
     rw [Nat.succ_mul, ← Nat.add_assoc, h _ (by omega), ih]
 
-/-- An equal suffix pair propagates any eventual period backwards. -/
+/-- An equal-suffix pair propagates any eventual period backwards. -/
 theorem equalSuffix_periodicFrom {W : ℕ → α} {n d s e : ℕ}
     (hper : PeriodicFrom W n d) (hse : s < e) (heq : EqualSuffix W s e) :
     PeriodicFrom W s d := by
@@ -72,9 +103,9 @@ theorem equalSuffix_periodicFrom {W : ℕ → α} {n d s e : ℕ}
     _ = W (k + (n + 1) * (e - s)) := hper _ hb
     _ = W k := periodicFrom_mul hp hk _
 
-/-- Every eventually `d`-periodic stream has a least period onset `A ≤ n`, which precedes
+/-- Every eventually `d`-periodic stream has a least preperiod `A ≤ n`, which precedes
 every equal-suffix pair and mismatches at `A - 1` when `A ≠ 0`. -/
-theorem exists_periodicOnset {W : ℕ → α} {n d : ℕ}
+theorem exists_leastPreperiod {W : ℕ → α} {n d : ℕ}
     (h : PeriodicFrom W n d) :
     ∃ A, A ≤ n ∧ PeriodicFrom W A d ∧
       (∀ s e, s < e → EqualSuffix W s e → A ≤ s) ∧
@@ -101,43 +132,55 @@ theorem mismatch_excludes_equalSuffix {W : ℕ → α} {A d s e : ℕ}
   by_contra hn
   exact hm (by omega) (equalSuffix_periodicFrom hper hse heq (A - 1) (by omega))
 
-/-- Restrict a comparison to a shorter prefix. -/
-theorem comparison_take {w : List α} {s e n : ℕ}
-    (hse : s ≤ e) (hen : e ≤ n) (_hn : n ≤ w.length)
-    (hp : w.drop e <+: w.drop s) :
-    (w.take n).drop e <+: (w.take n).drop s := by
-  rw [List.drop_take, List.drop_take]
-  exact (hp.take (n - e)).trans (List.take_prefix_take_left (by omega))
+/-- No admitted pair of cuts of `W` has identical infinite suffixes. -/
+def Reader.NoAdmittedEqualSuffix (R : Reader α Q) (W : ℕ → α) : Prop :=
+  ∀ s e, s < e → R.admitted (R.dfa.eval (streamPrefix W s)) (R.dfa.eval (streamPrefix W e)) →
+    ¬ ∀ k, e ≤ k → W (k - (e - s)) = W k
 
-/-- Extension to another rejected endpoint preserves holehood. -/
-theorem rejected_extension (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
-    [h : RejectedPath M R T] {v w : List α}
-    (hv : IsReaderHole M R T v) (hvw : v <+: w) (hw : M.eval w ∈ T) :
-    IsReaderHole M R T w := by
-  obtain ⟨J, hJ⟩ := exists_firstRejectedPrefix M T hw
-  have hvT := ((isReaderHole_iff M R T v).mp hv).1
-  have hjv : J ≤ v.length := by
-    by_contra hn
-    apply hJ.2.2 v.length (by omega)
-    simpa only [← List.prefix_iff_eq_take.mp hvw] using hvT
-  apply (isReaderHole_iff M R T w).mpr
-  refine ⟨hw, ?_⟩
+/-- Extend a finite comparison on an eventually `d`-periodic stream (up to length `n + J + d`)
+to equality of infinite suffixes by strong induction. -/
+theorem finite_comparison_extends (W : ℕ → α) {n J d s e : ℕ}
+    (hd : 0 < d) (hse : s < e) (he : e ≤ J)
+    (hper : PeriodicFrom W n d)
+    (hfin : ∀ k, e ≤ k → k < n + J + d → W (k - (e - s)) = W k) :
+    ∀ k, e ≤ k → W (k - (e - s)) = W k := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | ind k ih =>
+    intro hek
+    by_cases hk : k < n + J + d
+    · exact hfin k hek hk
+    · rw [show k - (e - s) = k - d - (e - s) + d by omega, hper _ (by omega)]
+      conv_rhs => rw [show k = k - d + d by omega, hper _ (by omega)]
+      exact ih (k - d) (by omega) (by omega)
+
+/-- Truncation of an eventually periodic stream with no admitted equal-suffix pairs yields
+a finite hole of length `n + J + d`. -/
+theorem periodic_truncation (R : Reader α Q) (hc : R.EarlyAdmission) (W : ℕ → α) {n J d : ℕ}
+    (hd : 0 < d) (hper : PeriodicFrom W n d) (hclear : R.NoAdmittedEqualSuffix W)
+    (ht : R.dfa.eval (streamPrefix W (n + J + d)) ∈ R.rejected)
+    (hJ : R.FirstRejectedCut (streamPrefix W (n + J + d)) J) :
+    R.IsHole (streamPrefix W (n + J + d)) ∧
+      (streamPrefix W (n + J + d)).length - J = n + d := by
+  refine ⟨(R.isHole_iff _).mpr ⟨ht, ?_⟩, by simp; omega⟩
   intro s e hse he hp hr
-  have heJ := h.cone w J hw hJ s e hse he hp hr
-  have hev : e ≤ v.length := heJ.trans hjv
-  have htake : w.take v.length = v := (List.prefix_iff_eq_take.mp hvw).symm
-  have hc := comparison_take hse.le hev hvw.length_le hp
-  rw [htake] at hc
-  apply ((isReaderHole_iff M R T v).mp hv).2 s e hse hev hc
-  rw [← htake, List.take_take, List.take_take, min_eq_left (by omega), min_eq_left hev]
-  exact hr
+  have heJ := hc _ J ht hJ s e hse he hp hr
+  have heL : e ≤ n + J + d := by simpa using he
+  have hsL : s ≤ n + J + d := by omega
+  have hrel : R.admitted (R.dfa.eval (streamPrefix W s)) (R.dfa.eval (streamPrefix W e)) := by
+    simpa only [streamPrefix_take W hsL, streamPrefix_take W heL] using hr
+  apply hclear s e hse hrel
+  apply finite_comparison_extends W hd hse heJ hper
+  intro k hek hk
+  have hh := comparison_letters hse hek (by simpa using hk) hp
+  have hk' : k - (e - s) < n + J + d := by omega
+  simpa only [streamPrefix_get W hk', streamPrefix_get W hk, Option.some.injEq] using hh
 
-/-- A rejected infinite extension of a hole has no infinite admission. -/
-theorem extension_noInfiniteAdmission (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
-    [RejectedPath M R T] (W : ℕ → α) {v : List α}
-    (hv : IsReaderHole M R T v) (hp : v = streamPrefix W v.length)
-    (ht : ∀ n, v.length ≤ n → M.eval (streamPrefix W n) ∈ T) :
-    NoInfiniteAdmission M R W := by
+/-- A rejected infinite extension of a hole has no admitted equal-suffix pairs. -/
+theorem extension_noAdmittedEqualSuffix (R : Reader α Q) [R.RejectedPath] (W : ℕ → α)
+    {v : List α} (hv : R.IsHole v) (hp : v = streamPrefix W v.length)
+    (ht : ∀ n, v.length ≤ n → R.dfa.eval (streamPrefix W n) ∈ R.rejected) :
+    R.NoAdmittedEqualSuffix W := by
   intro s e hse hr heq
   let n := max v.length e
   have hn : v.length ≤ n := le_max_left _ _
@@ -145,47 +188,27 @@ theorem extension_noInfiniteAdmission (M : DFA α Q) (R : Q → Q → Prop) (T :
   have hvp : v <+: streamPrefix W n := by
     rw [hp, ← streamPrefix_take W hn]
     exact List.take_prefix _ _
-  have hh := rejected_extension M R T hv hvp (ht n hn)
-  apply ((isReaderHole_iff M R T _).mp hh).2 s e hse (by simpa using he) ?_ ?_
+  have hh := R.rejected_extension hv hvp (ht n hn)
+  apply ((R.isHole_iff _).mp hh).2 s e hse (by simpa using he) ?_ ?_
   · refine List.prefix_iff_eq_take.mpr (List.ext_getElem (by simp; omega) fun i hi _ => ?_)
     have hletter := heq (e + i) (by omega)
     rw [show e + i - (e - s) = s + i by omega] at hletter
     simp [streamPrefix, hletter]
   · simpa only [streamPrefix_take W (show s ≤ n by omega), streamPrefix_take W he] using hr
 
-/-- Replace the prefix, retaining the entire infinite suffix. -/
+/-- Replace the prefix of `W` before `A` with `u`, retaining the entire suffix from `A`. -/
 def spliceStream (u : List α) (W : ℕ → α) (A : ℕ) (k : ℕ) : α :=
   if h : k < u.length then u[k] else W (A + (k - u.length))
 
-/-- After the new prefix, the splice reads the old stream from `A`. -/
 @[simp] theorem spliceStream_after (u : List α) (W : ℕ → α) (A k : ℕ) :
     spliceStream u W A (u.length + k) = W (A + k) := by simp [spliceStream]
 
-/-- A prefix of length `n + 1` adds the letter `W n`. -/
-@[simp] theorem streamPrefix_succ (W : ℕ → α) (n : ℕ) :
-    streamPrefix W (n + 1) = streamPrefix W n ++ [W n] := by
-  unfold streamPrefix
-  rw [List.ofFn_succ_last]
-  rfl
-
-/-- A prefix of length `A + k` splits after `A`. -/
-theorem streamPrefix_add (W : ℕ → α) (A k : ℕ) :
-    streamPrefix W (A + k) = streamPrefix W A ++ streamPrefix (fun i => W (A + i)) k := by
-  induction k with
-  | zero => simp [streamPrefix]
-  | succ k ih =>
-    rw [show A + (k + 1) = A + k + 1 by omega, streamPrefix_succ, ih, streamPrefix_succ]
-    simp [List.append_assoc]
-
-/-- The splice begins with the new prefix. -/
 theorem spliceStream_prefix (u : List α) (W : ℕ → α) (A : ℕ) :
     streamPrefix (spliceStream u W A) u.length = u := by
   apply List.ext_getElem
   · simp
-  · intro i hi hi'
-    simp [streamPrefix, spliceStream]
+  · intro i _ _; simp [streamPrefix, spliceStream]
 
-/-- A splice at a cut with the same state reaches the same states afterwards. -/
 theorem spliceStream_eval (M : DFA α Q) {u : List α} {W : ℕ → α} {A : ℕ}
     (hu : M.eval u = M.eval (streamPrefix W A)) (k : ℕ) :
     M.eval (streamPrefix (spliceStream u W A) (u.length + k)) =
@@ -195,7 +218,6 @@ theorem spliceStream_eval (M : DFA α Q) {u : List α} {W : ℕ → α} {A : ℕ
   change M.evalFrom (M.eval u) _ = M.evalFrom (M.eval (streamPrefix W A)) _
   rw [hu]
 
-/-- A splice of a stream periodic from `A` is periodic from the end of the new prefix. -/
 theorem spliceStream_periodic {u : List α} {W : ℕ → α} {A d : ℕ}
     (hp : PeriodicFrom W A d) : PeriodicFrom (spliceStream u W A) u.length d := by
   intro k hk
@@ -203,15 +225,14 @@ theorem spliceStream_periodic {u : List α} {W : ℕ → α} {A d : ℕ}
   rw [Nat.add_assoc, spliceStream_after, spliceStream_after]
   simpa only [Nat.add_assoc] using hp (A + i) (by omega)
 
-/-- State preservation at the seam and its preceding mismatch are
-sufficient to preserve absence of infinite admissions. -/
-theorem spliceStream_noInfiniteAdmission (M : DFA α Q) (R : Q → Q → Prop)
-    {u : List α} {W : ℕ → α} {A d : ℕ}
-    (hp : PeriodicFrom W A d) (hc : NoInfiniteAdmission M R W)
-    (hu : M.eval u = M.eval (streamPrefix W A))
+/-- State preservation at the seam and its preceding mismatch preserve absence of admitted
+equal-suffix pairs. -/
+theorem spliceStream_noAdmittedEqualSuffix (R : Reader α Q) {u : List α} {W : ℕ → α} {A d : ℕ}
+    (hp : PeriodicFrom W A d) (hc : R.NoAdmittedEqualSuffix W)
+    (hu : R.dfa.eval u = R.dfa.eval (streamPrefix W A))
     (hm : u.length ≠ 0 →
       spliceStream u W A (u.length - 1 + d) ≠ spliceStream u W A (u.length - 1)) :
-    NoInfiniteAdmission M R (spliceStream u W A) := by
+    R.NoAdmittedEqualSuffix (spliceStream u W A) := by
   intro s e hse hr heq
   have hsuf := (equalSuffix_iff _ hse.le).mpr heq
   have hs := mismatch_excludes_equalSuffix (spliceStream_periodic hp) hm hse hsuf
@@ -220,28 +241,27 @@ theorem spliceStream_noInfiniteAdmission (M : DFA α Q) (R : Q → Q → Prop)
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le he
   have hA : A + i < A + j := by omega
   apply hc (A + i) (A + j) hA
-  · simpa only [spliceStream_eval M hu] using hr
+  · simpa only [spliceStream_eval R.dfa hu] using hr
   · apply (equalSuffix_iff W hA.le).mp
     intro k
     have hh := hsuf k
     simpa only [Nat.add_assoc, spliceStream_after] using hh
 
-/-- Shortest-prefix replacement keeps the onset mismatch and the
-absence of infinite admissions, with prefix length at most the state count. -/
-theorem compress_periodic_prefix [Fintype Q] (M : DFA α Q) (R : Q → Q → Prop)
-    {W : ℕ → α} {A d : ℕ} (hd : 0 < d)
-    (hp : PeriodicFrom W A d) (hc : NoInfiniteAdmission M R W)
+/-- Shortest-prefix replacement compresses the preperiod to at most `|Q|` while preserving
+periodicity and absence of admitted equal-suffix pairs. -/
+theorem compress_periodic_prefix [Fintype Q] (R : Reader α Q) {W : ℕ → α} {A d : ℕ} (hd : 0 < d)
+    (hp : PeriodicFrom W A d) (hc : R.NoAdmittedEqualSuffix W)
     (hm : A ≠ 0 → W (A - 1 + d) ≠ W (A - 1)) :
     ∃ u : List α, u.length ≤ Fintype.card Q ∧
-      M.eval u = M.eval (streamPrefix W A) ∧
+      R.dfa.eval u = R.dfa.eval (streamPrefix W A) ∧
       PeriodicFrom (spliceStream u W A) u.length d ∧
-      NoInfiniteAdmission M R (spliceStream u W A) := by
+      R.NoAdmittedEqualSuffix (spliceStream u W A) := by
   rcases A with _ | B
   · exact ⟨[], by simp, rfl, spliceStream_periodic hp,
-      spliceStream_noInfiniteAdmission M R hp hc rfl (by simp)⟩
-  · obtain ⟨v, _, hv, hve⟩ := Holes.exists_short_evalFrom M M.start (streamPrefix W B)
+      spliceStream_noAdmittedEqualSuffix R hp hc rfl (by simp)⟩
+  · obtain ⟨v, _, hv, hve⟩ := exists_short_evalFrom R.dfa R.dfa.start (streamPrefix W B)
     let u := v ++ [W B]
-    have he : M.eval u = M.eval (streamPrefix W (B + 1)) := by
+    have he : R.dfa.eval u = R.dfa.eval (streamPrefix W (B + 1)) := by
       simp [u, streamPrefix_succ, DFA.eval, hve]
     have hmm : u.length ≠ 0 →
         spliceStream u W (B + 1) (u.length - 1 + d) ≠ spliceStream u W (B + 1) (u.length - 1) := by
@@ -253,24 +273,17 @@ theorem compress_periodic_prefix [Fintype Q] (M : DFA α Q) (R : Q → Q → Pro
       rw [hlast, show B + 1 + (d - 1) = B + d by omega]
       simpa using hm (Nat.succ_ne_zero B)
     exact ⟨u, by simp [u]; omega, he, spliceStream_periodic hp,
-      spliceStream_noInfiniteAdmission M R hp hc he hmm⟩
+      spliceStream_noAdmittedEqualSuffix R hp hc he hmm⟩
 
-/-- Stream prefixes are ordered by length. -/
-theorem streamPrefix_prefix (W : ℕ → α) {k n : ℕ} (hk : k ≤ n) :
-    streamPrefix W k <+: streamPrefix W n := by
-  rw [← streamPrefix_take W hk]
-  exact List.take_prefix _ _
-
-/-- Equal states on a deterministic trajectory have equal futures. -/
-theorem trajectory_eq_future {S : Type*} (f : S → S) (q : ℕ → S)
+private theorem trajectory_eq_future {S : Type*} (f : S → S) (q : ℕ → S)
     (hq : ∀ i, q (i + 1) = f (q i)) {i j : ℕ} (he : q i = q j) (k : ℕ) :
     q (i + k) = q (j + k) := by
   induction k with
   | zero => simpa using he
   | succ k ih => simpa only [← Nat.add_assoc, hq] using congrArg f ih
 
-/-- A finite deterministic trajectory is eventually periodic with
-positive period at most its state count. -/
+/-- Every deterministic orbit in a finite state space is eventually periodic with positive
+period at most `|Q|`. -/
 theorem trajectory_period [Fintype Q] (f : Q → Q) (q : ℕ → Q)
     (hq : ∀ i, q (i + 1) = f (q i)) :
     ∃ m d, 0 < d ∧ d ≤ Fintype.card Q ∧ ∀ k, q (m + k + d) = q (m + k) := by
@@ -284,4 +297,4 @@ theorem trajectory_period [Fintype Q] (f : Q → Q) (q : ℕ → Q)
   have hh := trajectory_eq_future f q hq he k
   convert hh.symm using 1; congr 1; omega
 
-end DeciNSSE.RejectedTail
+end DeciNSSE

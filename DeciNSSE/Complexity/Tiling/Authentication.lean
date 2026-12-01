@@ -10,7 +10,7 @@ import Mathlib.Tactic.ByContra
 -/
 
 namespace DeciNSSE.Complexity.Tiling
-open Controller Holes CoAlignment
+open Controller
 open scoped List
 variable {α D : Type*} {t : ℕ}
 
@@ -79,7 +79,7 @@ private theorem data_offset (ps : List (List α)) (k : ℕ) (le : k ≤ (probeTe
 
 private theorem mismatch_shift (u w : List α) (s e : ℕ) (a b : List α) (skip : Bool) :
     mismatch (u++w) (u.length+s) (u.length+e) a b skip ↔ mismatch w s e a b skip := by
-  unfold mismatch IsComp
+  unfold mismatch IsComparison
   simp only [Nat.add_assoc,List.drop_length_add_append,List.length_append,Nat.add_lt_add_iff_left,
     Nat.add_le_add_iff_left]
 
@@ -88,9 +88,10 @@ private theorem clear_fields [DecidableEq D] (I : Square D) (e : D ≃ Fin t)
     (final : run I (beginPhase D 0 false) (ps.flatMap Packet.render) = some none) :
     let w := ps.flatMap Packet.render
     (tokenReader I e).Hole w ↔ ∀ A B : FieldCut ps,
-      IsComp w A.pos B.pos → ¬FieldCut.related (2*I.p) A B := by
+      IsComparison w A.pos B.pos → ¬FieldCut.related (2*I.p) A B := by
   dsimp only
-  rw [StoppingTable.Hole, isReaderHole_iff]
+  rw [StoppingTable.Hole, Reader.isHole_iff, StoppingTable.toReader]
+  dsimp only
   have target := (final_iff I e _).mpr final
   constructor
   · rintro ⟨_,clear⟩ A B h rel
@@ -194,7 +195,7 @@ theorem hole_packets_iff [DecidableEq D] (I : Square D) (e : D ≃ Fin t)
       obtain ⟨le, col, dat⟩ := probe_offset P.probes i (positive rfl) hj
       let A := lastCut qs P false _ le
       let B := lastCut qs P true k hk
-      have cmp : IsComp w A.pos B.pos := by
+      have cmp : IsComparison w A.pos B.pos := by
         rw [he, show A.pos = _ from last_pos qs P false _ le,
           show B.pos = _ from last_pos qs P true k hk]
         simpa only [pre, Packet.lead, ite_true, Bool.false_eq_true, ite_false,
@@ -219,7 +220,7 @@ theorem hole_packets_iff [DecidableEq D] (I : Square D) (e : D ≃ Fin t)
       obtain ⟨_, co, _⟩ := probe_offset P.probes i hpos hj
       apply suf i
       refine ⟨j, hj, B.offset, hb, fun _ => hpos, ?_, ?_⟩
-      · change IsComp w A.pos B.pos at comp
+      · change IsComparison w A.pos B.pos at comp
         rw [he, aPos, bPos, heq] at comp
         simpa [pre, Packet.lead, Nat.add_assoc] using comp
       · simp only [Packet.field, Bool.false_eq_true, ite_false, ite_true] at ca cb

@@ -1,4 +1,4 @@
-import DeciNSSE.Holes.Basic
+import DeciNSSE.Reader.Basic
 import DeciNSSE.Data.Words
 
 /-! # Finite covering products
@@ -9,7 +9,7 @@ closed set of product states.
 -/
 
 namespace DeciNSSE.Certificates
-open Holes Words
+open Words
 open scoped List
 
 variable {α Q : Type*} [DecidableEq α] [DecidableEq Q]
@@ -127,10 +127,10 @@ private theorem prefix_cancel_future {z v t : List α}
 omit [DecidableEq α] [DecidableEq Q] [DecidableRel R] in
 /-- A pending comparison already prevents a hole before its continuation. -/
 theorem pending_not_hole (T : Set Q) {w t : List α} (h : Pending M R w t) :
-    ¬ IsReaderHole M R T w := by
+    ¬ (⟨M, R, T⟩ : Reader α Q).IsHole w := by
   obtain ⟨u, v, z, rfl, hv, hr, hp⟩ := h
   intro hh
-  have hn := (isReaderHole_iff M R T _).mp hh |>.2
+  have hn := ((⟨M, R, T⟩ : Reader α Q).isHole_iff _).mp hh |>.2
   apply hn u.length (u ++ v).length
   · have := List.length_pos_iff.mpr hv
     simp only [List.length_append]; omega
@@ -182,7 +182,7 @@ private theorem advance_tracks {w : List α} {p p' : Position α} {a : α}
 omit [DecidableEq α] [DecidableEq Q] [DecidableRel R] in
 /-- A mature admitted ray supplies a suffix comparison. -/
 theorem tracks_not_hole (T : Set Q) {w : List α} {p : Position α}
-    (h : Tracks M R w p) (hm : p.mature = true) : ¬ IsReaderHole M R T w := by
+    (h : Tracks M R w p) (hm : p.mature = true) : ¬ (⟨M, R, T⟩ : Reader α Q).IsHole w := by
   obtain ⟨⟨hv, hr⟩, u, z, j, rfl, hq, hz, hlen⟩ := h
   have hp : z <+: pow p.ray.period (j + 1) := ⟨p.rest, hz⟩
   have hvz : p.ray.period <+: z :=
@@ -279,11 +279,11 @@ omit [DecidablePred (· ∈ T)] in
 /-- Coverage of a reachable product state rules out a reader hole. -/
 theorem covered_not_hole (b : ℕ) (rays : List (Ray α))
     (hv : ∀ r ∈ rays, ValidRay M R r) (w : List α)
-    (hc : Covered T (run M R b rays w)) : ¬ IsReaderHole M R T w := by
+    (hc : Covered T (run M R b rays w)) : ¬ (⟨M, R, T⟩ : Reader α Q).IsHole w := by
   have h := run_invariant M R b rays hv w
   rcases hc with hc | ⟨t, ht⟩ | ⟨p, hp, hm⟩
   · intro hh
-    exact hc (h.1 ▸ (isReaderHole_iff M R T w).mp hh |>.1)
+    exact hc (h.1 ▸ ((⟨M, R, T⟩ : Reader α Q).isHole_iff w).mp hh |>.1)
   · exact pending_not_hole M R T (h.2.2.1 t ht)
   · exact tracks_not_hole M R T (h.2.2.2 p hp) hm
 
@@ -303,7 +303,7 @@ def checkCover (cert : Cover α) : Bool :=
 
 /-- A closed cover contains the product state of every word. -/
 theorem checkCover_sound (cert : Cover α) (hc : checkCover M R T cert = true) :
-    ∀ w, ¬ IsReaderHole M R T w := by
+    ∀ w, ¬ (⟨M, R, T⟩ : Reader α Q).IsHole w := by
   simp only [checkCover, decide_eq_true_eq] at hc
   obtain ⟨hr, hi, hs⟩ := hc
   have reach (w : List α) : run M R cert.window cert.rays w ∈

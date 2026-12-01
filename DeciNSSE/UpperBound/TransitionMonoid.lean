@@ -1,19 +1,26 @@
-import DeciNSSE.Shortening.Paths
+import DeciNSSE.UpperBound.Erasure
 import DeciNSSE.Reader.LabelReader
-import DeciNSSE.Holes.Hierarchy.Reader
 import Mathlib.Data.Fintype.Card
 import Mathlib.Tactic.Ring
 
-/-! # Transformations of label-reader states
+/-! # Transition monoid bound for label readers
+
+Each word `w` acts on label-reader states by two binary relations on `Var m` (the upper
+and lower reachability graphs along `w`), two variable subsets (bottom and top readiness
+along proper prefixes), and one binary relation (common-variable readiness along proper
+prefixes). Counting these five components bounds the transition monoid by
+`2 ^ (3 * m ^ 2 + 2 * m)`.
 
 ## Main declarations
 
-- `reader_actionBound` counts the two image relations, the individual bottom
-  and top flags, and the relation witnessing a meeting at a common prefix.
+- `UpperBound.reader_actionBound`: the transition monoid of a label reader on `m`
+  variables has size at most `2 ^ (3 * m ^ 2 + 2 * m)`.
 -/
 
-namespace DeciNSSE.Shortening
-open LabelReader LetteredHierarchy CoAlignment
+namespace DeciNSSE.UpperBound
+
+open LabelReader
+
 variable {n m : ℕ}
 
 private def walk {α β : Type*} (edge : α → β → β → Prop) : List α → β → β → Prop
@@ -43,7 +50,8 @@ private theorem images (ψ : ConstraintSystem n m) (X Y : Var m) (s : State m) (
         fun ⟨x, hx, z, hxz, hzy⟩ => ⟨z, ⟨x, hx, hxz⟩, hzy⟩⟩
 
 private abbrev Signature (m : ℕ) :=
-  Finset (Var m × Var m) × Finset (Var m × Var m) × Finset (Var m) × Finset (Var m) × Finset (Var m × Var m)
+  Finset (Var m × Var m) × Finset (Var m × Var m) × Finset (Var m) × Finset (Var m) ×
+    Finset (Var m × Var m)
 
 private noncomputable def signature (ψ : ConstraintSystem n m) (w : List (Fin n)) : Signature m := by
   classical
@@ -61,7 +69,8 @@ private def applySignature : Signature m → State m → State m
      s.readyLatched || decide ((∃ x ∈ s.U, x ∈ b) ∨
        (∃ x ∈ s.L, x ∈ t) ∨ ∃ x ∈ s.U, ∃ y ∈ s.L, (x, y) ∈ r)⟩
 
-private theorem signature_eval (ψ : ConstraintSystem n m) (X Y : Var m) (w : List (Fin n)) (s : State m) :
+private theorem signature_eval (ψ : ConstraintSystem n m) (X Y : Var m) (w : List (Fin n))
+    (s : State m) :
     applySignature (signature ψ w) s = (reader ψ X Y).evalFrom s w := by
   classical
   have imgs := images ψ X Y s
@@ -87,10 +96,11 @@ private theorem signature_eval (ψ : ConstraintSystem n m) (X Y : Var m) (w : Li
       · exact Or.inr (Or.inl ⟨x, hx, i, hi, y, hy, hw⟩)
       · exact Or.inr (Or.inr ⟨x, hx, z, hz, i, hi, y, hu, hl⟩)
 
-/-- The label reader on `m` variables induces at most `2 ^ (3 * m ^ 2 + 2 * m)` word actions on
-all input masks and both latch values. -/
-theorem reader_actionBound (ψ : ConstraintSystem n m) (X Y : Var m) (R : State m → State m → Prop)
-    (T : Set (State m)) : ActionBound (ofReader (reader ψ X Y) R T) (2 ^ (3 * m ^ 2 + 2 * m)) := by
+/-- The label reader on `m` variables induces at most `2 ^ (3 * m ^ 2 + 2 * m)` word
+actions on its states. -/
+theorem reader_actionBound (ψ : ConstraintSystem n m) (X Y : Var m)
+    (adm : State m → State m → Prop) (rej : Set (State m)) :
+    ActionBound (TransitionReader.ofReader ⟨reader ψ X Y, adm, rej⟩) (2 ^ (3 * m ^ 2 + 2 * m)) := by
   classical
   refine ⟨(Finset.univ : Finset (Signature m)).image applySignature,
     Finset.card_image_le.trans ?_, ?_⟩
@@ -102,4 +112,4 @@ theorem reader_actionBound (ψ : ConstraintSystem n m) (X Y : Var m) (R : State 
     exact Finset.mem_image.mpr
       ⟨signature ψ w, Finset.mem_univ _, funext (signature_eval ψ X Y w)⟩
 
-end DeciNSSE.Shortening
+end DeciNSSE.UpperBound

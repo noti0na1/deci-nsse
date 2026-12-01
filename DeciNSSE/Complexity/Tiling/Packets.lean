@@ -50,17 +50,17 @@ private theorem data_inj : Function.Injective (Token.data : α → Token α) :=
 private theorem probes_inj : Function.Injective (probeText (α := α)) := by
   intro ps qs he
   have expand_eq (v : List (List α)) :
-      probeText v = LetteredHierarchy.expand .stop (v.map (List.map Token.data)) := by
-    simp [probeText, LetteredHierarchy.expand, List.flatMap_map]
+      probeText v = Hierarchy.expand .stop (v.map (List.map Token.data)) := by
+    simp [probeText, Hierarchy.expand, List.flatMap_map]
   have noStop (v : List (List α)) : ∀ X ∈ v.map (List.map Token.data), Token.stop ∉ X := by
     rintro _ hX
     obtain ⟨x, _, rfl⟩ := List.mem_map.mp hX
     simp
   have hp : ps.map (List.map Token.data) <+: qs.map (List.map Token.data) :=
-    (LetteredHierarchy.expand_prefix_iff (noStop ps) (noStop qs)).mp
+    (Hierarchy.expand_prefix_iff (noStop ps) (noStop qs)).mp
       (by rw [← expand_eq ps, ← expand_eq qs, he])
   have hq : qs.map (List.map Token.data) <+: ps.map (List.map Token.data) :=
-    (LetteredHierarchy.expand_prefix_iff (noStop qs) (noStop ps)).mp
+    (Hierarchy.expand_prefix_iff (noStop qs) (noStop ps)).mp
       (by rw [← expand_eq qs, ← expand_eq ps, he])
   exact List.map_injective_iff.mpr (List.map_injective_iff.mpr data_inj)
     (hp.eq_of_length (le_antisymm hp.length_le hq.length_le))

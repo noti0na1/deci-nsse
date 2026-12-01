@@ -9,7 +9,6 @@ import DeciNSSE.Complexity.Tiling.Numbering
 -/
 
 namespace DeciNSSE.Complexity.Tiling
-open Holes
 open scoped List
 variable {α β : Type*}
 
@@ -239,7 +238,7 @@ theorem hole_iff (w : List β) :
     (M.decode C.phases C.parse).Hole w ↔ ∃ u, M.Hole u ∧ w = C.encode u := by
   let P := C.numbering M
   change P.table.Hole w ↔ _
-  simp only [StoppingTable.Hole, isReaderHole_iff, Finset.mem_coe]
+  simp only [StoppingTable.Hole, Reader.isHole_iff, StoppingTable.toReader, Finset.mem_coe]
   rw [C.state_target M]
   constructor
   · rintro ⟨⟨u,rfl,ht⟩, clear⟩

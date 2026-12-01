@@ -20,7 +20,9 @@ private def square0 (left : Finset (Fin 2)) : Square (Fin 2) where
   bottom := Finset.univ
 
 private def hole {α : Type} [DecidableEq α] (M : StoppingTable α) (w : List α) : Bool :=
-  letI : Decidable (M.Hole w) := Holes.decHole M.dfa _ _ w
+  letI : DecidableRel M.toReader.admitted := fun q r => inferInstanceAs (Decidable ((q, r) ∈ M.pairs))
+  letI : DecidablePred (· ∈ M.toReader.rejected) := fun q => inferInstanceAs (Decidable (q ∈ M.target))
+  letI : Decidable (M.Hole w) := inferInstanceAs (Decidable (M.toReader.IsHole w))
   decide (M.Hole w)
 
 private def singletonChecks :=

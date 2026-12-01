@@ -60,8 +60,8 @@ theorem emit_correct (hn : 0 < n) (M : StoppingTable (Fin n)) :
   have sep := (Emitter.separated M).signed c
   have left (w) : SideHole c Z.system Z.x Z.y .left w ↔ M.Hole w := by
     apply (Emitter.left_hole M hn (singleTrack _ false) sep w).trans
-    simp only [StoppingTable.Hole, Holes.isReaderHole_iff, Finset.mem_coe, CoAlignment.IsComp,
-      singleTrack, forall_true_left, and_imp]
+    simp only [StoppingTable.Hole, Reader.isHole_iff, StoppingTable.toReader, Finset.mem_coe,
+      IsComparison, singleTrack, forall_true_left, and_imp]
   have right (w) : ¬ SideHole c Z.system Z.x Z.y .right w :=
     Emitter.right_clear M hn (singleTrack _ true) sep w
   exact ⟨sat, left, right, entails_of_holes sat (exists_congr left) right⟩
@@ -124,7 +124,7 @@ theorem lifted_holes (hn : 2 ≤ n) (c : Fin n → Bool) (M : StoppingTable (Fin
   intro w
   apply (Emitter.left_hole B (by omega) (doubleTrack _ c false) sep w).trans
   apply Iff.trans _ (doubleTable_hole_iff hn M w)
-  rw [StoppingTable.Hole, Holes.isReaderHole_iff]
+  rw [StoppingTable.Hole, Reader.isHole_iff, StoppingTable.toReader]
   apply and_congr_right
   intro _
   constructor

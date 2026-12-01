@@ -35,7 +35,7 @@ theorem tokenReader_hole_iff [DecidableEq D] (I : Square D) (e : D ≃ Fin t) (w
     rw [← List.replicate_succ']; simp [copies,List.flatMap_def]
   constructor
   · intro hole
-    have target := ((Holes.isReaderHole_iff ..).mp hole).1
+    have target := ((Reader.isHole_iff ..).mp hole).1
     have final := (Controller.final_iff I e _).mp target
     obtain ⟨ps,hl,rfl⟩ := Controller.render_of_final I final
     obtain rfl | ⟨qs,P,rfl⟩ := List.eq_nil_or_concat' ps

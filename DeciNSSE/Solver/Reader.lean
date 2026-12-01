@@ -22,7 +22,7 @@ preserves acceptance and admissions, so the packed reader has the same hole lang
 -/
 
 namespace DeciNSSE.Solver
-open Mask LabelReader Holes
+open Mask LabelReader
 attribute [-simp] BitVec.getLsbD_eq_getElem
 variable {n m k : ℕ}
 
@@ -197,19 +197,25 @@ theorem packedReader_eval (ψ : ConstraintSystem n m) (X Y : Var m) (w : List (F
     exact (packedReader_step ψ X Y _ a).trans
       (congrArg (fun s => (LabelReader.reader ψ X Y).step s a) ih)
 
+/-- Bundle a packed reader as a `Reader`. -/
+def PackedReader.toReader (r : PackedReader n (2 * k)) : Reader (Fin n) (PackedState (2 * k)) where
+  dfa := r.machine
+  admitted s t := admitted s t = true
+  rejected := {s | r.accept s = false}
+
 /-- Decoding preserves the entire hole language. -/
 theorem packedReader_hole (ψ : ConstraintSystem n (2 * k)) (X Y : Var (2 * k)) (w : List (Fin n)) :
-    IsReaderHole (packedReader ψ X Y).machine (fun s t => admitted s t = true)
-      {s | (packedReader ψ X Y).accept s = false} w ↔
-    IsReaderHole (LabelReader.reader ψ X Y) LabelReader.Admitted (LabelReader.rejected ψ) w := by
-  simp only [isReaderHole_iff, Set.mem_ofPred_eq, Bool.eq_false_iff,
-    admitted_spec, packedReader_eval, LabelReader.rejected]
-  apply and_congr _ Iff.rfl
-  apply not_congr
-  exact (packedReader_accept ψ X Y _).trans (by rw [packedReader_eval])
+    (packedReader ψ X Y).toReader.IsHole w ↔ (LabelReader.toReader ψ X Y).IsHole w := by
+  refine Reader.isHole_of_hom (R := (packedReader ψ X Y).toReader)
+    (R' := LabelReader.toReader ψ X Y) PackedState.decode ?_ ?_ ?_ ?_ w
+  · exact packedReader_start ψ X Y
+  · exact packedReader_step ψ X Y
+  · intro s
+    change (packedReader ψ X Y).accept s = false ↔ ¬ LabelReader.Accept ψ s.decode
+    rw [Bool.eq_false_iff, ← packedReader_accept ψ X Y s]
+  · exact admitted_spec
 
-/-- The packed reader of the side `θ` of the query `ϕ ⊨? x ≤ y`, the packed counterpart
-of `LabelReader.sideReader`. -/
+/-- The packed reader of side `θ` of the query `ϕ ⊨? x ≤ y`. -/
 abbrev packedSideReader (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) (θ : Side) :
     PackedReader n (2 * k) :=
   packedReader (signed c ϕ) (Spine.sideQuery x y θ).1 (Spine.sideQuery x y θ).2
@@ -217,9 +223,7 @@ abbrev packedSideReader (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : 
 /-- The packed side reader has the holes of the label reader of that side. -/
 theorem packedSideReader_hole (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (θ : Side) (w : List (Fin n)) :
-    IsReaderHole (packedSideReader c ϕ x y θ).machine (fun s t => admitted s t = true)
-      {s | (packedSideReader c ϕ x y θ).accept s = false} w ↔
-    IsReaderHole (sideReader c ϕ x y θ) Admitted (sideRejected c ϕ) w :=
+    (packedSideReader c ϕ x y θ).toReader.IsHole w ↔ SideHole c ϕ x y θ w :=
   packedReader_hole _ _ _ w
 
 /-- The packed readers of the top-prefix and the bottom-prefix side. They differ in

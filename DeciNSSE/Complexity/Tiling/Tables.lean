@@ -1,4 +1,4 @@
-import DeciNSSE.Holes.Basic
+import DeciNSSE.Reader.Basic
 
 /-! # Finite stopping tables
 
@@ -9,7 +9,6 @@ import DeciNSSE.Holes.Basic
 -/
 
 namespace DeciNSSE.Complexity.Tiling
-open Holes
 variable {α σ : Type*}
 
 /-- Finite stopping tables with an absorbing nontarget sink and irreflexive admissions. -/
@@ -59,9 +58,15 @@ theorem StoppingTable.not_target_after_target (M : StoppingTable α) {q : Fin M.
     rw [M.stop q hq, M.evalFrom_sink]
     exact M.sink_clear
 
+/-- View a stopping table as a `Reader`. -/
+def StoppingTable.toReader (M : StoppingTable α) : Reader α (Fin M.size) where
+  dfa := M.dfa
+  admitted q r := (q, r) ∈ M.pairs
+  rejected := ↑M.target
+
 /-- A table hole is a word reaching a target without an admitted comparison of suffixes. -/
-def StoppingTable.Hole (M : StoppingTable α) :=
-  IsReaderHole M.dfa (fun q r => (q, r) ∈ M.pairs) (↑M.target)
+def StoppingTable.Hole (M : StoppingTable α) (w : List α) : Prop :=
+  M.toReader.IsHole w
 
 /-- Number the start state first, placing the absorbing sink at the index just past the listed
 states. Missing transitions, including transitions to unlisted states, go to the sink. -/

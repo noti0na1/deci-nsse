@@ -53,8 +53,7 @@ theorem extractRegular_spec {c : Fin n → Bool} {ϕ : ConstraintSystem n k}
 /-- Check satisfiability and whether the supplied word is a hole of its side. -/
 def refutesB (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (θ : Side) (w : List (Fin n)) : Bool :=
-  satB c ϕ && decide (Holes.IsReaderHole
-    (LabelReader.sideReader c ϕ x y θ) LabelReader.Admitted (LabelReader.sideRejected c ϕ) w)
+  satB c ϕ && decide (LabelReader.SideHole c ϕ x y θ w)
 
 /-- The Boolean certificate holds exactly for unsafe words. -/
 theorem refutesB_iff_unsafe (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)

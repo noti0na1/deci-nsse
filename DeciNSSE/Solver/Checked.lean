@@ -31,7 +31,7 @@ packed check `checkEntailmentPacked`, with its own soundness theorem.
 -/
 
 namespace DeciNSSE.Solver.Checked
-open Certificates Holes LabelReader
+open Certificates LabelReader
 open scoped List
 variable {n k : ℕ}
 
@@ -64,9 +64,8 @@ def checkHole (r : PackedReader n (2 * k)) (w : List (Fin n)) : Bool :=
 
 /-- The packed hole check accepts exactly the holes of the packed reader. -/
 theorem checkHole_iff (r : PackedReader n (2 * k)) (w : List (Fin n)) :
-    checkHole r w = true ↔ IsReaderHole r.machine (fun s t => admitted s t = true)
-      {s | r.accept s = false} w := by
-  simp only [checkHole, decide_eq_true_eq, Mask.table_eq, isReaderHole_iff,
+    checkHole r w = true ↔ r.toReader.IsHole w := by
+  simp only [checkHole, decide_eq_true_eq, Mask.table_eq, Reader.isHole_iff, PackedReader.toReader,
     Set.mem_ofPred_eq, Bool.eq_false_iff]
   apply and_congr_right
   intro _

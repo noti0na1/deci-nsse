@@ -1,5 +1,5 @@
 import DeciNSSE.Spine.Events
-import DeciNSSE.RejectedTail.Basic
+import DeciNSSE.Reader.RejectedPath
 import DeciNSSE.Satisfiability.BoundSets
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Powerset
@@ -27,7 +27,7 @@ word read so far.
 
 namespace DeciNSSE.LabelReader
 
-open SignDuality RejectedTail Spine
+open SignDuality Spine
 
 /-- A label state: upper labels `U`, lower labels `L`, readiness latch `readyLatched`. -/
 @[ext]
@@ -246,12 +246,30 @@ section Interface
 
 variable {ψ : ConstraintSystem n (2 * k)} {X Y : Var (2 * k)}
 
+/-- Bundle the label DFA, admission relation, and rejected states into a `Reader`. -/
+def toReader (ψ : ConstraintSystem n (2 * k)) (X Y : Var (2 * k)) :
+    Reader (Fin n) (State (2 * k)) where
+  dfa := reader ψ X Y
+  admitted := Admitted
+  rejected := rejected ψ
+
+instance instDecidableToReaderAdmitted (ψ : ConstraintSystem n (2 * k)) (X Y : Var (2 * k)) :
+    DecidableRel (toReader ψ X Y).admitted :=
+  instDecidableRelAdmitted
+
+instance instDecidableToReaderRejected (ψ : ConstraintSystem n (2 * k)) (X Y : Var (2 * k)) :
+    DecidablePred (· ∈ (toReader ψ X Y).rejected) :=
+  instDecidableMemRejected ψ
+
 /-- The label reader has the rejected-path property: a prefix between two rejected
 prefixes is rejected, and on a rejected word every admitted comparison ends at or before
 the first rejected prefix. -/
-instance instRejectedPath : RejectedPath (reader ψ X Y) Admitted (rejected ψ) where
+instance instRejectedPath : (toReader ψ X Y).RejectedPath where
   between := by
     intro v u w hvu huw hv hw
+    change (reader ψ X Y).eval v ∈ rejected ψ at hv
+    change (reader ψ X Y).eval w ∈ rejected ψ at hw
+    change (reader ψ X Y).eval u ∈ rejected ψ
     rw [mem_rejected_iff] at hv hw ⊢
     obtain ⟨τ₂, rfl⟩ := huw
     intro hacc
@@ -265,12 +283,12 @@ instance instRejectedPath : RejectedPath (reader ψ X Y) Admitted (rejected ψ) 
       by_cases hτ : τ₁ = []
       · subst τ₁; rw [List.append_nil] at hacc; exact hv hacc
       · exact hv (Or.inr (childAt_of_upper hτ hp))
-  cone := by
+  earlyAdmission := by
     intro w J _ hJ s e hse he _ hr
     by_contra hlt
     rw [not_le] at hlt
     have hc : ¬ ChildAt ψ X (w.take J) := by
-      have h := hJ.2.1
+      have h : (reader ψ X Y).eval (w.take J) ∈ rejected ψ := hJ.2.1
       rw [mem_rejected_iff] at h
       exact fun hc => h (Or.inr hc)
     have hτ : (w.drop J).take (e - J) ≠ [] := by

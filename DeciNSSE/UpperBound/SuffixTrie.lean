@@ -1,29 +1,30 @@
-import DeciNSSE.Shortening.Paths
+import DeciNSSE.UpperBound.Erasure
 import Mathlib.Tactic.ByContra
 
-/-! # Dictionaries of shared suffixes
+/-! # Suffix-coherent dictionaries via suffix tries
 
-At a fork, split the dictionary into two groups with different last letters.
-The common suffix above the fork is one segment, even when many blocks use
-it. An endpoint at a fork has the empty remaining path.
+Recursively splitting a finite block dictionary along the maximal common suffix compresses
+each shared suffix segment once, producing a coherent family of valid decorated paths whose
+suffix trie has at most `2 * |B| * K` edges.
 
 ## Main declarations
 
-- `trieEdges` collects the distinct nonempty suffixes of the dictionary.
-- `Path.Coherent` says that a retained suffix determines its decorated path.
-- `Path.exists_dictionary` constructs simultaneously valid paths for a dictionary.
+- `UpperBound.trieEdges`: the distinct nonempty suffixes of a dictionary.
+- `UpperBound.Path.Coherent`: equal visible suffixes lift to identical chunk paths.
+- `UpperBound.Path.exists_dictionary`: constructs a suffix-coherent compressed dictionary.
 -/
 
-namespace DeciNSSE.Shortening
-open CoAlignment LetteredHierarchy
+namespace DeciNSSE.UpperBound
+
+open Hierarchy
 open scoped List
+
 variable {Γ C : Type*}
 
-/-- Each nonroot trie vertex names the edge from its parent. -/
+/-- Each nonroot edge of the reversed-word trie is named by a nonempty suffix. -/
 def trieEdges [DecidableEq Γ] (B : Finset (List Γ)) : Finset (List Γ) :=
   B.biUnion fun w => w.tails.toFinset.erase []
 
-/-- A trie edge is named by a nonempty suffix of some block in the dictionary. -/
 theorem mem_trieEdges [DecidableEq Γ] {B : Finset (List Γ)} {s : List Γ} :
     s ∈ trieEdges B ↔ s ≠ [] ∧ ∃ w ∈ B, s <:+ w := by
   simp [trieEdges, List.mem_tails]
@@ -166,9 +167,9 @@ private theorem coherent_union [DecidableEq Γ] {F G : Finset (List (Chunk Γ))}
   · exact (cross hy hx hq hp he.symm).symm
   · exact hg _ hx _ hy _ _ hp hq he
 
-/-- Construct a dictionary of valid, suffix-coherent decorated paths. The extra `K` on the
-left strengthens the induction hypothesis to absorb the common suffix above each binary fork. -/
-theorem exists_dictionary [DecidableEq Γ] (D : Lettered Γ C) {K : ℕ} (hK : ActionBound D K)
+/-- Construct a dictionary of valid, suffix-coherent decorated paths whose suffix trie has
+at most `2 * B.card * K - K` edges. -/
+theorem exists_dictionary [DecidableEq Γ] (D : TransitionReader Γ C) {K : ℕ} (hK : ActionBound D K)
     (B : Finset (List Γ)) (hne : B.Nonempty) :
     ∃ F : Finset (List (Chunk Γ)), F.image original = B ∧ Coherent F ∧
       (∀ p ∈ F, ∀ q, Valid D q p) ∧
@@ -201,8 +202,7 @@ theorem exists_dictionary [DecidableEq Γ] (D : Lettered Γ C) {K : ℕ} (hK : A
     · intro p hp q
       obtain ⟨p, hpF, rfl⟩ := Finset.mem_image.mp hp
       exact valid_append.mpr ⟨(Finset.mem_union.mp hpF).elim
-        (fun h => vf _ h _) (fun h => vg _ h _),
-        vz _⟩
+        (fun h => vf _ h _) (fun h => vg _ h _), vz _⟩
     · have hd : Disjoint A B := Finset.disjoint_left.mpr (fun _ h₁ h₂ => sep _ h₁ _ h₂ rfl)
       have hadd : ((A ∪ B).image (· ++ s)).card = A.card + B.card := by
         rw [Finset.card_image_of_injective _ (fun _ _ h => List.append_cancel_right h),
@@ -220,4 +220,5 @@ theorem exists_dictionary [DecidableEq Γ] (D : Lettered Γ C) {K : ℕ} (hK : A
       omega
 
 end Path
-end DeciNSSE.Shortening
+
+end DeciNSSE.UpperBound

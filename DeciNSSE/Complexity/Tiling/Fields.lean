@@ -1,4 +1,4 @@
-import DeciNSSE.Holes.Hierarchy.Expansion
+import DeciNSSE.Reader.Hierarchy.Expansion
 import Mathlib.Tactic.ByContra
 
 /-! # Comparisons between delimited fields
@@ -10,7 +10,7 @@ import Mathlib.Tactic.ByContra
 -/
 
 namespace DeciNSSE.Complexity.Tiling
-open CoAlignment LetteredHierarchy
+open Hierarchy
 open scoped List
 variable {α : Type*}
 
@@ -24,7 +24,7 @@ def cutColor (w : List α) : ℕ → Option α
 either field carries the field-start sentinel `none`. -/
 def mismatch (w : List α) (s e : ℕ) (a b : List α) (skipStart : Bool) : Prop :=
   ∃ i ≤ a.length, ∃ j ≤ b.length, (skipStart = true → 0 < i) ∧
-    IsComp w (s + i) (e + j) ∧ cutColor a i ≠ cutColor b j
+    IsComparison w (s + i) (e + j) ∧ cutColor a i ≠ cutColor b j
 
 private def Aligned (a b : List α) (skip : Bool) : Prop :=
   ∀ x y z, x ++ z = a → y ++ z = b → (skip = true → x ≠ []) → x.getLast? = y.getLast?
@@ -83,14 +83,14 @@ theorem clear_fields_iff {w u v a b tail rest : List α} {d : α}
     (¬ mismatch w u.length v.length a b skip) ↔ if skip then a <:+ b else a = b := by
   rw [← aligned_iff]
   have compare (i j : ℕ) (hi : i ≤ a.length) (hj : j ≤ b.length) :
-      IsComp w (u.length + i) (v.length + j) ↔ a.drop i = b.drop j := by
+      IsComparison w (u.length + i) (v.length + j) ↔ a.drop i = b.drop j := by
     have hu : w.drop (u.length + i) = a.drop i ++ d :: rest := by
       rw [h₁, List.drop_length_add_append, List.drop_append_of_le_length hi]
     have hv : w.drop (v.length + j) = b.drop j ++ d :: tail := by
       rw [h₂, List.drop_length_add_append, List.drop_append_of_le_length hj]
     have hs : u.length + i < v.length + j := by omega
     have he : v.length + j ≤ w.length := by rw [h₂]; simp; omega
-    simp only [IsComp, hs, he, true_and, hu, hv]
+    simp only [IsComparison, hs, he, true_and, hu, hv]
     rw [mark_prefix_iff (fun hm => hb (List.mem_of_mem_drop hm))
       (fun hm => ha (List.mem_of_mem_drop hm))]
     simp [ht, eq_comm]

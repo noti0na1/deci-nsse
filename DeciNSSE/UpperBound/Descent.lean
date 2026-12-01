@@ -1,23 +1,30 @@
-import DeciNSSE.Shortening.Blocks
-import DeciNSSE.Holes.Depth
+import DeciNSSE.UpperBound.BlockCompression
+import DeciNSSE.Reader.Hierarchy.Canonical
+import DeciNSSE.Data.Words
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
 
 /-! # Descent through the canonical hierarchy
 
+Starting from a shortened unary hole of length at most `N + d` at the canonical depth `d`,
+alternating block compression (`exists_shortening`) and expansion descends to level `0`
+with final length at most `(N + d) * (1 + 2 * K) ^ (d * (d + 1) / 2)`.
+
 ## Main declarations
 
-- `descentBound` bounds the length after expanding a shortened unary hole.
-- `exists_short_hole` uses the markers and depth of the given word.
+- `UpperBound.descentBound`, `UpperBound.descentBound_mono`: length allowance after
+  descending through `d` levels.
+- `UpperBound.exists_short_hole`: shortens any hole of a transition reader using its
+  canonical depth and a uniform action bound on lower levels.
 -/
 
-namespace DeciNSSE.Shortening
-open CoAlignment LetteredHierarchy HierarchyDepth
+namespace DeciNSSE.UpperBound
 
-/-- Length allowance after expanding through `d` levels. -/
-def descentBound (N d K : ℕ) := (N + d) * (1 + 2 * K) ^ (d * (d + 1) / 2)
+open Hierarchy
 
-/-- `descentBound` is monotone in the depth `d` and action bound `K`. -/
+/-- Length allowance after expanding through `d` levels with action bound `K`. -/
+def descentBound (N d K : ℕ) : ℕ := (N + d) * (1 + 2 * K) ^ (d * (d + 1) / 2)
+
 theorem descentBound_mono {N d d' K K' : ℕ} (hd : d ≤ d') (hK : K ≤ K') :
     descentBound N d K ≤ descentBound N d' K' := by
   unfold descentBound
@@ -25,6 +32,7 @@ theorem descentBound_mono {N d d' K K' : ℕ} (hd : d ≤ d') (hK : K ≤ K') :
   omega
 
 section Expansion
+
 variable {Γ : Type*} [DecidableEq Γ] {B : Finset (List Γ)}
 
 /-- A block has one distinct nonempty suffix for each letter position. -/
@@ -67,36 +75,31 @@ private theorem expand_support (ℓ : Γ) {v : List (List Γ)} (hv : ∀ x ∈ v
     ((Finset.card_insert_le _ _).trans (Nat.add_le_add_right (support_le_card_trieEdges B) _))
 
 private theorem expand_length (ℓ : Γ) (v : List (List Γ)) (hv : ∀ x ∈ v, x ∈ B) :
-    (expand ℓ v).length ≤ v.length * ((trieEdges B).card + 1) := by
-  induction v with
-  | nil => simp
-  | cons x v ih =>
-    have h := length_le_card_trieEdges (hv _ List.mem_cons_self)
-    have ht := ih (fun y hy => hv y (List.mem_cons_of_mem _ hy))
-    simp only [expand_cons, List.length_append, List.length_cons, Nat.succ_mul]
-    omega
+    (expand ℓ v).length ≤ v.length * ((trieEdges B).card + 1) :=
+  Words.length_flatMap_le v (· ++ [ℓ]) fun x hx => by
+    simpa using Nat.add_le_add_right (length_le_card_trieEdges (hv x hx)) 1
 
 end Expansion
 
-/-- Shorten a level-`(j + 1)` hole and expand it to level `j`. The resulting word uses only
-letters from `hierOf w j` because each shortened block is a subsequence of an original block. -/
-private theorem descend_one {Γ C : Type*} [DecidableEq Γ] [Inhabited Γ]
-    (D : Lettered Γ C) {w : List Γ} (hw : w ≠ []) (j : ℕ) (v : List (Alph Γ (j + 1)))
-    (hv : (tower D (markOf w) (j + 1)).IsHole v) (sub : ∀ x ∈ v, x ∈ hierOf w (j + 1))
-    {K : ℕ} (hK : ActionBound (tower D (markOf w) j) K) :
-    ∃ u : List (Alph Γ j), (tower D (markOf w) j).IsHole u ∧
-      (∀ a ∈ u, a ∈ hierOf w j) ∧
+private theorem descend_one {Γ C : Type*} [DecidableEq Γ]
+    (D : TransitionReader Γ C) {w : List Γ} (hw : w ≠ []) (j : ℕ)
+    (v : List (BlockAlph Γ (j + 1)))
+    (hv : (derivedReader D (marker hw) (j + 1)).IsHole v)
+    (sub : ∀ x ∈ v, x ∈ blockHierarchy w (j + 1))
+    {K : ℕ} (hK : ActionBound (derivedReader D (marker hw) j) K) :
+    ∃ u : List (BlockAlph Γ j), (derivedReader D (marker hw) j).IsHole u ∧
+      (∀ a ∈ u, a ∈ blockHierarchy w j) ∧
       u.toFinset.card ≤ (1 + 2 * K) * v.toFinset.card ∧
       u.length ≤ v.length * ((1 + 2 * K) * v.toFinset.card) := by
   classical
-  let B : Finset (List (Alph Γ j)) := v.toFinset
-  let ℓ := markOf w j
-  obtain ⟨f, _, hf, hcost, hh⟩ := exists_shortening (tower D (markOf w) j) ℓ B hK
+  let B : Finset (List (BlockAlph Γ j)) := v.toFinset
+  let ℓ := marker hw j
+  obtain ⟨f, _, hf, hcost, hh⟩ := exists_shortening (derivedReader D (marker hw) j) ℓ B hK
   have small := hh v (fun _ h => List.mem_toFinset.mpr h) hv
   have ha : ∀ X ∈ v.map f, ℓ ∉ X := by
     intro X hx
     obtain ⟨Y, hy, rfl⟩ := List.mem_map.mp hx
-    exact fun h => avoid_hierOf j _ (sub _ hy) ((hf _ (List.mem_toFinset.mpr hy)).subset h)
+    exact fun h => avoid_blockHierarchy hw j _ (sub _ hy) ((hf _ (List.mem_toFinset.mpr hy)).subset h)
   have hB : 0 < B.card := by
     obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ hv.ne_nil
     exact Finset.card_pos.mpr ⟨x, List.mem_toFinset.mpr hx⟩
@@ -106,14 +109,14 @@ private theorem descend_one {Γ C : Type*} [DecidableEq Γ] [Inhabited Γ]
   have memB (X) (hx : X ∈ v.map f) : X ∈ B.image f := by
     obtain ⟨Y, hy, rfl⟩ := List.mem_map.mp hx
     exact Finset.mem_image_of_mem _ (List.mem_toFinset.mpr hy)
-  refine ⟨expand ℓ (v.map f), (isHole_der_iff _ _ _ small.ne_nil ha).mp small, ?_,
+  refine ⟨expand ℓ (v.map f), (isHole_derived_iff _ _ _ small.ne_nil ha).mp small, ?_,
     (expand_support ℓ memB).trans allowance, ?_⟩
   · intro a ha
     obtain ⟨X, hx, ha⟩ := mem_expand.mp ha
     obtain ⟨Y, hy, rfl⟩ := List.mem_map.mp hx
     rcases List.mem_append.mp ha with h | h
     · exact mem_lower_dictionary hw (sub _ hy) ((hf _ (List.mem_toFinset.mpr hy)).subset h)
-    · rw [List.mem_singleton.mp h]; exact markOf_mem hw j
+    · rw [List.mem_singleton.mp h]; exact marker_mem hw j
   · simpa using (expand_length ℓ _ memB).trans (Nat.mul_le_mul_left _ allowance)
 
 private theorem triangular_succ (r : ℕ) :
@@ -122,18 +125,19 @@ private theorem triangular_succ (r : ℕ) :
   exact Nat.add_mul_div_right _ _ (by decide)
 
 /-- Every hole `w` of `D` yields a hole `u` of `D` of length at most
-`descentBound (Fintype.card C) (depth w) K`, given a uniform action bound `K` on all levels
-below `depth w`. -/
-theorem exists_short_hole {Γ C : Type*} [DecidableEq Γ] [Inhabited Γ] [Fintype C]
-    (D : Lettered Γ C) {w : List Γ} (hw : D.IsHole w) {K : ℕ}
-    (hK : ∀ j < depth w, ActionBound (tower D (markOf w) j) K) :
+`descentBound (Fintype.card C) (depth w) K`, given a uniform action bound `K` on all
+levels below `depth w`. -/
+theorem exists_short_hole {Γ C : Type*} [DecidableEq Γ] [Fintype C]
+    (D : TransitionReader Γ C) {w : List Γ} (hw : D.IsHole w) {K : ℕ}
+    (hK : ∀ j < depth w, ActionBound (derivedReader D (marker hw.ne_nil) j) K) :
     ∃ u, D.IsHole u ∧ u.length ≤ descentBound (Fintype.card C) (depth w) K := by
   classical
   let d := depth w
   let b := 1 + 2 * K
   let N := Fintype.card C
-  have go (j r : ℕ) (sum : j + r = d) (v : List (Alph Γ j))
-      (hv : (tower D (markOf w) j).IsHole v) (sub : ∀ x ∈ v, x ∈ hierOf w j)
+  have go (j r : ℕ) (sum : j + r = d) (v : List (BlockAlph Γ j))
+      (hv : (derivedReader D (marker hw.ne_nil) j).IsHole v)
+      (sub : ∀ x ∈ v, x ∈ blockHierarchy w j)
       (hs : v.toFinset.card ≤ b ^ r) (hl : v.length ≤ (N + d) * b ^ (r * (r + 1) / 2)) :
       ∃ u, D.IsHole u ∧ u.length ≤ descentBound N d K := by
     induction j generalizing r with
@@ -148,13 +152,13 @@ theorem exists_short_hole {Γ C : Type*} [DecidableEq Γ] [Inhabited Γ] [Fintyp
       refine ih (r + 1) (by omega) u hu hsub (hsize.trans hb) ?_
       rw [triangular_succ, pow_add, ← Nat.mul_assoc]
       exact hlen.trans (Nat.mul_le_mul hl hb)
-  obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ (hierOf_ne_nil hw.ne_nil d)
-  have hr : hierOf w d = List.replicate (hierOf w d).length x :=
+  obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ (blockHierarchy_ne_nil hw.ne_nil d)
+  have hr : blockHierarchy w d = List.replicate (blockHierarchy w d).length x :=
     List.eq_replicate_iff.mpr ⟨rfl, fun a ha => isUnary_depth w a ha x hx⟩
-  have hh := (isHole_hierOf_iff hw.ne_nil D d).mpr hw
-  obtain ⟨m, _, hm, hmH⟩ := (exists_unary_hole_iff (tower D (markOf w) d) x).mp
-    ⟨(hierOf w d).length, by rw [← hr]; exact hh⟩
-  rw [card_cores d] at hm
+  have hh := (isHole_blockHierarchy_iff hw.ne_nil D d).mpr hw
+  obtain ⟨m, _, hm, hmH⟩ := (exists_unary_hole_iff (derivedReader D (marker hw.ne_nil) d) x).mp
+    ⟨(blockHierarchy w d).length, by rw [← hr]; exact hh⟩
+  rw [card_levelState d] at hm
   refine go d 0 (by omega) _ hmH (fun a ha => List.eq_of_mem_replicate ha ▸ hx) ?_ (by simpa)
   rw [pow_zero]
   apply Finset.card_le_one.mpr
@@ -162,4 +166,4 @@ theorem exists_short_hole {Γ C : Type*} [DecidableEq Γ] [Inhabited Γ] [Fintyp
   exact (List.eq_of_mem_replicate (List.mem_toFinset.mp ha)).trans
     (List.eq_of_mem_replicate (List.mem_toFinset.mp hb)).symm
 
-end DeciNSSE.Shortening
+end DeciNSSE.UpperBound

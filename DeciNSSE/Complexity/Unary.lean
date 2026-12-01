@@ -39,8 +39,6 @@ namespace DeciNSSE
 
 namespace Complexity.Unary
 
-open Holes RejectedTail
-
 section Bound
 
 variable {α Q : Type*} [Subsingleton α]
@@ -53,13 +51,13 @@ theorem eq_of_length_eq {u v : List α} (h : u.length = v.length) : u = v :=
 theorem prefix_of_length_le {u v : List α} (h : u.length ≤ v.length) : u <+: v :=
   List.prefix_iff_eq_take.mpr (eq_of_length_eq (by simp only [List.length_take]; omega))
 
-variable (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
+variable (R : Reader α Q)
 
-/-- Truncating a hole to any prefix whose endpoint lies in the target yields a hole. -/
-theorem isReaderHole_take {w : List α} (hw : IsReaderHole M R T w) {J : ℕ}
-    (hJ : J ≤ w.length) (hT : M.eval (w.take J) ∈ T) :
-    IsReaderHole M R T (w.take J) := by
-  rw [isReaderHole_iff] at hw ⊢
+/-- Truncating a hole to any prefix whose endpoint is rejected yields a hole. -/
+theorem isHole_take {w : List α} (hw : R.IsHole w) {J : ℕ}
+    (hJ : J ≤ w.length) (hT : R.dfa.eval (w.take J) ∈ R.rejected) :
+    R.IsHole (w.take J) := by
+  rw [Reader.isHole_iff] at hw ⊢
   refine ⟨hT, fun s e hse he _ => ?_⟩
   rw [List.length_take_of_le hJ] at he
   rw [List.take_take, List.take_take, min_eq_left (by omega), min_eq_left he]
@@ -67,40 +65,40 @@ theorem isReaderHole_take {w : List α} (hw : IsReaderHole M R T w) {J : ℕ}
 
 /-- Equal states at two cuts stay equal after the same number of further letters. -/
 theorem eval_take_add {w : List α} {i j t : ℕ} (hij : i ≤ j) (hjt : j + t ≤ w.length)
-    (h : M.eval (w.take i) = M.eval (w.take j)) :
-    M.eval (w.take (i + t)) = M.eval (w.take (j + t)) := by
+    (h : R.dfa.eval (w.take i) = R.dfa.eval (w.take j)) :
+    R.dfa.eval (w.take (i + t)) = R.dfa.eval (w.take (j + t)) := by
   simp only [DFA.eval, List.take_add, DFA.evalFrom_of_append] at h ⊢
   rw [h, eq_of_length_eq (u := (w.drop i).take t) (v := (w.drop j).take t)
     (by simp only [List.length_take, List.length_drop]; omega)]
 
 /-- The states at the cuts up to the first rejected cut are pairwise distinct. -/
-theorem eval_take_ne {w : List α} {J : ℕ} (hJ : IsFirstRejectedPrefix M T w J) {i j : ℕ}
-    (hij : i < j) (hj : j ≤ J) : M.eval (w.take i) ≠ M.eval (w.take j) := by
+theorem eval_take_ne {w : List α} {J : ℕ} (hJ : R.FirstRejectedCut w J) {i j : ℕ}
+    (hij : i < j) (hj : j ≤ J) : R.dfa.eval (w.take i) ≠ R.dfa.eval (w.take j) := by
   intro h
-  have hp := eval_take_add M (t := J - j) hij.le (by have := hJ.1; omega) h
+  have hp := eval_take_add R (t := J - j) hij.le (by have := hJ.1; omega) h
   rw [show j + (J - j) = J by omega] at hp
   exact hJ.2.2 (i + (J - j)) (by omega) (hp ▸ hJ.2.1)
 
 /-- The first rejected cut lies below the number of states. -/
 theorem firstRejected_lt_card [Fintype Q] {w : List α} {J : ℕ}
-    (hJ : IsFirstRejectedPrefix M T w J) : J < Fintype.card Q := by
-  have hinj : Function.Injective fun i : Fin (J + 1) => M.eval (w.take i) := by
+    (hJ : R.FirstRejectedCut w J) : J < Fintype.card Q := by
+  have hinj : Function.Injective fun i : Fin (J + 1) => R.dfa.eval (w.take i) := by
     intro i j h
     rcases lt_trichotomy (i : ℕ) j with hlt | heq | hgt
-    · exact absurd h (eval_take_ne M T hJ hlt (by omega))
+    · exact absurd h (eval_take_ne R hJ hlt (by omega))
     · exact Fin.ext heq
-    · exact absurd h.symm (eval_take_ne M T hJ hgt (by omega))
+    · exact absurd h.symm (eval_take_ne R hJ hgt (by omega))
   have := Fintype.card_le_of_injective _ hinj
   rw [Fintype.card_fin] at this
   omega
 
 /-- A reader over a one-letter alphabet with `N` states that has a hole has one
 of length at most `N - 1`, namely its prefix up to the first rejected cut. -/
-theorem exists_hole_length_le [Fintype Q] {w : List α} (hw : IsReaderHole M R T w) :
-    ∃ v, IsReaderHole M R T v ∧ v.length ≤ Fintype.card Q - 1 := by
-  obtain ⟨J, hJ⟩ := exists_firstRejectedPrefix M T ((isReaderHole_iff M R T w).mp hw).1
-  refine ⟨w.take J, isReaderHole_take M R T hw hJ.1 hJ.2.1, ?_⟩
-  have := firstRejected_lt_card M T hJ
+theorem exists_hole_length_le [Fintype Q] {w : List α} (hw : R.IsHole w) :
+    ∃ v, R.IsHole v ∧ v.length ≤ Fintype.card Q - 1 := by
+  obtain ⟨J, hJ⟩ := R.exists_firstRejectedCut ((R.isHole_iff w).mp hw).1
+  refine ⟨w.take J, isHole_take R hw hJ.1 hJ.2.1, ?_⟩
+  have := firstRejected_lt_card R hJ
   rw [List.length_take_of_le hJ.1]
   omega
 
@@ -130,7 +128,8 @@ theorem firstRejectedCut_eq_some_iff {fuel : ℕ} {q : Q} {J : ℕ} :
       by_cases hq : q ∈ T <;> simp [firstRejectedCut, hq]
     | succ J =>
       by_cases hq : q ∈ T
-      · refine ⟨by simp [firstRejectedCut, hq], fun h => (h.2.2 0 (Nat.succ_pos J) (by simpa using hq)).elim⟩
+      · refine ⟨by simp [firstRejectedCut, hq],
+          fun h => (h.2.2 0 (Nat.succ_pos J) (by simpa using hq)).elim⟩
       · simp only [firstRejectedCut, hq, ↓reduceIte, Option.map_eq_some_iff,
           Nat.succ.injEq, exists_eq_right, ih, List.replicate_succ, DFA.evalFrom_cons,
           Nat.succ_lt_succ_iff]
@@ -144,30 +143,28 @@ end Scan
 
 section Search
 
-variable {α Q : Type*} [Unique α] [Fintype Q] (M : DFA α Q) (R : Q → Q → Prop) (T : Set Q)
-  [DecidablePred (· ∈ T)]
+variable {α Q : Type*} [Unique α] [Fintype Q] (R : Reader α Q) [DecidablePred (· ∈ R.rejected)]
 
-/-- For a reader with `N` states, a hole exists exactly when the run of the single letter
-reaches the target after fewer than `N` letters and the word up to the first rejected cut
-is a hole. -/
+/-- For a reader with `N` states, a hole exists iff the run of the single letter reaches a
+rejected state after fewer than `N` letters and the word up to the first rejected cut is a
+hole. -/
 theorem hole_iff_firstRejectedCut {N : ℕ} (hN : Fintype.card Q = N) :
-    (∃ w, IsReaderHole M R T w) ↔
-      ∃ J ∈ (firstRejectedCut M T default N M.start).toList,
-        IsReaderHole M R T (List.replicate J default) := by
+    (∃ w, R.IsHole w) ↔
+      ∃ J ∈ (firstRejectedCut R.dfa R.rejected default N R.dfa.start).toList,
+        R.IsHole (List.replicate J default) := by
   subst hN
   simp only [Option.mem_toList, firstRejectedCut_eq_some_iff]
   refine ⟨fun ⟨w, hw⟩ => ?_, fun ⟨_, _, hJ⟩ => ⟨_, hJ⟩⟩
-  obtain ⟨J, hJ⟩ := exists_firstRejectedPrefix M T ((isReaderHole_iff M R T w).mp hw).1
+  obtain ⟨J, hJ⟩ := R.exists_firstRejectedCut ((R.isHole_iff w).mp hw).1
   have hrep (i : ℕ) (hi : i ≤ J) : w.take i = List.replicate i default :=
     eq_of_length_eq (by simp only [List.length_take, List.length_replicate]; have := hJ.1; omega)
-  exact ⟨J, ⟨firstRejected_lt_card M T hJ, hrep J le_rfl ▸ hJ.2.1,
-    fun i hi => hrep i hi.le ▸ hJ.2.2 i hi⟩, hrep J le_rfl ▸ isReaderHole_take M R T hw hJ.1 hJ.2.1⟩
+  exact ⟨J, ⟨firstRejected_lt_card R hJ, hrep J le_rfl ▸ hJ.2.1,
+    fun i hi => hrep i hi.le ▸ hJ.2.2 i hi⟩, hrep J le_rfl ▸ isHole_take R hw hJ.1 hJ.2.1⟩
 
-/-- The hole decision over a one-letter alphabet, for a reader with `N` states. It reads
-fewer than `N` letters to the first rejected cut and tests the single word up to that cut. -/
-@[instance_reducible] def decideHole [DecidableEq α] [DecidableRel R] {N : ℕ}
-    (hN : Fintype.card Q = N) : Decidable (∃ w, IsReaderHole M R T w) :=
-  decidable_of_iff _ (hole_iff_firstRejectedCut M R T hN).symm
+/-- The hole decision over a one-letter alphabet, for a reader with `N` states. -/
+@[instance_reducible] def decideHole [DecidableEq α] [DecidableRel R.admitted] {N : ℕ}
+    (hN : Fintype.card Q = N) : Decidable (∃ w, R.IsHole w) :=
+  decidable_of_iff _ (hole_iff_firstRejectedCut R hN).symm
 
 end Search
 
@@ -178,9 +175,9 @@ open LabelReader
 variable {k : ℕ}
 
 /-- The hole decision of one side at arity one. -/
-@[instance_reducible] def decideSideHoles (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k) (x y : Var k)
-    (θ : Side) : Decidable (∃ w, SideHole c ϕ x y θ w) :=
-  Unary.decideHole _ _ _ (card_state (2 * k))
+@[instance_reducible] def decideSideHoles (c : Fin 1 → Bool) (ϕ : ConstraintSystem 1 k)
+    (x y : Var k) (θ : Side) : Decidable (∃ w, SideHole c ϕ x y θ w) :=
+  Unary.decideHole (side c ϕ x y θ) (card_state (2 * k))
 
 end Readers
 

@@ -10,7 +10,7 @@ import DeciNSSE.Complexity.Tiling.Backbones
 -/
 
 namespace DeciNSSE.Complexity.Tiling.Emitter
-open LabelReader Spine Holes CoAlignment SignDuality
+open LabelReader Spine SignDuality
 open scoped List
 variable {n m : ℕ} (M : StoppingTable (Fin n)) {ψ : ConstraintSystem n (2*m)} {c : Fin n → Bool}
 
@@ -125,9 +125,8 @@ private theorem occurs_after_target {d} (F : Track (system M) ψ c d) (sep : Sep
 compatible copy signs. -/
 theorem left_hole (hn : 0 < n) (F : Track (system M) ψ c false) (sep : Separated ψ)
     (w : List (Fin n)) :
-    IsReaderHole (reader ψ (F.var false (u M M.start)) (F.var false (l M M.start)))
-      Admitted (rejected ψ) w ↔
-      M.dfa.eval w ∈ M.target ∧ ∀ s e, IsComp w s e →
+    (toReader ψ (F.var false (u M M.start)) (F.var false (l M M.start))).IsHole w ↔
+      M.dfa.eval w ∈ M.target ∧ ∀ s e, IsComparison w s e →
         F.compatible (polarity c (w.take s)) (polarity c (w.take e)) →
         (M.dfa.eval (w.take s),M.dfa.eval (w.take e)) ∉ M.pairs := by
   classical
@@ -135,7 +134,7 @@ theorem left_hole (hn : 0 < n) (F : Track (system M) ψ c false) (sep : Separate
   by_cases free : ProperFree M w
   · have ready := fun i => no_ready M F sep (free_take M free i)
     have child := child_iff M hn F sep free
-    have pair (s e : ℕ) (h : IsComp w s e) := admission_iff M F sep
+    have pair (s e : ℕ) (h : IsComparison w s e) := admission_iff M F sep
       (free_take M free s) (free_take M free e) (by simp [List.take_eq_nil_iff]; have := h.1
                                                     have := h.2.1; grind)
     constructor
@@ -146,7 +145,7 @@ theorem left_hole (hn : 0 < n) (F : Track (system M) ψ c false) (sep : Separate
     · rintro ⟨ht,clear⟩ (⟨i,_,hr⟩ | hc | ⟨s,e,hs,he,hp,hr⟩)
       · exact ready i hr
       · exact child.mp hc ht
-      · have comp : IsComp w s e := ⟨hs,he,hp⟩
+      · have comp : IsComparison w s e := ⟨hs,he,hp⟩
         obtain ⟨compat,rel⟩ := (pair s e comp).mp hr
         exact clear _ _ comp compat rel
   · have occ := occurs_after_target M F sep free
@@ -154,9 +153,8 @@ theorem left_hole (hn : 0 < n) (F : Track (system M) ψ c false) (sep : Separate
 
 /-- At positive arity the right track of the emitted system has no reader hole. -/
 theorem right_clear (hn : 0 < n) (F : Track (system M) ψ c true) (sep : Separated ψ)
-    (w : List (Fin n)) : ¬ IsReaderHole
-      (reader ψ (F.var false (l M M.start)) (F.var false (u M M.start)))
-      Admitted (rejected ψ) w := by
+    (w : List (Fin n)) :
+    ¬ (toReader ψ (F.var false (l M M.start)) (F.var false (u M M.start))).IsHole w := by
   rw [LabelReader.hole_iff_not_occurs]
   apply not_not_intro
   by_cases free : ProperFree M w

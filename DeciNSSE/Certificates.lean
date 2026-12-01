@@ -25,7 +25,7 @@ of `Solver.Checked` run the same checks with packed readers.
 -/
 
 namespace DeciNSSE.Certificates
-open LabelReader Holes
+open LabelReader
 
 variable {n k : ℕ} (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
 
@@ -55,7 +55,8 @@ theorem checkRefutation_eq_refutesB (cert : Refutation n) :
 
 /-- Check the finite covering product of one query side. -/
 def checkSide (θ : Side) (cert : Cover (Fin n)) : Bool :=
-  checkCover (sideReader c ϕ x y θ) Admitted (sideRejected c ϕ) cert
+  let r := side c ϕ x y θ
+  checkCover r.dfa r.admitted r.rejected cert
 
 /-- Check an unsatisfiability certificate or both side covers. -/
 def checkEntailment : Entailment n → Bool
