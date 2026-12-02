@@ -1,4 +1,4 @@
-import DeciNSSE.Complexity.Tiling.Reduction
+import DeciNSSE.LowerBound.Reduction
 
 /-! # Checks on the tiling reduction
 
@@ -7,22 +7,19 @@ address bits, carry propagation, row/column traversal, horizontal and vertical
 adjacency, and multi-copy authentication.
 -/
 
-namespace DeciNSSE.Complexity.Tiling.Examples
+namespace DeciNSSE.LowerBound.Examples
 
 private def square0 (left : Finset (Fin 2)) : Square (Fin 2) where
   horizontal := ∅
   vertical := ∅
   p := 0
   initial := []
-  rest := Finset.univ
+  top := Finset.univ
   left := left
   right := Finset.univ
   bottom := Finset.univ
 
 private def hole {α : Type} [DecidableEq α] (M : StoppingTable α) (w : List α) : Bool :=
-  letI : DecidableRel M.toReader.admitted := fun q r => inferInstanceAs (Decidable ((q, r) ∈ M.pairs))
-  letI : DecidablePred (· ∈ M.toReader.rejected) := fun q => inferInstanceAs (Decidable (q ∈ M.target))
-  letI : Decidable (M.Hole w) := inferInstanceAs (Decidable (M.toReader.IsHole w))
   decide (M.Hole w)
 
 private def singletonChecks :=
@@ -46,7 +43,7 @@ private def square1 : Square (Fin 2) where
   vertical := {(0, 1), (1, 0)}
   p := 1
   initial := [{0}]
-  rest := Finset.univ
+  top := Finset.univ
   left := Finset.univ
   right := Finset.univ
   bottom := Finset.univ
@@ -78,4 +75,4 @@ private def constructionSizes :=
 
 #guard constructionSizes == (3, 22, 67, 202, 404, 806)
 
-end DeciNSSE.Complexity.Tiling.Examples
+end DeciNSSE.LowerBound.Examples

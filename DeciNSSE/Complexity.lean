@@ -1,7 +1,7 @@
 import DeciNSSE.Main
-import DeciNSSE.Complexity.Unary
-import DeciNSSE.Complexity.ExpWitness
-import DeciNSSE.Complexity.Tiling.Reduction
+import DeciNSSE.LowerBound.Reduction
+import DeciNSSE.Complexity.ArityOne
+import DeciNSSE.Complexity.ExpLowerBound
 
 /-! # Complexity of non-structural subtype entailment
 
@@ -12,18 +12,18 @@ which is at most the input size.
 
 * **Singly exponential witnesses and decisions.** A side reader with a hole has
   one of length at most `2 ^ (512 * (k + 1) ^ 4)`, independently of arity and
-  variance (`Shortening.sideHole_iff_bounded`, `decideEntails`, `decideEntailsReg`,
+  variance (`UpperBound.sideHole_iff_bounded`, `decideEntails`, `decideEntailsReg`,
   `decideEntailsFin`).
 * **Tiling reduction (NEXPTIME-hardness).** For every arity `n ≥ 2` and every
   variance, the emitted system is finitely satisfiable and entails its query in
   each tree domain iff the torus has no tiling with the given initial word
-  (`Complexity.Tiling.torusSystem_correct`, `initialWordSystem_correct`,
-  `initialWordSystem_size`).
+  (`LowerBound.torusSystem_correct`, `LowerBound.initialWordSystem_correct`,
+  `LowerBound.initialWordSystem_size`).
 * **Arity one.** A reader over a one-letter alphabet with a hole has one of
-  length at most `Fintype.card Q - 1` (`Complexity.Unary.exists_hole_length_le`,
-  `decideEntailsUnary` and its variants).
-* **Long witnesses.** For every `n ≥ 2` and `k`, `Complexity.expSystem n k` has
-  `9 * k + 31` variables, a finite solution, and shortest counterexample word of
-  length exactly `2 * (k + 1) * 2 ^ k` (`Complexity.expSystem_shortest_hole`,
-  `expSystem_result`).
+  length at most `Fintype.card Q - 1` (`Complexity.ArityOne.exists_hole_length_le`,
+  `Complexity.ArityOne.decideEntails` and its variants).
+* **Long witnesses.** For every `n ≥ 2` and `k`, `Complexity.ExpLowerBound.counterSystem n k`
+  has `9 * k + 31` variables, a finite solution, and shortest counterexample word of
+  length exactly `2 * (k + 1) * 2 ^ k` (`Complexity.ExpLowerBound.counterSystem_shortest_hole`,
+  `Complexity.ExpLowerBound.counterSystem_result`).
 -/

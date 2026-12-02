@@ -1,4 +1,4 @@
-import DeciNSSE.Complexity.Unary
+import DeciNSSE.Complexity.ArityOne
 import Mathlib.Data.Fin.VecNotation
 
 /-! # Checks of the arity-one deciders
@@ -6,7 +6,7 @@ import Mathlib.Data.Fin.VecNotation
 Kernel evaluation of the arity-one deciders on two variables.
 -/
 
-namespace DeciNSSE.Complexity.Unary
+namespace DeciNSSE.Complexity.ArityOne
 
 private def lowerUpper : ConstraintSystem 1 2 := [.leF 0 ![0], .fLe ![1] 1]
 private def lowerLower : ConstraintSystem 1 2 := [.leF 0 ![0], .leF 1 ![1]]
@@ -21,30 +21,30 @@ example : SatisfiableFin covariant lowerLower :=
   (satFinB_iff _ _).mp (by decide +kernel)
 
 example : Entails covariant lowerUpper 0 1 :=
-  (decideEntailsUnary_correct _ _ _ _).mp (by decide +kernel)
+  (decideEntails_correct _ _ _ _).mp (by decide +kernel)
 
 example : EntailsReg covariant lowerUpper 0 1 :=
-  (decideEntailsRegUnary_correct _ _ _ _).mp (by decide +kernel)
+  (decideEntailsReg_correct _ _ _ _).mp (by decide +kernel)
 
 example : EntailsFin covariant lowerUpper 0 1 :=
-  (decideEntailsFinUnary_correct _ _ _ _).mp (by decide +kernel)
+  (decideEntailsFin_correct _ _ _ _).mp (by decide +kernel)
 
 example : ¬ Entails covariant lowerLower 0 1 :=
-  fun h => absurd ((decideEntailsUnary_correct _ _ _ _).mpr h) (by decide +kernel)
+  fun h => absurd ((decideEntails_correct _ _ _ _).mpr h) (by decide +kernel)
 
 example : ¬ EntailsReg covariant lowerLower 0 1 :=
-  fun h => absurd ((decideEntailsRegUnary_correct _ _ _ _).mpr h) (by decide +kernel)
+  fun h => absurd ((decideEntailsReg_correct _ _ _ _).mpr h) (by decide +kernel)
 
 example : ¬ EntailsFin covariant lowerLower 0 1 :=
-  fun h => absurd ((decideEntailsFinUnary_correct _ _ _ _).mpr h) (by decide +kernel)
+  fun h => absurd ((decideEntailsFin_correct _ _ _ _).mpr h) (by decide +kernel)
 
 example : SatisfiableFin contravariant lowerUpper :=
   (satFinB_iff _ _).mp (by decide +kernel)
 
 example : Entails contravariant lowerUpper 0 1 :=
-  (decideEntailsUnary_correct _ _ _ _).mp (by decide +kernel)
+  (decideEntails_correct _ _ _ _).mp (by decide +kernel)
 
 example : ¬ Entails contravariant crossed 0 1 :=
-  fun h => absurd ((decideEntailsUnary_correct _ _ _ _).mpr h) (by decide +kernel)
+  fun h => absurd ((decideEntails_correct _ _ _ _).mpr h) (by decide +kernel)
 
-end DeciNSSE.Complexity.Unary
+end DeciNSSE.Complexity.ArityOne
