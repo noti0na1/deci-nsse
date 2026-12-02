@@ -187,8 +187,8 @@ component.
 
 Let $\Delta$ be a finite alphabet of \emph{data symbols} and $\#$, $!$ two further symbols.
 A \emph{packet} is a word $\Pi=P\,!\,B\,\#$ whose \emph{master} $B$ is a word over $\Delta$
-and whose part $P=A_1\#A_2\#\cdots A_u\#$ consists of $u\ge0$ \emph{probes}
-$A_i\in\Delta^*$, each followed by $\#$. Consider a word $W=\Pi_1\Pi_2\cdots\Pi_\nu$ of $\nu\ge1$
+and whose part $P=A_0\#A_1\#\cdots A_{u-1}\#$ consists of $u\ge0$ \emph{probes}
+$A_i\in\Delta^*$, each followed by $\#$. Consider a word $W=\Pi_0\Pi_1\cdots\Pi_{\nu-1}$ of $\nu\ge1$
 packets $\Pi_j=P_j\,!\,B_j\,\#$; the packets are determined by $W$. A cut of $W$ is a
 \emph{$P$-cut of packet $j$} if it lies in the factor $P_j$, from its first cut to the cut
 before the symbol $!$, and a \emph{$B$-cut of packet $j$} if it lies in the factor
@@ -198,53 +198,54 @@ symbol immediately preceding it, except that the first $P$-cut and the first $B$
 packet carry the \emph{start color} $\stc\notin\Delta\cup\{\#,!\}$. A pair of cuts $s<e$ of
 $W$ is \emph{admitted} if their colors differ and one of the following holds:
 \begin{description}[nosep,font=\normalfont]
-\item[(BB)] $s$ is a $B$-cut of a packet $j<\nu$ and $e$ is a $B$-cut of packet $\nu$;
-\item[(PP)] $s$ is a $P$-cut of a packet $j<\nu$ and $e$ is a $P$-cut of packet $\nu$;
-\item[(PB)] $s$ is a $P$-cut of packet $\nu$ whose color is a data symbol and $e$ is a
-  $B$-cut of packet $\nu$.
+\item[(BB)] $s$ is a $B$-cut of a packet $j<\nu-1$ and $e$ is a $B$-cut of packet $\nu-1$;
+\item[(PP)] $s$ is a $P$-cut of a packet $j<\nu-1$ and $e$ is a $P$-cut of packet $\nu-1$;
+\item[(PB)] $s$ is a $P$-cut of packet $\nu-1$ whose color is a data symbol and $e$ is a
+  $B$-cut of packet $\nu-1$.
 \end{description}
 In (PB) the cut $s$ lies in a probe, after its first symbol or at its end. The following
 two lemmas concern the comparisons of $W$ that are admitted in this sense.
 
 \begin{lemma}[Suffix lemma]\label{lem:suffix}
-No comparison of $W$ is admitted by \textup{(PB)} iff every probe of $P_\nu$ is a suffix of
-$B_\nu$.
+No comparison of $W$ is admitted by \textup{(PB)} iff every probe of $P_{\nu-1}$ is a suffix
+of $B_{\nu-1}$.
 \end{lemma}
 \begin{proof}
-Let $e$ be the $B$-cut of packet $\nu$ at offset $e'$ of $B_\nu$, and $s$ a cut at offset
-$s'\ge1$ of a probe $A$ of $P_\nu$. The suffix of $W$ at $e$ is $\wsuf{B_\nu}{e'}\,\#$, and the
-suffix at $s$ begins with $\wsuf A{s'}\,\#$. Neither $\wsuf{B_\nu}{e'}$ nor $\wsuf A{s'}$
-contains $\#$, so $(s,e)$ is a comparison iff $\wsuf A{s'}=\wsuf{B_\nu}{e'}$. If $A$ is a
-suffix of $B_\nu$, then at every such pair the symbols immediately preceding the two cuts
-are equal data symbols, so no pair is admitted. Otherwise, let $Z$ be the longest common
-suffix of $A$ and $B_\nu$, so $\len Z<\len A$. The cuts immediately preceding $Z$ in $A$ and
-in $B_\nu$ form a comparison. The first has the color of a data symbol, and the second has
-either the start color $\stc$ or, by the maximality of $Z$, a different data symbol. So this
-comparison is admitted.
+Let $e$ be the $B$-cut of packet $\nu-1$ at offset $e'$ of $B_{\nu-1}$, and $s$ a cut at
+offset $s'\ge1$ of a probe $A$ of $P_{\nu-1}$. The suffix of $W$ at $e$ is
+$\wsuf{B_{\nu-1}}{e'}\,\#$, and the suffix at $s$ begins with $\wsuf A{s'}\,\#$. Neither
+$\wsuf{B_{\nu-1}}{e'}$ nor $\wsuf A{s'}$ contains $\#$, so $(s,e)$ is a comparison iff
+$\wsuf A{s'}=\wsuf{B_{\nu-1}}{e'}$. If $A$ is a suffix of $B_{\nu-1}$, then at every such
+pair the symbols immediately preceding the two cuts are equal data symbols, so no pair is
+admitted. Otherwise, let $Z$ be the longest common suffix of $A$ and $B_{\nu-1}$, so
+$\len Z<\len A$. The cuts immediately preceding $Z$ in $A$ and in $B_{\nu-1}$ form a
+comparison. The first has the color of a data symbol, and the second has either the start
+color $\stc$ or, by the maximality of $Z$, a different data symbol. So this comparison is
+admitted.
 \end{proof}
 
 \begin{lemma}[Copy lemma]\label{lem:copy}
 No comparison of $W$ is admitted by \textup{(BB)} or \textup{(PP)} iff
-$\Pi_1=\dots=\Pi_\nu$.
+$\Pi_0=\dots=\Pi_{\nu-1}$.
 \end{lemma}
 \begin{proof}
-Let $j<\nu$. As in the previous proof, a $B$-cut of packet $j$ at offset $s'$ and a $B$-cut
-of packet $\nu$ at offset $e'$ form a comparison iff $\wsuf{B_j}{s'}=\wsuf{B_\nu}{e'}$. If
-$B_j=B_\nu$, this forces $s'=e'$, and the colors are equal. If $B_j\ne B_\nu$, consider the
-cuts immediately preceding their longest common suffix. At most one of them is the first cut
-of its master, so either both colors are data symbols (which differ by maximality) or
-exactly one is $\stc$; the comparison is admitted by (BB). So (BB) admits no comparison iff
-all masters are equal.
+Let $j<\nu-1$. As in the previous proof, a $B$-cut of packet $j$ at offset $s'$ and a $B$-cut
+of packet $\nu-1$ at offset $e'$ form a comparison iff $\wsuf{B_j}{s'}=\wsuf{B_{\nu-1}}{e'}$.
+If $B_j=B_{\nu-1}$, this forces $s'=e'$, and the colors are equal. If $B_j\ne B_{\nu-1}$,
+consider the cuts immediately preceding their longest common suffix. At most one of them is
+the first cut of its master, so either both colors are data symbols (which differ by
+maximality) or exactly one is $\stc$; the comparison is admitted by (BB). So (BB) admits no
+comparison iff all masters are equal.
 
-Assume now that all masters are equal. The suffix of $W$ at a $P$-cut of packet $\nu$ at
-offset $e'$ is $\wsuf{P_\nu}{e'}\,!\,B_\nu\,\#$, and the suffix at a $P$-cut of packet $j$ at
-offset $s'$ begins with $\wsuf{P_j}{s'}\,!\,B_j\,\#$. The words $P_j$ and $P_\nu$ do not
-contain the symbol $!$, so the two cuts form a comparison iff
-$\wsuf{P_j}{s'}=\wsuf{P_\nu}{e'}$; the rest matches because $B_j=B_\nu$. The argument for the
-masters, applied to $P_j$ and $P_\nu$ as words over $\Delta\cup\{\#\}$, shows that (PP)
-admits no comparison between the packets $j$ and $\nu$ iff $P_j=P_\nu$. Here it matters that
-the first $P$-cut of a packet has the color $\stc$ and not the color $\#$ of the
-cut after a probe.
+Assume now that all masters are equal. The suffix of $W$ at a $P$-cut of packet $\nu-1$ at
+offset $e'$ is $\wsuf{P_{\nu-1}}{e'}\,!\,B_{\nu-1}\,\#$, and the suffix at a $P$-cut of
+packet $j$ at offset $s'$ begins with $\wsuf{P_j}{s'}\,!\,B_j\,\#$. The words $P_j$ and
+$P_{\nu-1}$ do not contain the symbol $!$, so the two cuts form a comparison iff
+$\wsuf{P_j}{s'}=\wsuf{P_{\nu-1}}{e'}$; the rest matches because $B_j=B_{\nu-1}$. The argument
+for the masters, applied to $P_j$ and $P_{\nu-1}$ as words over $\Delta\cup\{\#\}$, shows
+that (PP) admits no comparison between the packets $j$ and $\nu-1$ iff $P_j=P_{\nu-1}$. Here
+it matters that the first $P$-cut of a packet has the color $\stc$ and not the color $\#$ of
+the cut after a probe.
 \end{proof}
 
 \subsection{The Reader of a Tiling Instance}
@@ -324,8 +325,7 @@ tuples of a packet index, a cut kind, a color, and a state of the DFA for $C_j$,
 with a state $F$ and a sink. After the closing $\#$ of packet $2p$, if all checks have
 succeeded, $\mathcal T$ enters $F$, its sole rejected state; on any violation, and from $F$,
 it enters the sink. A pair of states is admitted iff their packet indices, cut kinds, and
-colors satisfy the admission condition of \cref{sec:packets} (with $\nu=2p+1$ and packet
-$2p$ playing the role of the last packet).
+colors satisfy the admission condition of \cref{sec:packets} (for $\nu=2p+1$).
 The relation is irreflexive because admitted cuts have different colors. So $\mathcal T$ is
 a stopping reader, and it has $O((p+1)^2(t+6)^2(n_0+1))$ states.
 

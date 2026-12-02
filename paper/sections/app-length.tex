@@ -214,14 +214,15 @@ $\Lfin(\tr_{p'}(\zeta,X^\circ),(\delta_\ell(\zeta,X^\circ),\ell))$, and then cut
 $\lambda_X(p')$ of $X$ would violate $\Tfin_\ell(\zeta,X)$. Hence
 $\Tfin_\ell(\zeta,X^\circ)$.
 
-\emph{Holes.} Let $v=[X_1]\cdots[X_n]$ be a hole of $\mathcal M_\ell$ over $\mathcal B$, and
-let $v'=[X_1^\circ]\cdots[X_n^\circ]$. By injectivity, $v'[i]=v'[j]$ iff $v[i]=v[j]$, so
-$v'$ and $v$ have the exact same comparisons. By \eqref{eq:trie-transitions} they follow the
-same run $\zeta'_0=\star,\zeta'_1,\dots,\zeta'_n$. The final transition
-$(\zeta'_{n-1},X_n^\circ)$ of $v'$ lies in $\Tfin_\ell$ because $(\zeta'_{n-1},X_n)$ does.
-If a comparison $(s,e)$ of $v'$ were admitted (by $\Lambda_\ell$ if $e<n$, or $\Lfin_\ell$
-if $e=n$), then $s\ge1$ (since relations involving $\triangleright$ are false), and the same
-comparison of $v$ would be admitted by the implications above. Thus $v'$ is a hole.
+\emph{Holes.} Let $v=[X_0]\cdots[X_{n-1}]$ be a hole of $\mathcal M_\ell$ over $\mathcal B$,
+and let $v'=[X_0^\circ]\cdots[X_{n-1}^\circ]$. By injectivity, $v'[i]=v'[j]$ iff $v[i]=v[j]$,
+so $v'$ and $v$ have the exact same comparisons. By \eqref{eq:trie-transitions} they follow
+the same run $\zeta'_0=\star,\zeta'_1,\dots,\zeta'_n$. The final transition
+$(\zeta'_{n-1},X_{n-1}^\circ)$ of $v'$ lies in $\Tfin_\ell$ because $(\zeta'_{n-1},X_{n-1})$
+does. If a comparison $(s,e)$ of $v'$ were admitted (by $\Lambda_\ell$ if $e<n$, or
+$\Lfin_\ell$ if $e=n$), then $s\ge1$ (since relations involving $\triangleright$ are false),
+and the same comparison of $v$ would be admitted by the implications above. Thus $v'$ is a
+hole.
 \end{proof}
 
 The implications in this proof cannot be reversed: a non-hole over $\mathcal B$ need not
@@ -266,7 +267,7 @@ $\gamma_j(v)$ over the alphabet of $\mathcal M_0$ such that $v$ maps every
 $\zeta\in\mathcal Q$ to $\delta_0(\zeta,\gamma_j(v))\in\mathcal Q$. For $j=0$, set
 $\gamma_0(v)=v$. Each letter $[X]$ of $\mathcal M_{j+1}$ maps $\zeta\in\mathcal Q$ to the
 exit state of its shifted block, i.e., the state $\mathcal M_j$ reaches from $\zeta$ on
-$\ell_jX$; hence $\gamma_{j+1}([X_1]\cdots[X_n])=\gamma_j(\ell_jX_1\cdots\ell_jX_n)$ works.
+$\ell_jX$; hence $\gamma_{j+1}([X_0]\cdots[X_{n-1}])=\gamma_j(\ell_jX_0\cdots\ell_jX_{n-1})$ works.
 Therefore the restriction of any action of $\mathcal M_j$ to $\mathcal Q$ is an action of
 $\mathcal M_0$ (at most $A$ possibilities), while each of the $j$ start states has at most
 $N+j$ possible images.
