@@ -9,7 +9,7 @@ truncation of the same assignment gives a finite countermodel.
 
 The Boolean check `refutesB` is the semantic entry point for refutations. The
 certificate checker `Certificates.checkRefutation` is `refutesB` by definition, and
-the packed checker `Solver.Checked.checkRefutationPacked` is proved equal to it.
+the packed checker `Checker.checkRefutationPacked` is proved equal to it.
 
 ## Main declarations
 

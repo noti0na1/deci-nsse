@@ -21,8 +21,8 @@ allowNonModules = true
 
 [[lean_exe]]
 name = "nsse-check"
-root = "DeciNSSE.Certificates.Command"
+root = "DeciNSSE.CLI.CheckMain"
 
 [[lean_exe]]
 name = "nsse"
-root = "DeciNSSE.Solver.Command"
+root = "DeciNSSE.CLI.SolveMain"

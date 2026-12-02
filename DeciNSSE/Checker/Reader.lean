@@ -1,29 +1,28 @@
-import DeciNSSE.Solver.Closure
+import DeciNSSE.Checker.Closure
 import DeciNSSE.Reader.Bridge
 
 /-! # Packed label readers
 
-The packed reader is the executable counterpart of the label reader `Monitor.reader`:
-its states store the two label sets as bit masks, and its transitions use shared
-transition matrices. Decoding the two masks commutes with every reader transition and
-preserves acceptance and admissions, so the packed reader has the same hole language.
+The packed reader is the executable counterpart of `LabelReader.toReader`:
+its states store the two label sets as bit masks, its transitions use shared
+pre-bucketed transition matrices, and `admitted` flips sign blocks in `O(1)`
+via `BitVec.rotateLeft k`.
 
 ## Main declarations
 
-- `Solver.PackedState`, `Solver.PackedState.decode`: packed label states and their
-  decoding into `Monitor.State`.
-- `Solver.PackedReader`, `Solver.packedReader`: the packed reader of a covariant system
-  and query, `Solver.packedSideReader` for one side of a query, and
-  `Solver.packedSideReaders` for both sides over one closure.
-- `Solver.admitted`: the packed admission test.
-- `Solver.packedReader_eval`: decoding commutes with evaluation.
-- `Solver.packedReader_hole`, `Solver.packedSideReader_hole`: the packed and the
-  finite-set readers have the same holes.
+- `Checker.PackedState`, `Checker.PackedState.decode`: packed label states and
+  decoding into `LabelReader.State`.
+- `Checker.PackedReader`, `Checker.packedReader`, `Checker.packedSideReader`,
+  `Checker.packedSideReaders`: packed readers sharing closure and transpose rows.
+- `Checker.admitted`, `Checker.admitted_spec`: `O(1)` bitwise admission test.
+- `Checker.packedReader_hole`, `Checker.packedSideReader_hole`: exact hole-language
+  equivalence with `LabelReader`.
 -/
 
-namespace DeciNSSE.Solver
-open Mask LabelReader
-attribute [-simp] BitVec.getLsbD_eq_getElem
+namespace DeciNSSE.Checker
+
+open BitSet LabelReader
+
 variable {n m k : ℕ}
 
 /-- A packed label state: upper labels, lower labels, and the readiness latch. -/
@@ -38,54 +37,55 @@ structure PackedState (m : ℕ) where
 
 /-- Decode a packed state into a state of the finite-set reader `LabelReader.reader`. -/
 def PackedState.decode (s : PackedState m) : LabelReader.State m :=
-  ⟨Mask.decode s.upper, Mask.decode s.lower, s.latched⟩
+  ⟨BitSet.decode s.upper, BitSet.decode s.lower, s.latched⟩
 
 /-- The transpose closure rows. -/
-def inverseRows (d : Rows m) : Rows m := table fun y =>
-  ofList ((List.finRange m).filter fun x => (d x).getLsbD y)
+def inverseRows (d : Rows m) : Rows m :=
+  table fun y => Fin.foldl m (fun acc x => if (d x)[y.val] then acc ||| singleton x else acc) 0#m
 
 /-- A transposed row holds exactly the sources of a column. -/
 @[simp] theorem bit_inverseRows (d : Rows m) (x y : Fin m) :
-    (inverseRows d y).getLsbD x = true ↔ (d x).getLsbD y = true := by
-  simp [inverseRows]
+    (inverseRows d y)[x.val] = true ↔ (d x)[y.val] = true := by
+  simp [inverseRows, bit_finFoldl_or]
 
-/-- One-letter upper paths, with the closure shared between rows. -/
+/-- One-letter upper paths, with closure and pre-bucketed upper steps shared across rows. -/
 def upperRows (ψ : ConstraintSystem n m) (d : Rows m) : Table n (Rows m) :=
-  table fun i => table fun x => union (upperLits ψ) fun p =>
-    if (d x).getLsbD p.1 then d (p.2 i) else BitVec.zero _
+  table fun i =>
+    let step := scatterOr ((upperLits ψ).map fun p => (p.1, d (p.2 i)))
+    table fun x => image step (d x)
 
-/-- One-letter lower paths, with the transposed closure shared between rows. -/
-def lowerRows (ψ : ConstraintSystem n m) (closure : Rows m) : Table n (Rows m) :=
-  let d := inverseRows closure
-  table fun i => table fun y => union (lowerLits ψ) fun p =>
-    if (d y).getLsbD p.2 then d (p.1 i) else BitVec.zero _
+/-- One-letter lower paths, with transposed closure `di` and pre-bucketed lower steps shared. -/
+def lowerRows (ψ : ConstraintSystem n m) (di : Rows m) : Table n (Rows m) :=
+  table fun i =>
+    let step := scatterOr ((lowerLits ψ).map fun p => (p.2, di (p.1 i)))
+    table fun y => image step (di y)
 
 /-- The upper rows of a letter are the one-letter upper path judgments. -/
 theorem upperRows_spec (ψ : ConstraintSystem n m) (i : Fin n) (x y : Var m) :
-    (upperRows ψ (derivedRows ψ) i x).getLsbD y = true ↔
+    (upperRows ψ (derivedRows ψ) i x)[y.val] = true ↔
       PathDecision.upper ψ (derivedPairs ψ) [i] x y = true := by
-  simp only [upperRows, table_eq, bit_union, PathDecision.upper, List.any_eq_true,
-    Bool.and_eq_true, decide_eq_true_eq, mem_derivedPairs]
-  apply exists_congr; intro p
-  apply and_congr_right; intro _
-  split <;> rename_i h
-  · simp only [bit_derivedRows, (bit_derivedRows ψ x p.1).mp h, true_and]
-  · have hn : ¬ Derives ψ x p.1 := by simpa only [bit_derivedRows] using h
-    simp [hn]
+  simp only [upperRows, table_eq, bit_image, bit_scatterOr, List.mem_map, Prod.mk.injEq,
+    PathDecision.upper, List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq, mem_derivedPairs,
+    bit_derivedRows]
+  constructor
+  · rintro ⟨v, hxv, _, ⟨p, hp, rfl, rfl⟩, hpy⟩
+    exact ⟨p, hp, hxv, (bit_derivedRows ψ (p.2 i) y).mp hpy⟩
+  · rintro ⟨p, hp, hxv, hpy⟩
+    exact ⟨p.1, hxv, derivedRows ψ (p.2 i), ⟨p, hp, rfl, rfl⟩, (bit_derivedRows ψ (p.2 i) y).mpr hpy⟩
 
 /-- The lower rows of a letter are the one-letter lower path judgments. -/
 theorem lowerRows_spec (ψ : ConstraintSystem n m) (i : Fin n) (x y : Var m) :
-    (lowerRows ψ (derivedRows ψ) i y).getLsbD x = true ↔
+    (lowerRows ψ (inverseRows (derivedRows ψ)) i y)[x.val] = true ↔
       PathDecision.lower ψ (derivedPairs ψ) [i] x y = true := by
-  simp only [lowerRows, table_eq, bit_union, PathDecision.lower, List.any_eq_true,
-    Bool.and_eq_true, decide_eq_true_eq, mem_derivedPairs]
-  apply exists_congr; intro p
-  apply and_congr_right; intro _
-  split <;> rename_i h
-  · simp only [bit_inverseRows, bit_derivedRows] at h ⊢
-    simp [h]
-  · have hn : ¬ Derives ψ p.2 y := by simpa only [bit_inverseRows, bit_derivedRows] using h
-    simp [hn]
+  simp only [lowerRows, table_eq, bit_image, bit_scatterOr, List.mem_map, Prod.mk.injEq,
+    bit_inverseRows, PathDecision.lower, List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+    mem_derivedPairs, bit_derivedRows]
+  constructor
+  · rintro ⟨v, hvy, _, ⟨p, hp, rfl, rfl⟩, hpx⟩
+    exact ⟨p, hp, hvy, (bit_derivedRows ψ x (p.1 i)).mp ((bit_inverseRows _ x _).mp hpx)⟩
+  · rintro ⟨p, hp, hvy, hpx⟩
+    exact ⟨p.2, hvy, inverseRows (derivedRows ψ) (p.1 i), ⟨p, hp, rfl, rfl⟩,
+      (bit_inverseRows _ x _).mpr ((bit_derivedRows ψ x (p.1 i)).mpr hpx)⟩
 
 /-- The three readiness intersections. -/
 def ready (bot top : BitVec m) (s : PackedState m) : Bool :=
@@ -99,23 +99,34 @@ theorem ready_spec (ψ : ConstraintSystem n m) (s : PackedState m) :
     PackedState.decode, mem_decode]
   simp only [or_assoc]
 
-/-- Admission is an intersection with lower or sign-flipped upper labels. -/
+private theorem bit_rotateLeft_flipV (v : BitVec (2 * k)) (i : Fin (2 * k)) :
+    (v.rotateLeft k)[i.val] = v[(SignDuality.flipV i).val] := by
+  rw [BitVec.getElem_rotateLeft]
+  have hi := i.isLt
+  have hmod : k % (2 * k) = k := Nat.mod_eq_of_lt (by omega)
+  split_ifs with h'
+  · congr 1
+    have hlt : i.val < k := by omega
+    unfold SignDuality.flipV sv base sign
+    simp only [hlt, dite_true, ite_true, Bool.not_false, hmod]
+    omega
+  · congr 1
+    have hge : ¬ i.val < k := by omega
+    unfold SignDuality.flipV sv base sign
+    simp only [hge, dite_false, ite_false, Bool.not_true, Bool.false_eq_true, hmod]
+
+/-- `O(1)` bitwise admission test: lower-to-upper intersection or sign-swapped
+upper-to-upper intersection via `rotateLeft k`. -/
 def admitted (s t : PackedState (2 * k)) : Bool :=
-  meets s.lower t.upper || meets
-    (image (fun i => singleton (SignDuality.flipV i)) s.upper) t.upper
+  meets s.lower t.upper || meets (s.upper.rotateLeft k) t.upper
 
 /-- The packed admission test is the admission of the decoded states. -/
 theorem admitted_spec (s t : PackedState (2 * k)) :
     admitted s t = true ↔ LabelReader.Admitted s.decode t.decode := by
-  simp only [admitted, Bool.or_eq_true, meets_iff, bit_image, bit_singleton,
+  simp only [admitted, Bool.or_eq_true, meets_iff, bit_rotateLeft_flipV,
     LabelReader.Admitted, PackedState.decode, mem_decode]
-  constructor
-  · rintro (h | ⟨i, ⟨j, hj, rfl⟩, hi⟩)
-    · exact Or.inl h
-    · exact Or.inr ⟨j, hj, hi⟩
-  · rintro (h | ⟨j, hj, hi⟩)
-    · exact Or.inl h
-    · exact Or.inr ⟨_, ⟨j, hj, rfl⟩, hi⟩
+  refine or_congr_right ⟨fun ⟨i, h1, h2⟩ => ⟨SignDuality.flipV i, h1, by simpa using h2⟩,
+    fun ⟨j, h1, h2⟩ => ⟨SignDuality.flipV j, by simpa using h1, h2⟩⟩
 
 /-- A packed reader with shared transition matrices and constant-time label tests. -/
 structure PackedReader (n m : ℕ) where
@@ -132,15 +143,16 @@ structure PackedReader (n m : ℕ) where
   /-- The start state. -/
   start : PackedState m
 
-/-- The packed reader of `ψ ⊨? X ≤ Y` over the closure rows `d`. -/
-def packedReaderOf (ψ : ConstraintSystem n m) (d : Rows m) (X Y : Var m) : PackedReader n m :=
-  ⟨upperRows ψ d, lowerRows ψ d, ofList (botVars ψ), ofList (topVars ψ),
-    ofList ((upperLits ψ).map Prod.fst), ⟨d X, inverseRows d Y, false⟩⟩
+/-- The packed reader of `ψ ⊨? X ≤ Y` over shared closure rows `d` and transpose `di`. -/
+def packedReaderOf (ψ : ConstraintSystem n m) (d di : Rows m) (X Y : Var m) : PackedReader n m :=
+  ⟨upperRows ψ d, lowerRows ψ di, ofList (botVars ψ), ofList (topVars ψ),
+    ofList ((upperLits ψ).map Prod.fst), ⟨d X, di Y, false⟩⟩
 
-/-- The packed reader of `ψ ⊨? X ≤ Y`, the packed counterpart of `Monitor.reader ψ X Y`.
-The closure and the transition matrices are computed once. -/
+/-- The packed reader of `ψ ⊨? X ≤ Y`, the packed counterpart of `LabelReader.toReader ψ X Y`.
+The closure, its transpose, and the transition matrices are computed once. -/
 def packedReader (ψ : ConstraintSystem n m) (X Y : Var m) : PackedReader n m :=
-  packedReaderOf ψ (derivedRows ψ) X Y
+  let d := derivedRows ψ
+  packedReaderOf ψ d (inverseRows d) X Y
 
 /-- One reader transition: extend both label sets and update the latch. -/
 def PackedReader.step (r : PackedReader n m) (s : PackedState m) (a : Fin n) : PackedState m :=
@@ -151,7 +163,7 @@ def PackedReader.step (r : PackedReader n m) (s : PackedState m) (a : Fin n) : P
 def PackedReader.accept (r : PackedReader n m) (s : PackedState m) : Bool :=
   s.latched || ready r.bot r.top s || meets s.upper r.child
 
-/-- The packed reader as a DFA. Its target is the set of rejected states. -/
+/-- The packed reader as a DFA. Its accept set is the set of accepted states. -/
 def PackedReader.machine (r : PackedReader n m) : DFA (Fin n) (PackedState m) :=
   ⟨r.step, r.start, {s | r.accept s = true}⟩
 
@@ -203,6 +215,14 @@ def PackedReader.toReader (r : PackedReader n (2 * k)) : Reader (Fin n) (PackedS
   admitted s t := admitted s t = true
   rejected := {s | r.accept s = false}
 
+instance PackedReader.instDecidableAdmitted (r : PackedReader n (2 * k)) :
+    DecidableRel r.toReader.admitted :=
+  fun s t => inferInstanceAs (Decidable (admitted s t = true))
+
+instance PackedReader.instDecidableRejected (r : PackedReader n (2 * k)) :
+    DecidablePred (· ∈ r.toReader.rejected) :=
+  fun s => inferInstanceAs (Decidable (r.accept s = false))
+
 /-- Decoding preserves the entire hole language. -/
 theorem packedReader_hole (ψ : ConstraintSystem n (2 * k)) (X Y : Var (2 * k)) (w : List (Fin n)) :
     (packedReader ψ X Y).toReader.IsHole w ↔ (LabelReader.toReader ψ X Y).IsHole w := by
@@ -226,17 +246,18 @@ theorem packedSideReader_hole (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (
     (packedSideReader c ϕ x y θ).toReader.IsHole w ↔ SideHole c ϕ x y θ w :=
   packedReader_hole _ _ _ w
 
-/-- The packed readers of the top-prefix and the bottom-prefix side. They differ in
-the start state only, so the closure and the transition matrices are computed once. -/
+/-- The packed readers of both query sides, sharing one closure, one transpose, and one set
+of transition matrices. -/
 def packedSideReaders (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) :
     PackedReader n (2 * k) × PackedReader n (2 * k) :=
   let d := derivedRows (signed c ϕ)
-  let l := packedReaderOf (signed c ϕ) d (sv x false) (sv y false)
-  (l, { l with start := ⟨d (sv y true), inverseRows d (sv x true), false⟩ })
+  let di := inverseRows d
+  let l := packedReaderOf (signed c ϕ) d di (sv x false) (sv y false)
+  (l, { l with start := ⟨d (sv y true), di (sv x true), false⟩ })
 
 /-- The shared pair consists of the two packed side readers. -/
 theorem packedSideReaders_eq (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) :
     packedSideReaders c ϕ x y =
       (packedSideReader c ϕ x y .left, packedSideReader c ϕ x y .right) := rfl
 
-end DeciNSSE.Solver
+end DeciNSSE.Checker

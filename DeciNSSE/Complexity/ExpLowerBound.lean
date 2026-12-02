@@ -112,11 +112,11 @@ include hn in
 /-- The word of every refutation accepted by the solver's packed checker has length at
 least `2 * (k + 1) * 2 ^ k`. -/
 theorem counterSystem_checkRefutationPacked_length {cert : Certificates.Refutation n}
-    (h : Solver.Checked.checkRefutationPacked (fun _ => false) (counterSystem n k) xVar yVar cert =
+    (h : Checker.checkRefutationPacked (fun _ => false) (counterSystem n k) xVar yVar cert =
       true) :
     2 * (k + 1) * 2 ^ k ≤ cert.word.length := by
   have href : refutesB (fun _ => false) (counterSystem n k) xVar yVar cert.side cert.word = true :=
-    (Solver.Checked.checkRefutationPacked_eq_refutesB _ _ _ _ cert).symm.trans h
+    (Checker.checkRefutationPacked_eq_refutesB _ _ _ _ cert).symm.trans h
   obtain ⟨-, v, hw⟩ := (counterSystem_unsafe_iff hn k cert.side cert.word).mp
     ((refutesB_iff_unsafe ..).mp href)
   rw [hw]; simp [length_word]
@@ -145,7 +145,7 @@ theorem counterSystem_result (r : Result (fun _ => false) (counterSystem n k) xV
   rcases r with ⟨e, fallback⟩
   cases e with
   | entailed cert h =>
-    exact absurd (Solver.Checked.checkEntailmentPacked_sound _ _ _ _ cert h)
+    exact absurd (Checker.checkEntailmentPacked_sound _ _ _ _ cert h)
       (not_entails_counterSystem hn k)
   | complete h =>
     exact absurd h (not_entails_counterSystem hn k)

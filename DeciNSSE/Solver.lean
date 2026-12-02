@@ -1,5 +1,5 @@
 import DeciNSSE.Main
-import DeciNSSE.Solver.Checked
+import DeciNSSE.Checker.PackedCheck
 import DeciNSSE.Solver.Search
 import DeciNSSE.Solver.Extraction
 import Mathlib.Data.Nat.Find
@@ -9,8 +9,8 @@ import Mathlib.Data.Nat.Find
 Search results are checked before they become answers. Exhausted fuel, or a
 candidate certificate that fails its check, falls back to the complete decider.
 Refutations include regular countermodels whenever requested.
-All checks use the packed checkers of `Solver.Checked`, and the fallback evaluates
-the singly exponential decider `decideEntails`.
+All checks use the packed checkers of `Checker.PackedCheck`, and the fallback
+evaluates the singly exponential decider `decideEntails`.
 
 ## Main declarations
 
@@ -23,7 +23,9 @@ the singly exponential decider `decideEntails`.
 -/
 
 namespace DeciNSSE
+
 open Certificates
+
 variable {n k : ℕ}
 
 /-- A regular assignment whose unfolding satisfies `ϕ` and violates `x ≤ y`. -/
@@ -38,13 +40,13 @@ structure Countermodel (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : V
 inductive SolverEvidence (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) where
   /-- An entailment certificate accepted by the checker. -/
   | entailed (certificate : Entailment n)
-      (checked : Solver.Checked.checkEntailmentPacked c ϕ x y certificate = true)
+      (checked : Checker.checkEntailmentPacked c ϕ x y certificate = true)
   /-- The complete decision procedure proved that the entailment holds. -/
   | complete (proof : Entails c ϕ x y)
   /-- A refutation accepted by the checker, with a regular countermodel if one was
   requested. -/
   | refuted (certificate : Refutation n)
-      (checked : Solver.Checked.checkRefutationPacked c ϕ x y certificate = true)
+      (checked : Checker.checkRefutationPacked c ϕ x y certificate = true)
       (model : Option (Countermodel c ϕ x y))
 
 /-- An answer retains its evidence and records whether the solver used the
@@ -68,22 +70,22 @@ theorem Result.correct {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y : V
   rcases r with ⟨e, fallback⟩
   cases e with
   | entailed cert h =>
-    exact iff_of_true rfl (Solver.Checked.checkEntailmentPacked_sound c ϕ x y cert h)
+    exact iff_of_true rfl (Checker.checkEntailmentPacked_sound c ϕ x y cert h)
   | complete h => exact iff_of_true rfl h
   | refuted cert h _ =>
     exact iff_of_false (by simp [Result.answer]) (refutesB_correct
-      ((Solver.Checked.checkRefutationPacked_eq_refutesB c ϕ x y cert).symm.trans h))
+      ((Checker.checkRefutationPacked_eq_refutesB c ϕ x y cert).symm.trans h))
 
 namespace Solver
 
 /-- The reachable regular countermodel of an accepted refutation. -/
 def countermodel (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
-    (cert : Refutation n) (h : Checked.checkRefutationPacked c ϕ x y cert = true) :
+    (cert : Refutation n) (h : Checker.checkRefutationPacked c ϕ x y cert = true) :
     Countermodel c ϕ x y :=
   let model := extractReachable c ϕ x y cert.side cert.word
   have hu : Unsafe c ϕ x y cert.side cert.word :=
     (refutesB_iff_unsafe c ϕ x y cert.side cert.word).mp
-      ((Checked.checkRefutationPacked_eq_refutesB c ϕ x y cert).symm.trans h)
+      ((Checker.checkRefutationPacked_eq_refutesB c ϕ x y cert).symm.trans h)
   have hm (z : Var k) :
       (model z).unfold = (extractRegular c ϕ x y cert.side cert.word z).unfold :=
     extractReachable_unfold c ϕ x y cert.side cert.word z
@@ -92,7 +94,7 @@ def countermodel (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
 /-- Package an accepted refutation certificate as a `Result`, building its countermodel
 only when `withModel` is `true`. -/
 def refuted (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
-    (cert : Refutation n) (h : Checked.checkRefutationPacked c ϕ x y cert = true)
+    (cert : Refutation n) (h : Checker.checkRefutationPacked c ϕ x y cert = true)
     (fallback withModel : Bool) : Result c ϕ x y :=
   ⟨.refuted cert h (if withModel then some (countermodel c ϕ x y cert h) else none), fallback⟩
 
@@ -119,16 +121,16 @@ private theorem mem_wordsOfLength {n ℓ : ℕ} {w : List (Fin n)} :
 private def findRefutationOfLength (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (ℓ : ℕ) : Option (Refutation n) :=
   ((wordsOfLength n ℓ).flatMap fun w => [⟨.left, w⟩, ⟨.right, w⟩]).find?
-    fun cert => Checked.checkRefutationPacked c ϕ x y cert
+    fun cert => Checker.checkRefutationPacked c ϕ x y cert
 
 /-- Given `¬ Entails c ϕ x y`, search by increasing word length for a verified refutation. -/
 def completeRefutation (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (h : ¬ Entails c ϕ x y) :
-    {cert : Refutation n // Checked.checkRefutationPacked c ϕ x y cert = true} :=
+    {cert : Refutation n // Checker.checkRefutationPacked c ϕ x y cert = true} :=
   have hex : ∃ ℓ, (findRefutationOfLength c ϕ x y ℓ).isSome = true := by
     obtain ⟨θ, w, hw⟩ := (not_entails_iff_refutesB c ϕ x y).mp h
-    have hc : Checked.checkRefutationPacked c ϕ x y ⟨θ, w⟩ = true := by
-      rw [Checked.checkRefutationPacked_eq_refutesB]; exact hw
+    have hc : Checker.checkRefutationPacked c ϕ x y ⟨θ, w⟩ = true := by
+      rw [Checker.checkRefutationPacked_eq_refutesB]; exact hw
     refine ⟨w.length, ?_⟩
     rw [Option.isSome_iff_exists]
     cases hfind : findRefutationOfLength c ϕ x y w.length with
@@ -158,16 +160,16 @@ end Solver
 Countermodels of negative answers are built only if `withModel`. -/
 def solveWithFuel (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (fuel : ℕ) (window : ℕ := 0) (withModel : Bool := true) : Result c ϕ x y :=
-  if h : Solver.Checked.checkEntailmentPacked c ϕ x y .unsat = true then
+  if h : Checker.checkEntailmentPacked c ϕ x y .unsat = true then
     ⟨.entailed .unsat h, false⟩
   else
     match Solver.Search.search c ϕ x y fuel window with
     | some (.entailment cert) =>
-      if hc : Solver.Checked.checkEntailmentPacked c ϕ x y cert = true then
+      if hc : Checker.checkEntailmentPacked c ϕ x y cert = true then
         ⟨.entailed cert hc, false⟩
       else Solver.fallback c ϕ x y withModel
     | some (.refutation cert) =>
-      if hc : Solver.Checked.checkRefutationPacked c ϕ x y cert = true then
+      if hc : Checker.checkRefutationPacked c ϕ x y cert = true then
         Solver.refuted c ϕ x y cert hc false withModel
       else Solver.fallback c ϕ x y withModel
     | none => Solver.fallback c ϕ x y withModel
