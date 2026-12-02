@@ -36,7 +36,8 @@ private def field (j : Json) (key : String) : Except String Json :=
 
 private def boundNat (n i : ℕ) : Except String (Fin n) :=
   if h : i < n then return ⟨i, h⟩
-  else throw s!"index {i} is outside 0..{n}"
+  else throw (if n = 0 then s!"index {i} out of bounds (domain is empty)"
+    else s!"index {i} is outside 0..{n - 1}")
 
 private def index (n : ℕ) (j : Json) : Except String (Fin n) := do
   boundNat n (← j.getNat?)

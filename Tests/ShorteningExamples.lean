@@ -74,7 +74,7 @@ private def compareBlocks {Q : Type} [DecidableEq Q] (start : Q) (entries : List
 #guard compareBlocks false [false, true] 0 (fun q a => q && a == 2) [[0], [0, 1, 0]] ==
   ([[0], [0, 0]], true, false)
 
-private def targetMonitor : TransitionReader Nat Bool where
+private def targetReader : TransitionReader Nat Bool where
   start := false
   step q a := if a = 0 then false else q
   admitted _ _ := False
@@ -82,15 +82,15 @@ private def targetMonitor : TransitionReader Nat Bool where
   finalRejected q _ := q = false
 
 private def targetAtOne (x : List Nat) : Bool :=
-  letI : Decidable (derivedFinalRejected targetMonitor 2 (some true) x) :=
-    decidable_of_iff (exitCore targetMonitor 2 (some true) x = false)
-      (by simp [derivedFinalRejected, targetMonitor])
-  decide (derivedFinalRejected targetMonitor 2 (some true) x)
+  letI : Decidable (derivedFinalRejected targetReader 2 (some true) x) :=
+    decidable_of_iff (exitCore targetReader 2 (some true) x = false)
+      (by simp [derivedFinalRejected, targetReader])
+  decide (derivedFinalRejected targetReader 2 (some true) x)
 
 private def singleEntry : List Nat × List Nat × Bool × Bool × Bool :=
   let x := [0, 1]
-  let y := pinLast targetMonitor [false] x
-  let z := pinLast targetMonitor [false, true] x
+  let y := pinLast targetReader [false] x
+  let z := pinLast targetReader [false, true] x
   (y, z, targetAtOne x, targetAtOne y, targetAtOne z)
 
 #guard singleEntry == ([1], [0, 1], true, false, true)

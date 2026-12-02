@@ -28,11 +28,13 @@ def run (args : List String) : IO UInt32 := do
     | [problemPath, certificatePath] =>
       let problemText ← IO.FS.readFile problemPath
       let certificateText ← IO.FS.readFile certificatePath
-      let result := do
-        let p ← DeciNSSE.CLI.Json.parseProblem (← Lean.Json.parse problemText)
-        let j ← Lean.Json.parse certificateText
-        DeciNSSE.CLI.Json.verify p ((j.getObjVal? "certificate").toOption.getD j)
-      match result with
+      let p ← match (Lean.Json.parse problemText >>= DeciNSSE.CLI.Json.parseProblem) with
+        | .ok p => pure p
+        | .error e => IO.eprintln s!"ERROR: {e}"; return 2
+      let j ← match Lean.Json.parse certificateText with
+        | .ok j => pure j
+        | .error e => IO.eprintln s!"ERROR: {e}"; return 2
+      match DeciNSSE.CLI.Json.verify p ((j.getObjVal? "certificate").toOption.getD j) with
       | .ok () => IO.println "VERIFIED"; return 0
       | .error reason => IO.eprintln s!"REJECTED: {reason}"; return 1
     | _ =>

@@ -73,8 +73,8 @@ theorem exists_firstRejectedCut (R : Reader α Q) {w : List α} (hw : R.dfa.eval
   intro i hi ht
   exact Nat.find_min hex hi ⟨by have := (Nat.find_spec hex).1; omega, ht⟩
 
-/-- Extending a hole to another rejected word preserves holehood. -/
-theorem rejected_extension (R : Reader α Q) [h : R.RejectedPath] {v w : List α}
+/-- Extending a hole to another rejected word preserves holehood under early admission. -/
+theorem rejected_extension (R : Reader α Q) (hc : R.EarlyAdmission) {v w : List α}
     (hv : R.IsHole v) (hvw : v <+: w) (hw : R.dfa.eval w ∈ R.rejected) :
     R.IsHole w := by
   obtain ⟨J, hJ⟩ := R.exists_firstRejectedCut hw
@@ -86,7 +86,7 @@ theorem rejected_extension (R : Reader α Q) [h : R.RejectedPath] {v w : List α
   apply (R.isHole_iff w).mpr
   refine ⟨hw, ?_⟩
   intro s e hse he hp hr
-  have heJ := h.earlyAdmission w J hw hJ s e hse he hp hr
+  have heJ := hc w J hw hJ s e hse he hp hr
   have hev : e ≤ v.length := heJ.trans hjv
   have htake : w.take v.length = v := (List.prefix_iff_eq_take.mp hvw).symm
   have hc := comparison_take hse.le hev hp

@@ -167,7 +167,7 @@ pairs at all extensions of $\eta$, and with them the subtree of $\shape(z)$ at $
 
 \begin{lemma}[Cycle clashes]\label{lem:cycle}
 A system with a cycle clash has no solution in finite trees. If $\phi$ has no cycle clash,
-every tree $\shape(z)$ has depth at most $k^2$.
+every word in $\dom(\shape(z))$ has length at most $k^2$.
 \end{lemma}
 \begin{proof}
 Let $\eta\ne\eps$ with $\phi\der\eta(a)\le a$, $\phi\der a\le b$, and
@@ -190,8 +190,9 @@ $\phi\der b_j\le i_{j+1}(b_{j+1})$. By composition, $\phi\der\wpre\tau j(a_j)\le
 $\phi\der z\le\wpre\tau j(b_j)$, so $\phi\der a_j\le b_j$ by cancellation. If $n\ge k^2$,
 two of the $n+1$ pairs $(a_j,b_j)$ coincide, say at $j<j'$, as in the pigeonhole argument
 of \cite[Lemma~10]{NiehrenPriesnitz03}, and then
-$\wsub\tau j{j'}$, $a_j$, $b_j$ form a cycle clash by composition. Hence all constructor
-nodes of $\shape(z)$ have depth less than $k^2$.
+$\wsub\tau j{j'}$, $a_j$, $b_j$ form a cycle clash by composition. Hence every constructor
+node of $\shape(z)$ has length less than $k^2$, and every word in $\dom(\shape(z))$ has length
+at most $k^2$.
 \end{proof}
 
 \begin{proof}[Proof of \cref{thm:sat}]

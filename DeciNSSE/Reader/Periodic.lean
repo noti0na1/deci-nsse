@@ -177,7 +177,7 @@ theorem periodic_truncation (R : Reader α Q) (hc : R.EarlyAdmission) (W : ℕ �
   simpa only [streamPrefix_get W hk', streamPrefix_get W hk, Option.some.injEq] using hh
 
 /-- A rejected infinite extension of a hole has no admitted equal-suffix pairs. -/
-theorem extension_noAdmittedEqualSuffix (R : Reader α Q) [R.RejectedPath] (W : ℕ → α)
+theorem extension_noAdmittedEqualSuffix (R : Reader α Q) [rp : R.RejectedPath] (W : ℕ → α)
     {v : List α} (hv : R.IsHole v) (hp : v = streamPrefix W v.length)
     (ht : ∀ n, v.length ≤ n → R.dfa.eval (streamPrefix W n) ∈ R.rejected) :
     R.NoAdmittedEqualSuffix W := by
@@ -188,7 +188,7 @@ theorem extension_noAdmittedEqualSuffix (R : Reader α Q) [R.RejectedPath] (W : 
   have hvp : v <+: streamPrefix W n := by
     rw [hp, ← streamPrefix_take W hn]
     exact List.take_prefix _ _
-  have hh := R.rejected_extension hv hvp (ht n hn)
+  have hh := R.rejected_extension rp.earlyAdmission hv hvp (ht n hn)
   apply ((R.isHole_iff _).mp hh).2 s e hse (by simpa using he) ?_ ?_
   · refine List.prefix_iff_eq_take.mpr (List.ext_getElem (by simp; omega) fun i hi _ => ?_)
     have hletter := heq (e + i) (by omega)

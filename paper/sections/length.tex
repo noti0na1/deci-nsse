@@ -8,7 +8,6 @@ blocks at a given level are compressed simultaneously, at a cost governed by the
 transition monoid (full proofs are in \cref{app:length}).
 
 \subsection{Each Level Is a Hole Problem}
-\label{sec:lettered}
 
 We wish to view the block word of a hole as a hole of a machine whose letters are blocks.
 Because a block encodes internal cuts, the machine's tests must depend on both the entry
@@ -60,13 +59,15 @@ state} $\delta_\ell(\zeta,X)$ is the state reached at the end of the shifted blo
 $0101$, the initial cuts of the two blocks carry transitions $\triangleright$ and $(a,1)$,
 reaching $q$ and $b$.
 
+\input{figures/derived}
+
 The derived machine has one clause for each way a comparison of the expanded word $u$ can
-lie across blocks. Two nonterminal cuts in different blocks must share the same remaining
-suffix within their blocks (\cref{lem:alignment}); $\Lambda_\ell$ tests such pairs. A cut in
-an earlier block also forms a terminal comparison with $\len u$, which is entered by the
-closing marker $\ell$ of the last block; $\Lfin_\ell$ tests both possibilities. Finally, a
-cut inside the last block and cut $\len u$ form a comparison internal to the last block,
-which is absorbed into the final target $\Tfin_\ell$.
+lie across blocks (\cref{fig:derived}). Two nonterminal cuts in different blocks must share
+the same remaining suffix within their blocks (\cref{lem:alignment}); $\Lambda_\ell$ tests
+such pairs. A cut in an earlier block also forms a terminal comparison with $\len u$, which
+is entered by the closing marker $\ell$ of the last block; $\Lfin_\ell$ tests both
+possibilities. Finally, a cut inside the last block and cut $\len u$ form a comparison
+internal to the last block, which is absorbed into the final target $\Tfin_\ell$.
 
 \begin{definition}[Derived reader]\label{def:derived}
 The \emph{derived reader} $\mathcal M_\ell$ is the transition reader over

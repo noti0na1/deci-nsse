@@ -129,7 +129,7 @@ private theorem early_periodic_hit (W : ℕ → α) {A d : ℕ} (hd : 0 < d)
 
 /-- A finite rejected-path reader has a hole iff it has either a dead-end hole or an
 omega-hole whose preperiod and positive period are each at most `|Q|`. -/
-theorem hole_dichotomy [R.RejectedPath] :
+theorem hole_dichotomy [rp : R.RejectedPath] :
     (∃ w, R.IsHole w) ↔
       (∃ W A d, OmegaHole R W ∧ PeriodicFrom W A d ∧
         A ≤ Fintype.card Q ∧ 0 < d ∧ d ≤ Fintype.card Q) ∨
@@ -149,7 +149,8 @@ theorem hole_dichotomy [R.RejectedPath] :
         exact dead ⟨w, hw, ((R.isHole_iff w).mp hw).1, none⟩
       obtain ⟨a, ha⟩ := can
       have he := R.dfa.eval_append_singleton w a
-      exact ⟨a, w ++ [a], R.rejected_extension hw (List.prefix_append ..) (he.symm ▸ ha), he⟩
+      exact ⟨a, w ++ [a],
+        R.rejected_extension rp.earlyAdmission hw (List.prefix_append ..) (he.symm ▸ ha), he⟩
   · rintro (⟨W, A, d, h, per, _, hd, _⟩ | ⟨w, hw, _⟩)
     · obtain ⟨_, _, hh, _⟩ := truncate R W hd per h.2.2 h.2.1
       exact ⟨_, hh⟩

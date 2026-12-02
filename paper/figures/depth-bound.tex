@@ -1,0 +1,53 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=7.0mm,y=5.4mm,>=Stealth,
+  wbar/.style={draw=black!75,fill=black!6},
+  sseg/.style={draw=black!75,fill=black!16},
+  aseg/.style={draw=black!75,fill=black!50},
+  tk/.style={font=\scriptsize,inner sep=1pt},
+  lb/.style={font=\scriptsize,inner sep=1.5pt}]
+  % main word w and extension letter a_j
+  \draw[wbar] (0,-0.32) rectangle (9.6,0.32);
+  \draw[aseg] (9.6,-0.32) rectangle (10.3,0.32);
+  \node[font=\scriptsize,text=white] at (9.95,0) {$a_j$};
+  % cut ticks on main bar
+  \foreach \x in {0,2.0,5.1,7.2,9.6}
+    \draw[black!80] (\x,-0.45) -- (\x,0.45);
+  \node[tk,below] at (0,-0.48) {$0$};
+  \node[tk,above] at (2.0,0.48) {$t_i$};
+  \node[tk,above] at (5.1,0.48) {$c$};
+  \node[tk,below] at (7.2,-0.48) {$t_j$};
+  \node[tk,below] at (9.6,-0.48) {$m$};
+  % lower copy: S_j a_j from t_j past m
+  \draw[sseg] (7.2,-1.55) rectangle (9.6,-0.95);
+  \draw[aseg] (9.6,-1.55) rectangle (10.3,-0.95);
+  \node[lb] at (8.4,-1.25) {$S_j$};
+  \node[font=\scriptsize,text=white] at (9.95,-1.25) {$a_j$};
+  \draw[dotted,black!65] (7.2,-0.45) -- (7.2,-0.95);
+  \draw[dotted,black!65] (9.6,-0.45) -- (9.6,-0.95);
+  \draw[dotted,black!65] (10.3,-0.32) -- (10.3,-0.95);
+  \node[lb,anchor=east] at (7.05,-1.25)
+    {$v_j\in L_{t_j},\ \ \phi\der(S_j\,a_j)(z_j)\le v_j$};
+  % upper copy: S_j a_j inside S_i from t_i to c <= m
+  \draw[sseg] (2.0,0.95) rectangle (4.4,1.55);
+  \draw[aseg] (4.4,0.95) rectangle (5.1,1.55);
+  \draw[draw=black!55,dashed] (5.1,0.95) rectangle (9.6,1.55);
+  \node[lb] at (3.2,1.25) {$S_j$};
+  \node[font=\scriptsize,text=white] at (4.75,1.25) {$a_j$};
+  \node[lb,black!70] at (7.35,1.25) {rest of $S_i$};
+  \draw[dotted,black!65] (2.0,0.45) -- (2.0,0.95);
+  \draw[dotted,black!65] (5.1,0.45) -- (5.1,0.95);
+  \draw[dotted,black!65] (9.6,0.45) -- (9.6,0.95);
+  % side explanation
+  \node[font=\footnotesize,align=left,anchor=west] at (10.9,0.0)
+    {At the dead end $m$, letter $a_j$ forces\\
+     $z_j\in\VTop$ through some $v_j\in L_{t_j}$ (bottom).\\[2pt]
+     For $i>j$, $S_j\,a_j\pre S_i=\wsuf w{t_i}$ ends at a\\
+     cut $c\le m$ inside $w$ (top), so $v_j\in L_{t_i}$\\
+     would yield $z_j\in L_c\cap\VTop$ (ready).};
+\end{tikzpicture}
+\caption{Variable depletion in the proof of \cref{thm:depth} for $\mathcal R_{\lside}$: the
+variable $v_j\in L_{t_j}$ witnessing the dead end after $S_j\,a_j$ cannot reappear in
+$L_{t_i}$ at any deeper ordinary-core level $i>j$.}
+\label{fig:depth-bound}
+\end{figure}

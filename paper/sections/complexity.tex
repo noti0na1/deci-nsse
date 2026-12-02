@@ -37,7 +37,7 @@ A \emph{domino system} $(D,H,V)$ consists of a finite tile set $D$ and horizonta
 vertical relations $H,V\subseteq D\times D$ \cite{Wang61}. It \emph{tiles the torus} of side
 $S$ with \emph{initial condition} $w\in D^*$ ($\len w\le S$) if some
 $\tau:\mathbb Z_S\times\mathbb Z_S\to D$ satisfies $(\tau(c,r),\tau(c+1,r))\in H$ and
-$(\tau(c,r),\tau(c,r+1))\in V$ everywhere and $\tau(i,0)=w_i$ for $i<\len w$
+$(\tau(c,r),\tau(c,r+1))\in V$ everywhere and $\tau(i,0)=w[i]$ for $i<\len w$
 \cite[Definition~6.1.1]{BGG97}. Exponential-size domino problems are canonical
 NEXPTIME-complete problems \cite{Lewis78,Furer84,vanEmdeBoas97,BGG97}; in particular, for a
 fixed domino system, deciding whether it tiles the torus of side $2^{\len w+1}$ with initial
@@ -69,12 +69,14 @@ significant bits are $1$. We therefore repeat the \emph{packet} $P\,!\,B\,\#$ ex
 $2p+1$ times: one copy for each of the $2p$ address bits, and one for the tile and boundary
 conditions.
 
+\input{figures/packets}
+
 \subparagraph*{Authentication by comparisons.}
 A DFA alone cannot verify that every probe is a suffix of $B$ (so its leading tile agrees
 with $B$), nor that all $2p+1$ packets are equal. Both assert suffix equalities and are
-enforced by admitted comparisons. Alongside its check state, the reader tracks the packet
-index, whether the current cut lies in $P$ or $B$, and the preceding symbol (or a special
-start color at the beginning of $P$ and $B$). It admits a pair of cuts $(s,e)$ when $s$ lies
+enforced by admitted comparisons (\cref{fig:packets}). Alongside its check state, the reader
+tracks the packet index, whether the current cut lies in $P$ or $B$, and the preceding
+symbol (or a special start color at the beginning of $P$ and $B$). It admits a pair of cuts $(s,e)$ when $s$ lies
 in a probe of the last packet after its first symbol, $e$ lies in the master of the last
 packet, and their preceding symbols differ. Because the $\#$ terminating the probe must
 match the final $\#$ of the word, $(s,e)$ is a comparison iff the remaining suffixes of the

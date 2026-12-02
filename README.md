@@ -33,6 +33,36 @@ bounds are far too large for practical type inference. The
 and verifies them with proved checkers, ensuring that every answer it prints is
 sound.
 
+## Contents
+
+- [The problem](#the-problem)
+  - [Why entailment matters](#why-entailment-matters)
+  - [Trees and non-structural subtyping](#trees-and-non-structural-subtyping)
+  - [Constraints, solutions, and the decision question](#constraints-solutions-and-the-decision-question)
+  - [Which trees are allowed as solutions?](#which-trees-are-allowed-as-solutions)
+- [Formal statements and decision procedures](#formal-statements-and-decision-procedures)
+  - [API map](#api-map)
+- [Proof overview](#proof-overview)
+  - [1. Normalize variance and translate to signed variables](#1-normalize-variance-and-translate-to-signed-variables)
+  - [2. Recover variance models by the variance shape](#2-recover-variance-models-by-the-variance-shape)
+  - [3. Express unsafety by a finite spine extension](#3-express-unsafety-by-a-finite-spine-extension)
+  - [4. Classify clashes as four kinds of events](#4-classify-clashes-as-four-kinds-of-events)
+  - [5. Read the events with a finite label reader](#5-read-the-events-with-a-finite-label-reader)
+  - [6. Bound holes to singly exponential length](#6-bound-holes-to-singly-exponential-length)
+  - [7. Transfer to regular and finite trees](#7-transfer-to-regular-and-finite-trees)
+- [Complexity and scope of the algorithm](#complexity-and-scope-of-the-algorithm)
+- [Lean solver](#lean-solver)
+  - [Input](#input)
+  - [Output and options](#output-and-options)
+  - [Examples](#examples)
+  - [How it works](#how-it-works)
+  - [Checking certificates](#checking-certificates)
+  - [What is trusted](#what-is-trusted)
+- [Relation to previous work](#relation-to-previous-work)
+- [Building and checking](#building-and-checking)
+- [Repository layout](#repository-layout)
+- [License](#license)
+
 ## The problem
 
 ### Why entailment matters
@@ -365,12 +395,13 @@ Each word acts on reader states by its transition function. For a label reader
 on `m` variables, at most `labelActions m = 2 ^ (3 * m^2 + 2 * m)` distinct
 state transformations occur (`UpperBound.reader_actionBound`), and lifting to
 level `j` of the derived transition-reader hierarchy multiplies the action bound
-by at most `N + j` (`UpperBound.derivedReader_actionBound`). Within each level,
-simultaneous suffix-trie block compression (`UpperBound.exists_shortening`)
+by at most `(N + j) ^ j` (`UpperBound.derivedReader_actionBound`). Within each
+level, simultaneous suffix-trie block compression (`UpperBound.exists_shortening`)
 replaces every block by an equivalent shortened block while preserving all
-transitions, admissions, and suffix comparisons, bounding the level dictionary
-and block lengths by `(1 + 2 * K)` per level. Descending from the unary top
-yields `UpperBound.exists_short_hole` with length bound `UpperBound.descentBound`.
+transitions, admissions, and suffix comparisons, multiplying the level dictionary
+and block-length allowance by at most `1 + 2 * K` per level. Descending from the
+unary top yields `UpperBound.exists_short_hole` with length bound
+`UpperBound.descentBound`.
 
 Combining the dead-end descent bound and the periodic `OmegaHole` bound gives
 the uniform singly exponential bound `UpperBound.sideBound k = 2 ^ (512 * (k + 1) ^ 4)`,
@@ -457,9 +488,9 @@ machines and polynomial-time verification) are not formalized.
   follow the run to the first rejected cut, which lies below `N`, and test that
   single word (`Complexity.ArityOne.hole_iff_firstRejectedCut`).
   [Complexity/ArityOne.lean](DeciNSSE/Complexity/ArityOne.lean)
-* **Long witnesses.** For every `n ≥ 2` and `k`, the system
-  `Complexity.ExpLowerBound.counterSystem n k` has `9 * k + 31` variables, a
-  finite solution, and no entailment in any domain, and its shortest
+* **Long witnesses.** For a covariant constructor of any arity `n ≥ 2` and any `k`,
+  the system `Complexity.ExpLowerBound.counterSystem n k` has `9 * k + 31`
+  variables, a finite solution, and no entailment in any domain, and its shortest
   counterexample word has length exactly `2 * (k + 1) * 2 ^ k`, both among
   side-reader holes (`Complexity.ExpLowerBound.counterSystem_shortest_hole`)
   and among words accepted by `refutesB`
@@ -544,7 +575,7 @@ Options may appear before or after `problem.json`:
 | Option | Meaning |
 | --- | --- |
 | `--fuel N` | Search budget in turns (default 100000). |
-| `--window N` | Window of terminal comparisons in entailment covers (default 0). |
+| `--window N` | Lookahead window beyond terminal comparisons in entailment covers (default 0). |
 | `--no-countermodel` | Do not build the countermodel of a negative answer. |
 | `-h`, `--help` | Print usage and options and exit 0. |
 
@@ -774,11 +805,11 @@ procedures also relies on the compiler.
 ## Repository layout
 
 The library comprises 94 Lean files (`DeciNSSE.lean` and 93 files under
-`DeciNSSE/`), totaling 19,660 lines including comments, docstrings, and the CLI
-modules, plus 4 test modules in `Tests/` (313 lines). The directory import
-graph is a DAG with zero mutual directory cycles. Namespaces are relative to
-`DeciNSSE`: "top level" means `DeciNSSE` itself, and dotted names such as
-`Tree.Le` live in the namespace of their prefix.
+`DeciNSSE/`), totaling 19,661 lines including comments, docstrings, and the CLI
+modules, plus `Tests.lean` and 4 test modules in `Tests/` (323 lines). The
+directory import graph is a DAG with zero mutual directory cycles. Namespaces
+are relative to `DeciNSSE`: "top level" means `DeciNSSE` itself, and dotted
+names such as `Tree.Le` live in the namespace of their prefix.
 
 | Module | Namespace | Purpose |
 | --- | --- | --- |
@@ -787,7 +818,7 @@ graph is a DAG with zero mutual directory cycles. Namespaces are relative to
 | [Constraints](DeciNSSE/Constraints): Basic, Closure, PathBounds, Signed, SignDuality, Signs, Safety, RankedExtension, Expressibility | top level, `Covariant`, `Closure`, `PathBounds`, `SignDuality`, `Signs`, `Ranked`, `Characterization` | Flat syntax, satisfaction, entailment, closure, path bounds, signed translation, sign duality, ranked extensions, and flat expressibility |
 | [Satisfiability](DeciNSSE/Satisfiability): LeastShape, BoundSets, ShapeGraph, Cycle, Finite, Decide, VarianceShape, Variance | top level, `PathDecision`, `FiniteSat`, `SignDuality` | Least shapes, bound sets, shape and variance graphs, label/cycle clashes, and finite/arbitrary satisfiability tests |
 | [Spine](DeciNSSE/Spine): Syntax, Closure, Witness, Events, Clash | `Spine` | Two-spine and four-spine extensions, closure bridge formulas, witness semantics, clash events, and clash analysis |
-| [Transfer](DeciNSSE/Transfer): Regular, Finite | `RegularTransfer`, `FiniteTransfer` | Countermodel transfer to regular and finite trees |
+| [Transfer](DeciNSSE/Transfer): Regular, Finite | top level, `RegularTransfer`, `FiniteTransfer` | Countermodel transfer to regular and finite trees |
 | [Reader](DeciNSSE/Reader): Basic, RejectedPath, Periodic, Transition, LabelReader, Bridge, Decision, [Hierarchy/](DeciNSSE/Reader/Hierarchy) | top level, `Reader`, `TransitionReader`, `LabelReader`, `Hierarchy` | Readers, comparisons, holes, rejected-path and periodic theory, transition readers, canonical block hierarchy, label readers, semantic bridge, and parameterized deciders |
 | [UpperBound](DeciNSSE/UpperBound): Dichotomy, DeadEndDepth, TransitionMonoid, Erasure, SuffixTrie, BlockCompression, Descent, SideBound | `UpperBound`, `UpperBound.Path` | Dead-end/omega-hole dichotomy, dead-end depth, transition-monoid action counts, suffix-trie block compression, and singly exponential witness bounds |
 | [LowerBound](DeciNSSE/LowerBound): Source, [Stopping/](DeciNSSE/LowerBound/Stopping), [Encoding/](DeciNSSE/LowerBound/Encoding), [Reader/](DeciNSSE/LowerBound/Reader), [Emitter/](DeciNSSE/LowerBound/Emitter), Reduction | `LowerBound`, `LowerBound.Emitter`, `LowerBound.Controller` | Torus and square tilings, stopping tables and fixed-width codes, packet/grid encoding, tiling reader, emitter, variance lift, and coNEXPTIME reduction |
@@ -799,7 +830,7 @@ graph is a DAG with zero mutual directory cycles. Namespaces are relative to
 | [Checker](DeciNSSE/Checker): BitSet, Closure, Reader, PackedCheck | `Checker`, `Checker.BitSet` | Sparse 64-bit bit sets, pre-bucketed packed closure, `O(1)` admission packed readers, and verified executable checkers |
 | [Solver](DeciNSSE/Solver.lean) and [Solver/](DeciNSSE/Solver): Search, Graph, Extraction | top level, `Solver`, `Solver.Search`, `Solver.Graph` | Certifying solver, search heuristics, typed-state graph compaction, and reachable regular countermodel extraction |
 | [CLI](DeciNSSE/CLI): Json, CheckMain, SolveMain | `CLI.Json`, `CLI.CheckMain`, `CLI.SolveMain` | JSON serialization/parsing and the `nsse-check` and `nsse` executables |
-| [Tests](Tests): ShorteningExamples, TilingExamples, RejectionExamples, UnaryExamples | `Tests` | Kernel-checked unit tests for shortening, tiling, rejection systems, and arity one |
+| [Tests](Tests.lean) and [Tests/](Tests): ShorteningExamples, TilingExamples, RejectionExamples, UnaryExamples | `UpperBound.Examples`, `LowerBound.Examples`, `Complexity.ExpLowerBound.Rejection`, `Complexity.ArityOne` | Kernel-checked unit tests for shortening, tiling, rejection systems, and arity one |
 
 The root module `DeciNSSE.lean` imports the proof library and the solver. Every
 module under `DeciNSSE/` is reachable from `import DeciNSSE` except the CLI

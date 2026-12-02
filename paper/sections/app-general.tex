@@ -152,8 +152,8 @@ system are defined as in \cref{sec:closure,sec:bridge,app:closure} with $n$ chil
 and the statements and proofs of \cref{sec:path-rules,sec:least-shape} carry over, while
 the flattening of \cref{prop:flattening} needs an argument position and is discussed in
 \cref{sec:general-reader}; for a system with $k'$
-variables, the least shape has at most $4^{k'}$ subtrees and, without a cycle clash, depth
-at most $k'^2$. Two properties of $\psi$ are used below. It is \emph{flip-closed}:
+variables, the least shape has at most $4^{k'}$ subtrees and, without a cycle clash, every
+word in its domain has length at most $k'^2$. Two properties of $\psi$ are used below. It is \emph{flip-closed}:
 reversing an inequality, flipping its variables, and exchanging the constants maps literals
 of $\psi$ to literals of $\psi$. It is \emph{sign coherent}: in every constructor literal
 with root $z$, the child at position $i$ has sign $\operatorname{sg}(z)\oplus c(i)$. By
@@ -471,6 +471,14 @@ the bound holds with the number $k'=O(\insize\phi)$ of variables of the flattene
 This gives membership in NEXPTIME, and no bound in terms of the original number of
 variables.
 \end{proof}
+
+At arities zero and one, entailment has lower complexity. For $n=0$, flat entailment is in
+$\mathrm{P}$, as only $\eps$ is tested after satisfiability. For $n=1$, every pair of cuts is
+a comparison, so truncating any hole to its first rejected cut $J$ yields a hole whose states
+at cuts $0,\dots,J$ are pairwise distinct; a side reader with $N=2\cdot4^{2k}$ states
+therefore has a hole iff the unique word of length $J<N$ at its first rejected cut is a hole,
+which can be tested in deterministic $O(k)$ space by stepping pairs of cuts (placing
+entailment at arity one in PSPACE, including after flattening nested terms).
 
 \subsection{The Lower Bound for Every Arity and Variance}
 \label{sec:general-lower}

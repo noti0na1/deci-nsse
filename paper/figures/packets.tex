@@ -1,0 +1,68 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=6.7mm,y=5.5mm,>=Stealth,
+  seg/.style={draw=black!75,fill=black!6},
+  suf/.style={draw=black!75,fill=black!16},
+  sym/.style={draw=black!75,fill=black!28},
+  sep/.style={draw=black!75,fill=black!50},
+  hsh/.style={draw=black!75,fill=black!70},
+  lb/.style={font=\scriptsize,inner sep=1.2pt}]
+  % earlier packet j < 2p
+  \draw[seg] (0,-0.32) rectangle (1.25,0.32);
+  \draw[sep] (1.25,-0.32) rectangle (1.6,0.32);
+  \draw[seg] (1.6,-0.32) rectangle (2.75,0.32);
+  \draw[hsh] (2.75,-0.32) rectangle (3.1,0.32);
+  \node[lb] at (0.625,0) {$P_j$};
+  \node[font=\scriptsize,text=white] at (1.425,0) {$!$};
+  \node[lb] at (2.175,0) {$B_j$};
+  \node[font=\scriptsize,text=white] at (2.925,0) {$\#$};
+  \node[lb] at (3.48,0) {$\cdots$};
+  % last packet 2p: P ! B #
+  \draw[seg] (3.85,-0.32) rectangle (4.45,0.32);
+  \draw[sym] (4.45,-0.32) rectangle (4.9,0.32);
+  \draw[suf] (4.9,-0.32) rectangle (6.0,0.32);
+  \draw[hsh] (6.0,-0.32) rectangle (6.35,0.32);
+  \draw[seg] (6.35,-0.32) rectangle (6.8,0.32);
+  \draw[sep] (6.8,-0.32) rectangle (7.15,0.32);
+  \draw[seg] (7.15,-0.32) rectangle (8.25,0.32);
+  \draw[sym] (8.25,-0.32) rectangle (8.7,0.32);
+  \draw[suf] (8.7,-0.32) rectangle (9.8,0.32);
+  \draw[hsh] (9.8,-0.32) rectangle (10.15,0.32);
+  % labels inside last packet
+  \node[lb] at (4.675,0) {$a$};
+  \node[lb] at (5.45,0) {$Z$};
+  \node[font=\scriptsize,text=white] at (6.175,0) {$\#$};
+  \node[font=\scriptsize,text=white] at (6.975,0) {$!$};
+  \node[lb] at (7.7,0) {$\cdots$};
+  \node[lb] at (8.475,0) {$b$};
+  \node[lb] at (9.25,0) {$Z$};
+  \node[font=\scriptsize,text=white] at (9.975,0) {$\#$};
+  % cuts s and e
+  \draw[thick] (4.9,-0.46) -- (4.9,0.46);
+  \draw[thick] (8.7,-0.46) -- (8.7,0.46);
+  \node[lb,below] at (4.9,-0.48) {$s$};
+  \node[lb,below] at (8.7,-0.48) {$e$};
+  % non-overlapping comparison arcs above
+  \draw[->,densely dotted,thick] (0.625,0.42) to[out=36,in=144]
+    node[lb,above,pos=0.46]{copy (\cref{lem:copy})} (4.15,0.42);
+  \draw[->,dashed,thick] (4.9,0.48) to[out=34,in=146]
+    node[lb,above,pos=0.5]{$a\ne b$ (\cref{lem:suffix})} (8.7,0.48);
+  % packet braces below (clear of s and e)
+  \draw[decorate,decoration={brace,mirror,amplitude=2.5pt},black!65]
+    (0,-1.18) -- node[lb,below=2pt]{packet $j<2p$} (3.1,-1.18);
+  \draw[decorate,decoration={brace,mirror,amplitude=2.5pt},black!65]
+    (3.85,-1.18) -- node[lb,below=2pt]{probes $P$} (6.76,-1.18);
+  \draw[decorate,decoration={brace,mirror,amplitude=2.5pt},black!65]
+    (7.15,-1.18) -- node[lb,below=2pt]{master $B\,\#$} (10.15,-1.18);
+  % side legend
+  \node[font=\footnotesize,align=left,anchor=west] at (10.65,0.0)
+    {At the longest common suffix $Z$ of a\\
+     probe in $P$ and the master $B$, cuts $s,e$\\
+     share remaining suffix $Z\#$, forming a\\
+     comparison; if $a\ne b$, it is admitted.\\[2pt]
+     Dotted checks on $P$ and $B$ force $\Pi_j=\Pi_{2p}$.};
+\end{tikzpicture}
+\caption{Authentication of probes and packet copies by comparisons in
+$(P\,!\,B\,\#)^{2p+1}$ (\cref{sec:complexity}).}
+\label{fig:packets}
+\end{figure}

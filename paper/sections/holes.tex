@@ -251,7 +251,13 @@ underlying DFA. For $q=(U,L,b)$ and $q'=(U',L',b')$, we define
 Thus tests (a)--(c) all fail iff the run on $w$ ends in a rejected state and no comparison
 of $w$ carries an admitted pair. As with cap automata, which accept safe words, our names
 take the side of safety: a ready cut or admitted comparison certifies safety, whereas a
-rejected state indicates only that single-cut tests fail to do so. Crucially, this condition depends only on a DFA, a set of rejected states, and a binary
+rejected state indicates only that single-cut tests fail to do so; in short, for satisfiable
+$\phi$,
+\[
+ w\text{ is unsafe}\iff \Psi_w\text{ is clash-free}\iff
+ w\text{ ends in }\Rej\text{ with no }\Adm\text{-comparison (a \emph{hole})}.
+\]
+Crucially, this condition depends only on a DFA, a set of rejected states, and a binary
 relation on states, which is enough for most of the remaining proof.
 
 \begin{definition}[Reader, hole]\label{def:reader}

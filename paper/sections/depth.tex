@@ -48,10 +48,11 @@ $u_3=[\alpha']$ is unary, giving $\depth(w)=3$.
 
 Each letter of $u_1$ stands for a block of $w$, and the depth bound tracks where in $w$ each
 block occurs. Every non-initial block starts immediately after a marker; we tie it to the
-cut of $w$ immediately before that marker and call this cut its \emph{core} (starting from
-its core, the reader reads the preceding marker followed by the block). In
-\cref{ex:hierarchy}, the blocks $00$, $\eps$, $0$ follow the markers at cuts $1$, $4$, $5$,
-which are their cores. The initial block has no preceding marker and receives a fresh symbol
+cut of $w$ immediately before that marker and call this cut its \emph{core}. Placing the
+core before the marker ensures both that the suffix from a core starts with that marker (and
+is therefore nonempty in \cref{lem:cores}) and that the derived machine of \cref{sec:length}
+reads the preceding marker together with the block. In \cref{ex:hierarchy}, the blocks $00$,
+$\eps$, $0$ follow the markers at cuts $1$, $4$, $5$, which are their cores. The initial block has no preceding marker and receives a fresh symbol
 $\star_1$, a \emph{start core}. Inductively: position $i$ of $u_0=w$ has core $i$; position
 $0$ of $u_{j+1}$ receives a fresh start core $\star_{j+1}$; and position $i\ge1$ of
 $u_{j+1}$ inherits the core of the $(i-1)$-st occurrence of $\ell_j$ in $u_j$ (0-indexed),
@@ -92,19 +93,21 @@ this must happen for both letters:
 \end{equation}
 Thus whichever letter extends $w$, the constraints force a $\Top$-leaf in $y$. Without a
 dead end, depth can be unbounded: in \cref{ex:reader} (which has no dead end), the hole
-$10^i$ has depth $i$.
+$10^i$ ($i\ge1$) has depth $i$.
+
+\input{figures/depth-bound}
 
 \begin{theorem}[Depth at dead ends]\label{thm:depth}
 Let $w$ be a nonempty word whose run in $\mathcal R_{\lside}$ or $\mathcal R_{\rside}$ ends
 at a dead end. Then $\depth(w)\le2k+1$.
 \end{theorem}
 \begin{proof}
-The argument has two halves. First, for consecutive levels whose last positions have
-ordinary cores $t_j$ and $t_{j+1}$, the suffix from $t_j$ recurs at $t_{j+1}$ followed by
-some letter $a_j$; the dead end forces a $\Top$-leaf in $y$ after $a_j$ through a variable
-that cannot reappear at any deeper level, limiting ordinary-core levels to at most $k+1$.
-Second, the remaining levels contain only start cores and contribute at most $k$ further
-levels.
+The argument has two halves (\cref{fig:depth-bound}). First, for consecutive levels whose
+last positions have ordinary cores $t_j$ and $t_{j+1}$, the suffix from $t_j$ recurs at
+$t_{j+1}$ followed by some letter $a_j$; the dead end forces a $\Top$-leaf in $y$ after
+$a_j$ through a variable that cannot reappear at any deeper level, limiting ordinary-core
+levels to at most $k+1$. Second, the remaining levels contain only start cores and
+contribute at most $k$ further levels.
 
 We treat $\mathcal R_{\lside}$. Set $m=\len w$ and $D=\depth(w)$. By \cref{lem:cores}, the
 levels $j\le D$ with $\Cores_j\ne\emptyset$ are precisely $0,\dots,r-1$ for some $r\ge1$.

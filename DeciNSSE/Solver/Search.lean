@@ -60,10 +60,6 @@ private def comparisonsOf (w : Word n) (qs : Array (Q k)) : List (ℕ × ℕ) :=
             out := (s, e) :: out
   return out
 
-/-- All admitted suffix comparisons of a word. -/
-def comparisons (r : PackedReader n (2 * k)) (w : Word n) : List (ℕ × ℕ) :=
-  comparisonsOf w (trace r w)
-
 private def hole (r : PackedReader n (2 * k)) (w : Word n) : Bool :=
   let qs := trace r w
   let last := qs.back?.getD r.start

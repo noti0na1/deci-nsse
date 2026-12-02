@@ -1,5 +1,5 @@
 {
- "comment": "With F_0(t) = t and F_(i+1)(t) = f(F_i(t), F_i(t)), the constraints say x <= F_33(bottom) and F_32(x) <= y, flattened with fresh variables; they entail x <= y. Every path of length 32 is rejected by the reader, so a certificate made of periodic rays alone would need 2^32 of them; terminal comparisons (the default window) close it at once.",
+ "comment": "With F_0(t) = t and F_(i+1)(t) = f(F_i(t), F_i(t)), the constraints say x <= F_33(bottom) and F_32(x) <= y, flattened with fresh variables; they entail x <= y. Every path of length 32 is rejected by the reader, so a certificate made of lassos alone would need 2^32 of them; terminal comparisons (the default window) close it at once.",
  "k": 66,
  "variance": [
   0,

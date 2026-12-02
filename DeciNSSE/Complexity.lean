@@ -22,8 +22,9 @@ which is at most the input size.
 * **Arity one.** A reader over a one-letter alphabet with a hole has one of
   length at most `Fintype.card Q - 1` (`Complexity.ArityOne.exists_hole_length_le`,
   `Complexity.ArityOne.decideEntails` and its variants).
-* **Long witnesses.** For every `n ≥ 2` and `k`, `Complexity.ExpLowerBound.counterSystem n k`
-  has `9 * k + 31` variables, a finite solution, and shortest counterexample word of
-  length exactly `2 * (k + 1) * 2 ^ k` (`Complexity.ExpLowerBound.counterSystem_shortest_hole`,
+* **Long witnesses.** For a covariant constructor of any arity `n ≥ 2` and any `k`,
+  `Complexity.ExpLowerBound.counterSystem n k` has `9 * k + 31` variables, a finite
+  solution, and shortest counterexample word of length exactly `2 * (k + 1) * 2 ^ k`
+  (`Complexity.ExpLowerBound.counterSystem_shortest_hole`,
   `Complexity.ExpLowerBound.counterSystem_result`).
 -/
