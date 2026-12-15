@@ -1,9 +1,47 @@
+\subsection{Finite trees}\label{sec:finite-completion}
+The regular solution may have infinite branches. Simply cutting all
+trees at the same depth can violate a literal, because its two sides
+relate positions one level apart. We need to know when a constructor
+is forced to remain and when we may replace it by a leaf.
+
+Start from all pairs $(z,z)$ and follow an upper edge $U_a$ on the first
+coordinate and a lower edge $L_a$ on the second, with the same letter $a$.
+A reachable cycle gives arbitrarily long paths from some $(z,z)$. At each
+proper prefix the first coordinate has an upper bound and the second a
+lower bound. Thus the label of $z$ there is both at most and at least $f$,
+precluding a finite solution.
+
+Otherwise we make the solution finite while preserving all labels through
+depth $m=|w|$. A path of length $d$ through the bounds can propagate
+a choice at depth $m+d$ back into this protected part of the tree.
+At $u$, let $v$ be the prefix of length $\max(0,|u|-m)$.
+Call $\Top$ blocked for $z$ if $\{z\}U_v\ne\varnothing$, and $\Bot$ blocked
+if $\{z\}L_v\ne\varnothing$. Replace an $f$ by $\Top$ if $\Top$ is
+unblocked, otherwise by $\Bot$ if $\Bot$ is unblocked. Keep $f$ when
+both are blocked.
+
+To check an upper edge $p\,U_a\,q$, consider $p$ at $au$ and $q$ at $u$.
+If $\Top$ is blocked for $q$, it is blocked for $p$ by prepending the edge.
+If $\Bot$ is blocked for $p$, it is blocked for $q$ by cancellation
+\eqref{eq:cancellation}. Indeed, a lower path from $p$ starting with $a$
+can continue from $q$ after that first step. Within depth $m$ both labels
+are blocked anyway. Thus when both old labels were $f$, the new label on
+the left is at most the new label on the right. For a lower edge the two
+implications reverse, giving the opposite inequality. Comparisons involving
+an old leaf persist. Trim below the first leaves. Every common node
+of the trees compared by a literal still satisfies \eqref{eq:order},
+and the witness is unchanged.
+
+A remaining $f$ beyond depth $m+k^2$ would yield a path in the pair graph
+long enough to repeat a vertex. The depth is therefore at most $m+k^2+1$.
+Use $m=0$ for satisfiability alone. This completes \cref{thm:short}.
+
 \subsection{Decision and transfer between tree classes}\label{sec:decision}
 
 \begin{theorem}[Decision procedure]\label{thm:correct}
 For each tree class, non-entailment is equivalent to satisfiability in that
-class and a choice of side and word of length at most $2^{8(k+1)^4}$
-passing \eqref{eq:criterion}. In particular,
+class and a word of length at most $2^{8(k+1)^4}$ passing
+\eqref{eq:criterion} for the query or its dual. In particular,
 \begin{equation}\label{eq:transfer}
  \phi\entails_{\mathrm{reg}}x\le y\iff\phi\entails x\le y,\qquad
  \phi\entails_{\mathrm{fin}}x\le y\iff\lnot\Sat_{\mathrm{fin}}(\phi)\ \lor\ \phi\entails x\le y .
@@ -11,9 +49,10 @@ passing \eqref{eq:criterion}. In particular,
 \end{theorem}
 \begin{proof}
 If the constant check fails, or the pair graph has a reachable cycle in the
-finite case, the system is unsatisfiable. Otherwise the construction with
-$P(v)=F$ gives a solution. By \cref{thm:short} a failing query has a short
-witness, which necessarily passes \eqref{eq:criterion}. Conversely, a passing
+finite case, the system is unsatisfiable. Otherwise start the construction
+with $P_\top(v)=F_\top$ and $P_\bot(v)=F_\bot$ to obtain a solution.
+By \cref{thm:short} a failing query has a short witness, which passes
+\eqref{eq:criterion} on the corresponding side. Conversely, a passing
 word yields a countermodel on that same word in every class where the system
 is satisfiable. This also proves \eqref{eq:transfer}.
 \end{proof}
@@ -28,14 +67,15 @@ for $y$ give a regular countermodel.
 Over each tree class, non-entailment for a flat system on $k$ variables
 is decidable in nondeterministic time
 $2^{O(k^4)}\cdot\operatorname{poly}(\insize\phi)$, where $\insize\phi$
-includes the variables, literals, query and explicit variance map.
+counts the variables, literals and query.
 \end{theorem}
 \begin{proof}
-Saturation adds at most $K^2$ pairs and each round scans polynomially many
+Saturation adds at most $k^2$ pairs and each round scans polynomially many
 pairs of edges and variables. The finite test uses reachability and cycle
-detection on $K^2$ vertices. Guess the certificate of \cref{thm:correct}.
-At each cut update the two rows by taking relational images under the next
-letter. To check $P(r_i)$, use $F$ and scan all $j$ with $r_j\pre r_i$.
+detection on $k^2$ vertices. Guess the certificate of \cref{thm:correct}.
+For a guessed word of length $m$, update the two rows at each cut by
+taking relational images under the next letter. Check the root and
+constant tests and test $A_j\cap B_i$ whenever $r_j\pre r_i$.
 Each prefix test compares at most $m$ letters, so verification takes
 $(m+1)^3\cdot\operatorname{poly}(\insize\phi)$ time. Substituting $m\le 2^{8(k+1)^4}$
 gives the bound. For nested binary terms, \cref{prop:flattening} gives

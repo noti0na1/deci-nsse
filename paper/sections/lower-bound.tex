@@ -1,4 +1,4 @@
-% Shared by the main paper and the standalone lower-bound note.
+% The assignment and lookup argument is common to both encodings.
 \newcommand{\bits}[1]{\mathrm{bin}(#1)}
 \newcommand{\markat}{\mathtt{@}}
 \newcommand{\stopchar}{\mathtt{\#}}
@@ -31,9 +31,17 @@ the sign bit to obtain $b_{ij}$. Equivalently, in a fixed-width binary
 encoding of the list of clauses, the decoder obtains the bits of a literal
 by querying the bit circuit at its consecutive offsets. These offsets are
 computed from $i,j$ and the field widths by polynomial-size binary arithmetic.
-Unneeded clause slots can be filled with tautologies.
+Unneeded clause slots can be filled with tautologies. We may take
+$m,n\ge1$ by padding with a duplicate clause or an unused variable.
 
 \proofstep{A word for an assignment}
+The path test compares suffixes, but a clause asks about one entry
+anywhere in a table. To turn random access into a suffix comparison,
+we ask the witness to copy the entire tail starting at that entry.
+We check its first entry locally and its agreement with the table by
+comparing suffixes. No automaton needs to remember the address while
+reading the rest of the word.
+
 \fi
 The word contains a single assignment table $T$ with one lookup $P_i$
 for each clause.
@@ -98,78 +106,63 @@ the lookup has $0$ and the table has $1$.
 \else
 \subsection{Compiling the checks into flat constraints}\label{sec:lower-graph}
 
-The two rows of \eqref{eq:criterion} serve different purposes. The first
-runs the local checks in parallel. The second marks positions in the
-lookups and prevents a word from continuing past its end. Three extra
-variables enforce the suffix tests across the two rows.
+We now construct a system whose passing paths are exactly these words.
+Each line of \eqref{eq:criterion} has a role. The root test makes all
+local checks finish successfully. The constant test prevents the word
+from continuing past its end. The comparison test checks all the copies
+using just three shared variables.
 \fi
 
-\proofstep{Signed edges}
-A signed node $z^s$ has opposite $\opp{z^s}=z^{1-s}$, with opposite label.
-An active node $z^s$ has a nonempty set of successors in
-each direction $d$, all of sign $s\oplus c(d)$, where $c(d)$ is the
-variance bit. Realize a tuple of chosen successors $v_d^{s\oplus c(d)}$ by
-\[
- z\le f((v_d)_d)\quad(s=0),\qquad
- f((v_d)_d)\le z\quad(s=1).
-\]
-Use one default tuple and vary one coordinate at a time to realize all
-edges. Passive nodes have no edges. Give each control state a fresh
-variable with only its designated sign active. Thus no variable has both
-kinds of constructor bound and the closure preorder is the identity.
-Setting every active sign to $-1$ satisfies all constructor constraints
-with one-node trees. Constants use separate variables.
+\ifdefined\standaloneLower
+\input{sections/signed-encoding}
+\else
+\proofstep{Two kinds of edges}
+Encode the five tokens by distinct three-bit strings. Use fresh variables for
+the states of each automaton, including intermediate states for code prefixes.
+A state is \emph{active} if it has successors on both bits. A passive state
+has none. Invalid codes lead to active traps that loop forever.
 
-For the query $x\le y$, let $A_i,B_i$ be the sets reached after $i$ letters
-from $x^0,y^1$ respectively, and $r_i$ the remaining suffix. By the path
-criterion\ifdefined\standaloneLower\else~\eqref{eq:criterion}\fi,
-a left witness is exactly a word satisfying three conditions.
-\begin{enumerate}\setlength{\itemsep}{1pt}
-\item Neither row ever reaches a sign forced to $-1$ by a constant.
-\item The final $A$-row has no active node.
-\item $A_e\cap\opp{A_i\cup B_i}=\varnothing$ whenever $r_e\pre r_i$.
-\end{enumerate}
-Here $\pre$ means prefix. The right side swaps the two rows.
+The first row starts at $x$ and uses only upper bounds. To give a state $z$
+successors $u$ on $0$ and $v$ on $1$, add $z\le f(u,v)$. For several
+successors in either direction, start with one pair and vary one coordinate
+at a time. The second row starts at $y$ and uses only lower bounds
+$f(u,v)\le z$. The rows have disjoint controls. No variable has both
+kinds of bound, so \eqref{eq:closure-rule} adds nothing to the identity.
+Setting the upper roots to $\Bot$ and the lower roots to $\Top$ gives a
+finite solution. We use separate variables for constants.
 
 \proofstep{Parallel checks}
-Encode the five tokens by distinct three-bit strings and double every bit,
-using two child positions. Every token has even variance parity. At token
-boundaries controls in $A$ have sign $0$ and those in $B$ have sign $1$.
-Use separate intermediate controls for each code prefix, with signs
-updated by the directions read. While decoding, invalid codes and unused
-directions lead to active traps, one fresh variable per sign, which stay
-active forever.
+Give $x$ the union of the initial transitions of the local automata.
+Thus $A_i$ runs them all on the same input using only the sum of their
+state counts. Each stays active until the end delimiter, then moves to a
+private passive state on success or a trap on failure. Syntax errors also
+trap. The final test $A_m\cap D_U=\varnothing$ therefore requires all
+checks to succeed at some prefix.
 
-From $x^0$ take the union of the first transitions of all the automata.
-Thus the $A$-row runs them all on the same input in disjoint controls.
-Each stays active until the end delimiter, then goes to a private passive
-node on success or a trap on failure. Syntax errors also trap. Consequently
-the final $A$-row has no active node only if all checks have succeeded
-at some prefix.
-\ifdefined\standaloneLower\else
-Indeed, before the end delimiter the parser alone supplies an active node,
-even partway through a code. At the delimiter, any failed check leaves an
-active trap. When all checks succeed, only passive nodes remain, and one
-more letter empties $A$. This is how the construction takes the intersection
-of the checks while using only the sum of their state counts.
-\fi
-
-From $y^1$ run the parser, keeping it active even at the end. From there
-every next direction leads to a sign forced to $-1$, using $u=\bot$ for
-sign $0$ and $v=\top$ for sign $1$. No proper extension can pass.
-The $B$-row stays active through the last cut, excluding the right side.
-Thus the first two tests select exactly the words passing all local checks.
+From $y$ run the syntax parser, keeping its final state active. Both
+outgoing edges there lead to a variable equated to $\Top$. Thus a proper
+extension fails the constant test $B_i\cap F_\top=\varnothing$. Until and
+including the final state the parser stays active, so a right witness is
+impossible by the dual root test. Only a complete, locally correct word
+can pass.
 
 \proofstep{Three shared variables}
-Add passive tags $t_a$ for $a\in\Delta$. Emit a tag by adding it as an
-extra successor on the last direction of a token. It disappears one step later.
+Why three? The lookup alphabet $\Delta$ has three symbols. If a
+lookup and the table have equal remaining data, the symbols immediately
+before those data must agree. We arrange for the two rows to intersect
+exactly when these symbols differ.
+
+The only variables shared by the two rows are passive tags $t_a$, one
+for each $a\in\Delta$. Add a tag as an extra successor on the last bit
+of a token. It disappears one step later.
 \begin{itemize}\setlength{\itemsep}{1pt}
-\item In $B$, immediately after each symbol $a$ of a lookup $P_i$, emit $t_a^1$.
-\item In $A$, just after $\sepchar$, emit every $t_a^0$. After each symbol
-$b$ of $T$, emit all $t_a^0$ with $a\ne b$. Use the syntax parser for this.
+\item In $B$, after a symbol $a$ of a lookup $P_i$, add $t_a$.
+\item In $A$, after $\sepchar$ add every tag. After a symbol $b$ of $T$,
+add all $t_a$ with $a\ne b$.
 \end{itemize}
-Only the tags occur with both signs. Their cuts lie at token boundaries,
-where the fixed-width encoding reflects prefix comparisons.
+A conflict $A_e\cap B_i\ne\varnothing$ can therefore occur only at token
+boundaries, where fixed-width codes preserve and reflect prefix comparisons.
+\fi
 \ifdefined\standaloneLower
 The remaining table suffix ends in $\stopchar$, which must match the
 first $\stopchar$ in the lookup suffix. Thus a comparison means the two
@@ -185,9 +178,10 @@ continuation $Z$ after the lookup, the comparison reduces to
  V\stopchar\pre U\stopchar Z
  \quad\Longleftrightarrow\quad V=U .
 \]
-The last equivalence uses $\stopchar\notin\Delta$. At such a comparison
-the tags conflict precisely when the preceding symbols differ, counting
-the start of the table as a fresh symbol.
+The last equivalence holds because $\stopchar\notin\Delta$. The two
+delimiters must align. If the lookup symbol was $a$, then $B_i$ carries
+$t_a$, and $A_e$ carries $t_a$ exactly when the preceding table symbol
+differs from $a$ or the cut is at the start of $T$.
 
 \fi
 If $P_i$ is a suffix of $T$, their preceding symbols agree at every such

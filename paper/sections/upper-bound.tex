@@ -1,151 +1,22 @@
-% Common proof for main.tex and upper-bound.tex.
-\newcommand{\signedlabel}[2]{\ell_{#1}(#2)}
-\newcommand{\opp}[1]{\overline{#1}}
-\newcommand{\signededge}[1]{\xrightarrow{#1}}
-\providecommand{\trieillustration}{}
-
-\begin{theorem}[Short witnesses]\label{thm:short}
-Fix bottom, top and one constructor of any finite arity and variance.
-If a flat system on $k$ variables fails to entail $x\le y$, some solution
-witnesses failure on a path of length at most $2^{8(k+1)^4}$.
-This holds separately for arbitrary, regular and finite trees.
-\end{theorem}
-
-A flat system is a finite set of literals of the four forms below. Entailment means
-that every assignment of trees satisfying them satisfies the query. A tree
-is regular if it has finitely many distinct subtrees. We first test a proposed path,
-then bound the length needed to find a witness.
-
-\proofstep{Signed labels}
-Write $\Sigma$ for the child positions of $f$ and $c(a)=1$ for a
-contravariant position, $0$ otherwise. Extend $c$ to words by addition
-modulo two. The labels $\bot,f,\top$ have values $-1,0,1$ in order.
-A tree has one child per position at each $f$-node and none at $\bot,\top$.
-Compare labels at every common node $u$, reversing the order if $c(u)=1$.
-
-Give each variable two signs $z^0,z^1$, exchanged by a bar. The signed label
-$\signedlabel{z^s}{u}$ is the label of $z$ at $u$ multiplied by $(-1)^{s+c(u)}$.
-At $\bot$ or $\top$ freeze this signed value on all extensions. Thus
-$\signedlabel{\bar p}{u}=-\signedlabel p u$. Conversely, opposite labels with
-persistent nonzero values define trees by undoing the signs up to each
-first leaf. Following both trees up to the first leaf shows that the query
-fails exactly when, for some word $w$,
-\begin{equation}\label{eq:signed-witness}
- \signedlabel X w=1,\qquad \signedlabel Y w<1,\qquad
- (X,Y)\in\{(x^0,y^0),(y^1,x^1)\}.
-\end{equation}
-For $z=\top$ require $\signedlabel{z^0}{\eps}=1$, and for $z=\bot$ require
-$\signedlabel{z^1}{\eps}=1$. Each constructor literal gives a root $p$ and
-one edge per child.
-\[
-\begin{array}{c@{\qquad}c@{\qquad}l}
-\text{literal}&p&\text{edge for }a\in\Sigma\\[2pt]
-z\le f(\vec v)&z^0 & z^0\signededge a v_a^{c(a)}\\
-f(\vec v)\le z&z^1 & z^1\signededge a v_a^{1-c(a)}
-\end{array}
-\]
-The literal says exactly $\signedlabel p\eps\le0$ and
-$\signedlabel p{av}\le\signedlabel q v$ for every edge $p\signededge a q$ and word $v$.
-The signs agree at the two ends, including at reversing positions.
-
-\proofstep{One closure rule}
-On the $K=2k$ signed variables compute the least preorder $E$ closed under
-\begin{equation}\label{eq:closure-rule}
- p\signededge a q,\quad \bar p\mathrel E p',\quad p'\signededge a q'
- \quad\Longrightarrow\quad \bar q\mathrel E q'.
-\end{equation}
-Every $p\mathrel E q$ gives $\signedlabel p v\le\signedlabel q v$ for all $v$.
-Indeed the rule uses
-$\signedlabel{\bar q}v\le\signedlabel{\bar p}{av}\le\signedlabel{p'}{av}\le\signedlabel{q'}v$.
-By induction $E$ preserves signs, and exchanging the edges shows that
-the bar reverses $E$. With composition from left to right, put $M_\eps=E$,
-$M_a=E\,(\signededge a)\,E$ and $M_{uv}=M_uM_v$. Then $p M_u q$ implies
-$\signedlabel p{uv}\le\signedlabel q v$. The rule extends to the saturated edges.
-Indeed if $p\mathrel E s$ and $\bar p\mathrel E t$, then $\bar s\mathrel E t$.
-Applying \eqref{eq:closure-rule} at $s,t$ and transitivity at the targets gives
-\begin{equation}\label{eq:cancellation}
- p M_a q,\qquad \bar p M_a r\quad\Longrightarrow\quad\bar q\mathrel E r .
-\end{equation}
-Write $A M_u$ for the image of a set $A$. Let $F$ be the $E$-upward
-closure of the signs forced to $1$ by constants, and $D$ the $E$-downward
-closure of the constructor roots. Assume $F\cap(\opp F\cup D)=\varnothing$.
-Otherwise no solution exists.
-
-\proofheading{2}{From a path to a countermodel}\label{sec:countermodel}
-Fix a side $(X,Y)$ of \eqref{eq:signed-witness} and a word $w$ of length $m$.
-For $0\le i\le m$ write $w=u_i r_i$ with $|u_i|=i$. At each such cut
-compute two rows
-\[
- A_i=\{X\}M_{u_i},\qquad B_i=\{\bar Y\}M_{u_i},\qquad C_i=A_i\cup B_i .
-\]
-At $r_i$, the signs in $A_i$ require $1$, and those in $B_i$ require
-at least $0$. Since $1$ persists, the signs forced to $1$ in this way
-at any word $v$ form the set
-\[
- P(v)=F\cup\bigcup_{r_j\pre v} A_j ,
-\]
-where $\pre$ denotes prefix, including equality.
-
-\proofstep{Path criterion}
-Over arbitrary trees, some solution witnesses \eqref{eq:signed-witness}
-on this side and word if and only if
-\begin{equation}\label{eq:criterion}
- A_m\cap D=\varnothing,\qquad
- P(r_i)\cap\opp{C_i}=\varnothing\quad(0\le i\le m).
-\end{equation}
-Necessity follows from the demands above. In the second test a conflict
-comes either from $F$ or from some $A_j$ with $r_j\pre r_i$.
-For example, take $x\le f(y,y)$ with covariant children and $(X,Y)=(x^0,y^0)$.
-Then $y^0\in A_1$ and $y^1\in B_0$. The word $00$ fails since $0\pre00$,
-whereas $01$ passes since $1$ is not a prefix of $01$.
-With a reversing child the conflict may also involve two $A$-rows.
-For $x\le f(x)$ and $w=0$, $x^0\in A_0$ and $x^1\in A_1$ conflict since
-$\eps\pre0$.
-
-\proofstep{Construction}
-Call a table $Q$ of sets \emph{forward closed} if $Q(av)M_a\subseteq Q(v)$.
-The table $P$ has this property. Neither $F$ nor $A_m$ has outgoing edges,
-and a nonempty matching suffix loses its first letter. Also $P(v)$ contains
-no opposite pair. Two suffixes matching $v$ are comparable, so a conflict
-would already occur at the longer one in \eqref{eq:criterion}, or within $F$.
-
-To propagate $1$ backwards along the opposite edges, define
-\begin{equation}\label{eq:label-closure}
- T(\eps)=P(\eps),\qquad
- T(av)=P(av)\cup\{p:\exists q\in T(v),\ \bar p M_a\bar q\}.
-\end{equation}
-The bar reverses $E$, so $T$ is upward closed like $P$. Induction on
-word length shows $T$ increases under extension, starting from
-$T(\eps)=P(\eps)$. It is forward closed too. If a new $p$ has
-$p M_a r$, cancellation gives $q\mathrel E r$, hence $r\in T(v)$.
-
-\emph{Any forward-closed $Q$ avoiding opposites of $P$ also avoids opposites
-of $T$.} Indeed, if $\bar p\in Q(av)$ conflicts with a new $p$ in
-\eqref{eq:label-closure}, then $\bar q\in Q(v)$ conflicts with $q\in T(v)$.
-Repeating reaches a conflict with $P$. Apply this observation first to $P$
-and then to $T$ to exclude opposite pairs in $T$. Apply it once more to
-$Q(r_i)=B_i$ (empty elsewhere), which is forward closed
-since $B_i M_a=B_{i+1}$ when $r_i=ar_{i+1}$, and avoids opposites of $P$ by
-\eqref{eq:criterion}. It follows that $Y\notin T(w)$, while $X\in P(w)$.
-
-Set the signed labels to $1$ on $T$, $-1$ on $\opp T$ and $0$ elsewhere.
-For $p\signededge a q$, forward closure propagates $1$ from left to right and
-\eqref{eq:label-closure} propagates $-1$ from right to left. Thus the edge
-inequalities hold. The root conditions follow from $T(\eps)=F\cup A_m$.
-
-\proofstep{Regularity}
-For fixed $u$, the value $T(uv)$ depends on $v$ only through $T(v)$ and
-its first $m$ letters (all of $v$ if shorter). These determine every $P$
-used while prepending $u$. The summary ranges over a finite set, so there
-are finitely many functions $v\mapsto T(uv)$. Together with $c(u)$ they
-determine the subtrees. Taking $P(v)=F$ alone gives a regular solution
-when only satisfiability is required.
-
+% The product proof and the general note share the word argument.
 \proofheading{3}{Shortening without new comparisons}\label{sec:shortening}
+\ifdefined\standaloneUpper\else
+Deleting a segment between equal pairs of rows preserves later rows
+but can change the third test in \eqref{eq:criterion}. Recall how
+$00101$ becomes $0101$. To prevent new comparisons we shorten blocks
+with a shared ending \emph{together}. The longest prefix chain of
+suffixes controls the depth of this recursion.
+\fi
 A \emph{comparison} means that the suffix at one cut is a prefix of the
 suffix at another. The \emph{height} of a word is the maximum number of
 nonempty suffixes in a strict prefix chain. Give each letter a weight in a
 monoid of size $N$ and put $L=2(N+1)$.
+\ifdefined\standaloneUpper\else
+The weight of a word is the product of its letters' weights in order,
+with the identity for $\eps$. In the application the weight of $u$
+will be $(U_u,L_u)$. We keep the statement general because the
+induction changes the alphabet while using the same monoid.
+\fi
 
 \proofstep{Shortening lemma}
 From a word $w$ of height at most $d$ we can keep a subsequence $v$ with
@@ -157,6 +28,11 @@ The final letter, if any, is retained. Match starts to starts and every
 other cut to the cut just after its retained letter in $w$. The products
 before and through each retained letter are preserved, and every comparison
 in $v$ holds at the matching cuts in $w$.
+\ifdefined\standaloneUpper\else
+The alphabet bound counts distinct letters actually used. At the next
+level each such letter will stand for a whole block. Bounding their
+number lets us afford a single shortening for each distinct block.
+\fi
 
 \proofstep{Induction on height}
 Only the empty word has height zero. Otherwise split at the final letter $c$
@@ -179,6 +55,14 @@ corresponding pieces in
 The product before each retained piece is unchanged, so this holds
 inside the piece too. The final $c$ also sees the original product.
 
+\ifdefined\standaloneUpper\else
+For example, take $w=00\,1\,0\,1\,000\,1$ with all weights equal to
+the identity. Shortening $[0][000]$ to $[000]$ deletes $1\,0$ and
+gives $00\,1\,000\,1$. The cut after $00$ stays put. The cut after
+the next $1$ matches the cut after the \emph{second} $1$ in $w$,
+immediately before $000$.
+\fi
+
 Why put the marker on the left? A nonfinal cut lies in $X_0$ or just
 after a letter of some retained $cX_i$. Its suffix is $Rc$ followed by the
 expansion $[X]\mapsto Xc$ of the block suffix after that piece, where $R$
@@ -191,6 +75,11 @@ The final cut always has empty suffix.
 \trieillustration
 \proofstep{Shorten the blocks together}
 There are $t\le L^{d-1}$ distinct surviving blocks, including $X_0$.
+\ifdefined\standaloneUpper\else
+Shortening them independently could make unequal remainders equal,
+invalidating the argument about the first marker. We therefore store
+each common suffix only once (\cref{fig:trie}).
+\fi
 Build the trie of their reversals and mark the root, block ends and branches.
 There are at most $t-1$ branches, hence fewer than $2t$ paths between
 successive marks. Read each path in the original direction, keep its last
@@ -214,36 +103,63 @@ the last $01$ a prefix of $0101$. The trie marks both $0$ and $00$,
 so they stay distinct.
 
 \proofheading{4}{Bounding the search}\label{sec:witness-bound}
+\ifdefined\standaloneUpper
 Use the relations $M_a$ as weights. Their products form a monoid with
-identity $E$ and size $N\le 2^{K^2}$. The shortening lemma preserves
-\eqref{eq:criterion} because the rows depend only on prefix products and
-every surviving suffix comparison lifts.
+identity $E$ and size $N\le 2^{K^2}$.
+\else
+Use $M_u=(U_u,L_u)$ with componentwise composition. These products form a
+monoid with identity $(E,E^{-1})$ and size $N\le 2^{2k^2}$.
+\fi
+The shortening lemma preserves \eqref{eq:criterion} because the rows depend
+only on prefix products and every surviving suffix comparison lifts.
+\ifdefined\standaloneUpper\else
+The last cut matches the last cut, so the root test is preserved too.
+What remains is to control the height. A passing word can have very
+large height, but one that cannot be extended has a much stronger
+property. Every attempted next letter exposes a conflict with a
+constant. We use these conflicts to count the steps of any chain.
+\fi
 
-Extend a passing word $w$ one letter at a time, requiring only
-$C_i\cap\opp F=\varnothing$ at each new cut. Every extension still passes.
-Indeed $A_i$ is empty beyond the old end by the root test. A comparison
-$r_j\pre r_i$ with $A_j\ne\varnothing$ has $i\le j\le |w|$ and already
-held on $w$ by truncation.
+Extend a passing word $w$ one letter at a time. Beyond the old end
+$A_i$ is empty by the root test. Any comparison $r_j\pre r_i$ with
+$A_j\ne\varnothing$ has $i\le j\le |w|$ and already held on $w$ by
+truncation. Thus an extension passes exactly when its new row $B_i$
+avoids \ifdefined\standaloneUpper$\opp F$.\else$F_\top$.\fi
 
 \proofstep{If extension stops}
-When no letter is possible, take any suffix chain of the final word $v$,
-$\eps=S_0\prec S_1\prec\cdots\prec S_d$. Write $v=u_j S_j$ and
-let $a_j$ follow $S_j$ in $S_{j+1}$ for $j<d$. Since $va_j$ fails at the
-new cut, factoring its product gives a sign $p_j$ with
+When no letter is possible, take a chain of suffixes of the final word $v$,
+$\eps=S_0\prec S_1\prec\cdots\prec S_d$. Write $v=u_j S_j$ and let
+$a_j$ follow $S_j$ in $S_{j+1}$ for $j<d$. Since $va_j$ fails at the new
+cut, factoring the second row at $u_j$ gives
+\ifdefined\standaloneUpper
 \[
- p_j\in\{X,\bar Y\}M_{u_j},\qquad
- \{p_j\}M_{S_j a_j}\cap\opp F\ne\varnothing .
+ p_j\in\{\bar Y\}M_{u_j},\qquad \{p_j\}M_{S_j a_j}\cap\opp F\ne\varnothing .
 \]
-For $i>j$ this sign cannot belong to $\{X,\bar Y\}M_{u_i}$, since
-$u_i S_j a_j$ is a prefix of $v$ and would fail the same test.
-Thus all $p_j$ are distinct and $d\le K$. Shortening gives length at most
-$L^{K(K+1)/2}$.
+For $i>j$, $p_j\notin\{\bar Y\}M_{u_i}$, since $u_i S_j a_j$ is a prefix of
+$v$ and would fail the same test. Thus all $p_j$ are distinct and $d\le K$.
+Shortening gives length at most $L^{K(K+1)/2}$.
+\else
+\[
+ p_j\in\{y\}L_{u_j},\qquad \{p_j\}L_{S_j a_j}\cap F_\top\ne\varnothing .
+\]
+For $i>j$, $p_j\notin\{y\}L_{u_i}$, since $u_i S_j a_j$ is a prefix of
+$v$ and would fail the same test. Thus the $p_j$ are distinct variables
+and $d\le k$. Shortening gives length at most $L^{k(k+1)/2}$.
+\fi
 
 \proofstep{If extension continues}
 Two of the first $N+1$ prefix products past $w$ agree. Repeat the
 intervening letters forever, with period $p\le N$. All prefixes extending
 $w$ pass. Thus $A_i$ eventually vanishes, and equal infinite suffixes
-satisfy $A_j\cap\opp{C_i}=\varnothing$ for $i\le j$, by finite truncation.
+pass the comparison test for $i\le j$, by finite truncation.
+\ifdefined\standaloneUpper\else
+In detail, repeating the segment repeats the products, so the constant
+tests continue to hold. Equal infinite suffixes give comparable
+suffixes in every sufficiently long finite prefix. Our goal is now to
+shorten the part before the period without creating any new equalities,
+then truncate late enough that every relevant comparison is explained
+by such an equality.
+\fi
 
 Let $a$ be the earliest onset of period $p$. Two distinct cuts with equal
 infinite suffixes lie at or after $a$. Indeed their displacement is a period
@@ -254,40 +170,15 @@ If $a>0$, the retained letter still differs from the one $p$ places later.
 Thus no new pair of equal infinite suffixes arises. All remaining cuts
 retain their products, including those in the tail.
 
-At cuts $a+jp$ the prefix products iterate multiplication by one fixed
-relation. Some product among the first $N$ recurs arbitrarily late.
-Its $X$-row is empty, so $A_i$ is empty from $B=a+Np$ onwards.
+At cuts $a+jp$ each prefix product is obtained from the previous one
+by multiplying by the weight of the period. Some product among the first $N$ recurs arbitrarily late.
+Its $A$-row is empty, so $A_i$ is empty from $B=a+Np$ onwards.
 Truncate at $B+a+p$. A comparison with $A_j\ne\varnothing$ matches at
 least $a+p$ letters, including a full period with both sides in the tail.
 It therefore extends to equality of infinite suffixes. This gives a
 passing word of length at most $N^2+3N$.
 
-\proofstep{Finite trees}
-Start from all $(p,\bar p)$ and follow $M_a$ on both coordinates with
-the same letter $a$. A reachable cycle gives arbitrarily long common
-paths. At every proper prefix both signs have label at most $0$ because
-both successors have a constructor bound. Thus both labels are $0$,
-precluding a finite solution.
-
-Otherwise keep the table through depth $m=|w|$. Call $p$ blocked at $u$
-if $\{p\}M_v\ne\varnothing$ for the prefix $v$ of length $\max(0,|u|-m)$.
-Replace a zero by giving $1$ to an unblocked sign if possible and $-1$
-to its opposite. In a tie choose $z^s$ with $s=c(u)$. For $p M_a q$,
-blocking $q$ at $u$ blocks $p$ at $au$, and blocking $\bar p$ at $au$
-blocks $\bar q$ at $u$ by cancellation. Thus when both labels were zero,
-a new $1$ on the left forces $1$ on the right. Ties agree because
-$M_a$ changes the sign by $c(a)$ and $c(au)=c(a)+c(u)$ modulo two.
-Inequalities involving old nonzero labels persist. Trim at the first leaves.
-Only comparisons below leaves disappear. Through depth $m$ both signs
-are blocked, so the witness is unchanged.
-A remaining zero beyond $m+K^2$ would give two blocked signs and
-hence a repeated pair. The depth is at most $m+K^2+1$.
-Use $m=0$ for satisfiability alone.
-
-\proofstep{Decision}
-Since $L\le 2^{K^2+2}$ and $N^2+3N\le4N^2$, the two exponents are at
-most $(4k^2+2)k(2k+1)$ and $8k^2+2$, both bounded by $8(k+1)^4$.
-After polynomial-time saturation and the relevant satisfiability checks,
-guess a side and a word within the bound. Compute both rows at each cut
-and compare all suffix pairs in $O((m+1)^3)$ letter operations. Thus
-non-entailment is in NEXPTIME and entailment in coNEXPTIME.
+\ifdefined\standaloneUpper\else
+Since $L=2(N+1)\le 2^{2k^2+2}$ and $N^2+3N\le4N^2$, both lengths
+are at most $2^{8(k+1)^4}$. Duality gives the same bound for right witnesses.
+\fi

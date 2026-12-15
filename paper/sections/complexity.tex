@@ -2,12 +2,14 @@
 \label{sec:complexity}
 
 \begin{theorem}[Lower bound]\label{thm:hardness}
-For every fixed arity at least two and every variance, non-entailment is
-NEXPTIME-hard under polynomial-time many-one reductions over arbitrary,
-regular and finite trees, even for flat systems with a finite solution.
+For the binary product, non-entailment is NEXPTIME-hard under polynomial-time
+many-one reductions over arbitrary, regular and finite trees, even for
+flat systems with a finite solution.
 \end{theorem}
 
-We use \eqref{eq:criterion} in reverse. We specify a word that certifies
+The upper bound had to avoid introducing comparisons when shortening
+a witness. Now we deliberately create a comparison whenever two parts
+of a proposed witness disagree. We specify a word that certifies
 a satisfying assignment, then construct constraints whose counterexample
 paths are exactly the encodings of such words. The key difficulty is
 consistency. Different clauses can refer to the same variable, and its
@@ -24,22 +26,22 @@ The vertical line marks the two cuts just before the common tail.
 \[
 \begin{array}{r@{\quad}r|l@{\qquad}l}
 \text{lookup} & \mathtt{@0}\mathbf{0} & \mathtt{@10\#}\cdots
-    & t_0^1\in B_i \\
+    & t_0\in B_i \\
 \text{table} & \mathtt{@0}\mathbf{1} & \mathtt{@10\#}
-    & t_0^0\in A_e
+    & t_0\in A_e
 \end{array}
 \]
-The later suffix $r_e$ is a prefix of $r_i$. Thus $t_0^0$ belongs to
-$A_e\cap\opp{B_i}$ and the third test fails. A lookup longer than $T$
+The later suffix $r_e$ is a prefix of $r_i$. Thus $t_0$ belongs to
+$A_e\cap B_i$ and \eqref{eq:criterion} fails. A lookup longer than $T$
 with $T$ as a suffix also fails, since the cut at the start of $T$
-carries all three positive tags.
+carries all three tags.
 \end{example}
 
 \begin{proof}[Proof of \cref{thm:hardness}]
 Given $C$, construct the system $\phi_C$ and query $x\le y$ above.
-Each token has a six-letter code, so decoding adds only a constant
-number of states per control. For fixed arity every control has bounded outdegree except
-$x^0$, which has $O(L)$ successors. The construction with a default tuple uses
+Each token has a three-bit code, so decoding adds only a constant
+number of states per control. Every control has bounded outdegree except
+$x$, which has $O(L)$ successors. The construction with a default pair uses
 at most one literal per edge plus one per active node. We can therefore
 write the $O(L^2)$ variables and literals in polynomial time.
 
@@ -51,23 +53,26 @@ has a finite solution, the countermodel construction of \cref{sec:upper-bound}
 works in every tree class.
 
 Conversely, a countermodel in any class gives a passing path. The parser
-from $y^1$ excludes the right side and all extensions past the end
-delimiter. The checks from $x^0$ force a complete encoded word with
+from $y$ excludes the right side and all extensions past the end
+delimiter. The checks from $x$ force a complete encoded word with
 correct headers and table addresses. The absence of a tag conflict
 forces every lookup to be a suffix of that table. Its assignment
 therefore satisfies \eqref{eq:succinct}.
 \end{proof}
 
 Together with \cref{thm:complexity} this proves coNEXPTIME-completeness
-of entailment in all three classes. Flattening (\cref{prop:flattening,app:general})
+of entailment in all three classes. Flattening (\cref{prop:flattening})
 extends the result to arbitrary terms, proving \cref{thm:main}.
 
 \subparagraph*{Earlier bounds.}
-Henglein and Rehof proved PSPACE-hardness \cite{HengleinRehof98} and
-conjectured PSPACE membership for both finite and infinite trees
-\cite[Conjecture~1]{HengleinRehof98}, \cite[Conjecture~9.4.5]{Rehof98thesis}.
-Their signature includes both products and functions. Already for either
-constructor alone, PSPACE membership would imply
+Henglein and Rehof proved PSPACE-hardness for a signature with products
+and functions and conjectured PSPACE-completeness for both finite and
+infinite trees \cite[Theorems~1 and~2, Conjecture~1]{HengleinRehof98}.
+See also \cite{Rehof98thesis}. Already for products
+alone, PSPACE membership would imply
 $\mathrm{PSPACE}=\mathrm{NEXPTIME}$. Our proof uses constants to rule out
 extensions after the end delimiter. For the binary covariant constructor
-without constant literals, entailment is PSPACE-complete \cite{NiehrenPriesnitz99}.
+without constant literals, entailment is PSPACE-complete over finite
+and possibly infinite trees \cite[Theorem~14]{NiehrenPriesnitz99}.
+Here the restriction is on the literals. The trees themselves may still
+contain both constants.

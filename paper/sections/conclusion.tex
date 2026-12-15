@@ -1,26 +1,19 @@
-\section{Future Work and Conclusion}
+\section{Conclusion and Open Questions}
 \label{sec:conclusion}
 
-For one constructor with $\Bot$ and $\Top$, non-structural subtype
-entailment is decidable over arbitrary, regular and finite trees, and
-coNEXPTIME-complete at every fixed arity at least two and every variance.
-Both bounds use the same path criterion. The upper bound shortens a
-witness while preserving the comparisons needed to justify it. The
-lower bound uses those comparisons to enforce agreement with a single
-assignment across exponentially many clauses.
+Both halves of the coNEXPTIME-completeness proof hinge on the same
+comparison. Shortening must avoid creating a conflict between two
+suffixes. The reduction deliberately creates one whenever a clause
+disagrees with the assignment table.
 
-One quantitative question is the gap between $2^{\Omega(k)}$
-(\cref{sec:mechanization}) and $2^{O(k^4)}$ (\cref{thm:short}) for
-shortest counterexample words. A second question is the complexity
-without a greatest type $\Top$. Our construction uses extreme labels to
-forbid extensions beyond the end of an encoding. Other directions include
-existentially quantified or disjunctive conclusions, larger fragments of
-the first-order theory of non-structural subtyping
-\cite{SuAikenNiehrenPriesnitzTreinen02}, and multiple constructors, where
-labels no longer form a linear order.
+How long must the shortest counterexample be? The known bounds in
+terms of the number $k$ of variables range from $2^{\Omega(k)}$
+(\cref{sec:mechanization}) to $2^{O(k^4)}$ (\cref{thm:short}).
+The upper bound counts all pairs of path relations at each level.
+Can one exploit the fact that the query observes only two rows?
 
-It also remains open how far the shortening method extends to arbitrary
-automata with periodicity tests \cite[Section~10]{NiehrenPriesnitz03}.
-The lemma of \cref{sec:shortening} applies to any finite monoid, but
-the extension argument and the bound on suffix height exploit the
-particular constraints behind the two rows.
+A second question concerns automata with periodicity tests
+\cite[Section~10]{NiehrenPriesnitz03}. The shortening lemma works for
+any finite monoid. Our application also needs the first row to vanish
+after a passing path, making extension safe until a constant intervenes.
+Which other automata admit a comparable bound on suffix chains?

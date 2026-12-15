@@ -1,9 +1,16 @@
 \section{Arbitrary Arity and Variance}
 \label{app:general}
 
-The arguments of \cref{sec:upper-bound,sec:complexity} apply to arbitrary variance.
-Here we give the full statement, including the small arities, and relate
-signed labels to the normalization used in Lean.
+We extend the binary product result to one constructor of any finite arity.
+A contravariant argument reverses an inequality, so a path can switch
+between upper and lower bounds. We record this switch by giving each
+variable two copies. The key point is to construct a solution in which
+the two copies remain dual.
+
+We keep a single constructor throughout. Sato's separate Lean
+development \cite{Sato26} also decides entailment for several
+constructors. The complexity bounds below concern the single-constructor
+signature.
 
 \subsection{The General Theorem}
 
@@ -38,41 +45,13 @@ the latter, the time bound holds with the number of variables of the flattened s
 place of $k$.
 \end{theorem}
 
-\subsection{Proof and Small Arities}
-\label{sec:general-upper}
-
-\begin{proof}
-The polarity $p(u)$ here is $c(u)$ in \cref{sec:upper-bound}. Thus
-\cref{thm:correct,thm:complexity} give the decision procedure and time
-bound for flat systems. When $n\ge2$ the construction of \cref{thm:hardness}
-uses two positions to encode the word and sends every other direction
-to a trap during decoding. Doubling each bit makes every token have even
-polarity for any choice of $c$, so the lower bound applies to every such
-signature.
-
-For nested terms and $n\ge1$, use \cref{prop:flattening} with $n$ children.
-To express $u\le v$, add $f(\vec a)\le z$ and $z\le f(\vec b)$ with fresh
-$z$. The tuples agree on a fresh variable except at one position $i$,
-where the entries are $u,v$ in this order for $c(i)=0$ and in reverse order
-for $c(i)=1$. The comparison of the two constructor terms is exactly
-$u\le v$, and the left term can serve as $z$. The translation preserves
-each tree class and takes polynomial time.
-\end{proof}
-
-At arity zero the only word is $\eps$. At arity one every pair $i\le j$
-satisfies $r_j\pre r_i$. Thus truncating a passing word to the first
-cut with $A_j\cap D=\emptyset$ preserves every remaining test.
-This stopping condition depends only on $A_j$. The sequence of these
-rows is deterministic on a unary alphabet. If a row repeated through
-the first stopping cut, deleting the intervening segment would reach
-a stopping cut earlier. There are at most $2^{2k}$ possible rows, so
-the first such cut, if any, has index below $2^{2k}$. After testing
-satisfiability, it suffices to check this one word per side. Recomputing
-rows as needed for each pair of cuts uses polynomial space. This places
-nullary flat entailment in P and unary entailment in PSPACE.
-
 \subsection{Normalization}
 \label{sec:normalization}
+
+We first move all order reversals into the trees themselves. At an
+odd position the label comparison is backwards. Exchanging the two
+extreme labels there restores the usual order and leaves the domain
+unchanged.
 
 For $q\in\{0,1\}$ let $H_qt$ be the tree with the domain of $t$ in which the labels $\Bot$
 and $\Top$ are exchanged exactly at the words $w$ with $q\oplus p(w)=1$. Here
@@ -97,6 +76,11 @@ twice as many.
 \subsection{Signed Copies and Fixed Solutions}
 \label{sec:signed}
 
+Normalization is local to a path. For instance, normalizing a function
+type applies $H_1$ to its domain and $H_0$ to its codomain. A variable
+used in both places must therefore have names for both normalized
+values. They are duals of one another.
+
 Let $V^\pm=V\times\{0,1\}$, write $v^+=v^0$ and $v^-=v^1$, let $\operatorname{sg}(v^q)=q$ be
 the \emph{sign}, and let the \emph{flip} be $\flip(v^q)=v^{1-q}$. The \emph{signed system}
 $\psi=\phi^\pm$ is the covariant flat system over $V^\pm$ that contains two literals for
@@ -113,8 +97,8 @@ $z=\Top$ & $z^+=\Top$ & $z^-=\Bot$\\
 \bottomrule
 \end{tabular}
 \end{center}
-The upper constructor literals of this table are exactly the signed edges
-of \cref{sec:upper-bound}, while the lower ones give their duals.
+Following either kind of bound in direction $i$ changes the sign by
+$c(i)$. In particular, a contravariant step exchanges the copies.
 For an assignment $\sigma$ on $V^\pm$ let $(S\sigma)(v)=\dual{\sigma(\flip v)}$; an
 assignment is \emph{fixed} if $S\sigma=\sigma$, that is, if the two copies of every variable
 denote dual trees.
@@ -136,3 +120,130 @@ Conversely, for a fixed solution $\tau$ of $\psi$ put $\sigma(v)=H_0\tau(v^+)$. 
 $\tau(v^+)=H_0\sigma(v)$ and $\tau(v^-)=\dual{\tau(v^+)}=H_1\sigma(v)$, so
 $\tau=\sigma^\pm$, and the first literal of each row shows that $\sigma$ solves $\phi$.
 \end{proof}
+
+\subsection{The path test for fixed solutions}\label{sec:fixed-paths}
+
+Suppose $n\ge1$. Apply the covariant construction of \cref{sec:upper-bound}
+to $\psi$, using one edge per child. Each bound supplies all $n$ edges,
+so $D_U,D_L$ are still independent of the child chosen. Write
+$\bar z=\flip(z)$ and extend the bar to sets pointwise.
+The two literals in each row of the table are dual. By induction on
+\eqref{eq:closure-rule}, $q\mathrel E r$ iff $\bar r\mathrel E\bar q$.
+Consequently
+\[
+ q\,L_u\,r\iff\bar q\,U_u\,\bar r,\qquad
+ F_\bot=\overline{F_\top},\qquad D_L=\overline{D_U}.
+\]
+For a fixed solution, failure of the original query is a left witness
+for $(X,Y)=(x^+,y^+)$ or $(y^-,x^-)$. The second choice expresses a
+right witness by duality. Form $A_i=\{X\}U_{u_i}$ and $B_i=\{Y\}L_{u_i}$
+as before.
+
+\proofstep{One extra comparison}
+In addition to the constant test and \eqref{eq:criterion}, require
+\begin{equation}\label{eq:fixed-comparison}
+ A_j\cap\overline{A_i}=\varnothing\qquad(r_j\pre r_i).
+\end{equation}
+Indeed, forcing $\Top$ on a variable forces $\Bot$ on its opposite.
+For example, with one contravariant child, $x\le f(x)$ gives
+$x^+\in A_0$ and $x^-\in A_1$ for $X=x^+$ and $w=0$.
+Since $\eps\pre0$, these demands conflict. For a covariant product
+each $A_i$ has only the initial sign, so this test is automatic.
+
+For sufficiency keep $P_\top$ from \cref{sec:countermodel} and take
+$P_\bot(v)=\overline{P_\top(v)}$. These tables are disjoint. A conflict
+with a constant fails the constant or row test, and two suffixes that
+are prefixes of $v$ are comparable, so a conflict between them fails
+\eqref{eq:fixed-comparison}. The bottom table is closed under $L$ by
+duality. The two recursions \eqref{eq:label-closure} therefore still
+give disjoint tables, now with $T_\bot(v)=\overline{T_\top(v)}$.
+The bottom root condition follows from the top one by duality.
+The argument excluding $Y$ from $T_\top(w)$ uses only $B_i$ and
+$P_\top$ and is unchanged. This gives a fixed regular solution.
+The same construction with the constants alone decides satisfiability.
+
+\proofstep{Finite completion}
+Use the pair graph of \cref{sec:finite-completion} on the $2k$ copies.
+A cycle still precludes a finite solution. When there is no reachable
+cycle, the two copies have opposite blocking conditions. When neither
+leaf is blocked at $u$, choose $\Top$ for $z^s$ if $s=p(u)$ and $\Bot$
+otherwise. This keeps the copies dual. To see that comparisons survive,
+consider $q\,U_a\,r$ at $au,u$. As in \cref{sec:finite-completion},
+a top block on the right implies one on the left, and a bottom block on
+the left implies one on the right. When both old labels are $f$, the
+only remaining choice that could reverse their order is a tie on both
+sides. The choices then agree because
+$\operatorname{sg}(r)=\operatorname{sg}(q)\oplus c(a)$ and
+$p(au)=p(u)\oplus c(a)$. Lower edges follow by duality. Trimming
+preserves the paired domains and gives depth at most $m+(2k)^2+1$.
+
+\proofstep{Length and time}
+Since $L_u$ is determined by $U_u$, there are at most $N=2^{(2k)^2}$
+products. The extra comparison \eqref{eq:fixed-comparison} is preserved
+by shortening. On extension every new $A$-row is empty, so the extra
+test also persists. The periodic argument of \cref{sec:witness-bound}
+applies to both comparisons since each needs a nonempty $A_j$.
+The stopping argument gives height at most $2k$, since the second row
+now ranges over both copies. Thus the two length
+bounds are $(2(N+1))^{k(2k+1)}$ and $N^2+3N$, both at most
+$2^{8(k+1)^4}$. Saturation and verification scan the explicit child
+positions and take polynomial time in the input and word lengths.
+
+\subsection{The reduction at arbitrary variance}\label{sec:variance-lower}
+
+Suppose $n\ge2$. Keep the word and local checks of \cref{sec:lookups}.
+Use two child positions as bits and double each bit of the three-bit
+code in \cref{sec:lower-graph}. Every token now has even polarity.
+Unused directions and invalid codes go to traps. Thus the two rows
+starting at $x^+$ and $y^+$ use positive copies at token boundaries.
+
+Give each intermediate control a fresh variable. Its designated copy
+has the polarity of the code prefix read so far. For an upper-row
+control $z^s$, realize successors $v_i^{s\oplus c(i)}$ by the literal
+$z\le f(\vec v)$ if $s=0$ and $f(\vec v)\le z$ if $s=1$. For a lower-row
+control exchange these literals. The table in \cref{sec:signed} shows
+that each row follows precisely the intended transitions. Vary one
+coordinate at a time as before. Use a separate trap variable for each
+row and polarity, routing each direction to the corresponding next
+polarity. From the final lower-row control, send each next direction
+$i$ to a fresh constant variable equal to $\Top$ for $c(i)=0$ and
+$\Bot$ for $c(i)=1$. Its reached copy is always $\Top$.
+
+Every active variable has bounds of only one kind in the original system,
+so setting upper roots to $\Bot$ and lower roots to $\Top$ gives a finite
+solution. The closure in the doubled system is the identity. Only the
+designated copies are reached, with shared tags always positive.
+Thus \eqref{eq:fixed-comparison} is automatic, and the same tag
+intersections detect exactly the false lookups. The lower-row parser
+excludes right witnesses and proper extensions as before. For fixed $n$
+the extra controls and code expansion cost only a constant factor.
+This proves the claimed hardness.
+
+\subsection{Nested terms and small arities}\label{sec:general-upper}
+
+For $n\ge1$, use \cref{prop:flattening} with $n$ children.
+To express $u\le_c v$, add $f(\vec a)\le_c z$ and $z\le_c f(\vec b)$
+with fresh $z$. The tuples use a common fresh variable except at one
+position $i$, where the entries are $u,v$ in this order for $c(i)=0$
+and in reverse order for $c(i)=1$. The comparison of the two constructor
+terms is exactly $u\le_c v$, and the left term can serve as $z$.
+The translation preserves each tree class and takes polynomial time.
+
+At arity zero all three domains are the chain $\Bot<f<\Top$.
+Regard each inequality as an edge, add the chain order and bounds
+$\Bot\le z\le\Top$ for each variable, and take reachability. A solution
+exists iff no larger constant reaches a smaller one. Indeed, assign each
+variable the largest constant reaching it. To test non-entailment, try
+each strictly decreasing pair of values for the query terms and add the
+corresponding equalities. This takes polynomial time even for arbitrary
+inequalities.
+
+For the unary case, previously decided in
+\cite[Corollary~3]{NiehrenPriesnitz03}, every pair $i\le j$ satisfies
+$r_j\pre r_i$. Truncating a passing word to the first cut with
+$A_j\cap D_U=\varnothing$ preserves
+both comparison tests. This stopping condition depends only on $A_j$.
+The row sequence is deterministic, so its first stopping cut, if any,
+has index below $2^{2k}$. After testing satisfiability it suffices to
+check this one word per side. Recomputing rows for each pair of cuts
+uses polynomial space. This completes the proof of \cref{thm:general}.

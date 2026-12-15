@@ -1,103 +1,99 @@
 \section{Introduction}
 \label{sec:intro}
 
-Type inference with subtyping expresses typing requirements as \emph{subtype constraints}
-$t\le t'$ between type expressions with variables
-\cite{Mitchell91,FuhMishra90,AikenWimmers93,EifrigSmithTrifonov95,Pottier98}. Because
-inferred constraint sets grow rapidly, inference engines simplify them by dropping redundant
-constraints
-\cite{Pottier96,TrifonovSmith96,Pottier98thesis,FlanaganFelleisen99,Pottier01}. For example,
-a set containing $u\le f(a,b)$, $f(a,b)\le v$, and $u\le v$ can drop $u\le v$. The decision
-problem behind such steps is \emph{entailment}: given a finite conjunction $\phi$ of
-constraints and a query $x\le y$ between variables, does every solution of $\phi$ satisfy
-$x\le y$? We write $\phi\entails x\le y$. Because entailment quantifies over all solutions
-and its negation is not a constraint, it does not directly reduce to satisfiability.
+A type inference engine that has inferred $u\le f(a,b)$ and
+$f(a,b)\le v$ can discard $u\le v$ by transitivity. Which other
+constraints can it discard? Inference with subtyping generates
+inequalities between type expressions containing variables
+\cite{Mitchell91,FuhMishra90,AikenWimmers93,EifrigSmithTrifonov95,Pottier98}.
+Keeping these constraint sets small is a central reason to study
+\emph{entailment} \cite{Pottier96,TrifonovSmith96,Pottier98thesis,FlanaganFelleisen99,Pottier01}.
+Given a finite system $\phi$ and a query $x\le y$, we write
+$\phi\entails x\le y$ if every solution of $\phi$ satisfies the query.
+A satisfiability test alone does not answer this question, since the
+language has no literal for $x\not\le y$.
 
-Types are finite or infinite trees. \emph{Structural} subtyping relates only trees of equal
-shape by lifting an order on base types; its entailment problem is coNP-complete over finite
-trees \cite{HengleinRehof97} and, for a lattice of base types, PSPACE-complete over infinite
-trees \cite{HengleinRehof98}, while its first-order theory over finite trees is decidable
-\cite{KuncakRinard03}. Subtyping becomes \emph{non-structural} when a least type $\Bot$ and
-a greatest type $\Top$ are added, since $\Bot\le t\le\Top$ relates trees of different
-shapes. Decidability of entailment in this setting has been open since it arose in
-constraint simplification \cite{Pottier96,TrifonovSmith96}. It is Problem~16 of the TLCA
-List of Open Problems \cite{Rehof06TLCA}, posed following Henglein and Rehof
-\cite{HengleinRehof98} for $\Bot$, $\Top$, and a binary constructor.
-Our running example uses a covariant binary product, ordered componentwise. Entailment is PSPACE-hard \cite{HengleinRehof98} and was conjectured to lie
-in PSPACE (\cref{sec:complexity}). Niehren and Priesnitz decided the constant-free fragment
-\cite{NiehrenPriesnitz99} and the unary case \cite[Corollary~3]{NiehrenPriesnitz03}, and
-reduced the general problem to universality of an automaton model
-\cite{NiehrenPriesnitz03}. The first-order theory of non-structural subtyping is undecidable
-(decidable for unary constructors) \cite{SuAikenNiehrenPriesnitzTreinen02}, while entailment
-itself remained open \cite{DudenhefnerMartensRehof17,JiangCuiOliveira25}. We resolve it.
+With \emph{structural} subtyping, comparable trees have the same shape.
+With \emph{non-structural} subtyping, a least type $\Bot$ and a greatest
+type $\Top$ allow comparisons such as $\Bot\le f(\Top,\Bot)$.
+We study one covariant binary product $f$, ordered componentwise.
+The question of decidability dates to 1996 and appears as Problem~16
+on the TLCA list \cite{Rehof06TLCA}. Even though the full first-order
+theory is undecidable \cite{SuAikenNiehrenPriesnitzTreinen02}, that
+result leaves open the implication between a conjunction of inequalities
+and one further inequality. This distinction persisted in the literature
+on type inference and unification \cite{DudenhefnerMartensRehof17,JiangCuiOliveira25}.
 
 \begin{theorem}[Main theorem]\label{thm:main}
-Non-structural subtype entailment over $\BFT$ with a single constructor
-$f$ of any finite arity and variance is decidable over arbitrary, regular
-and finite trees. For every fixed arity at least two and every variance,
-it is coNEXPTIME-complete in each tree class.
+For the signature $\BFT$ with $f$ a covariant binary product,
+non-structural subtype entailment is decidable and coNEXPTIME-complete
+over arbitrary, regular and finite trees.
 \end{theorem}
 
-\subparagraph*{Why entailment is hard.}
-Any failure of $x\le y$ in a solution $\sigma$ manifests along a single finite word
-$w\in\{0,1\}^*$. Take $x\le f(y,y)$, which places both children of $x$ below $y$
-(\cref{ex:running}). For nonempty $w$, let $\sigma(x)$ have its unique $\Top$-leaf at $w$
-and $\sigma(y)$ its unique $\Top$-leaf at $\wsuf w1$ ($w$ without its first letter), with
-$\Bot$ off these paths. This $\sigma$ is a solution, and $\sigma(y)$ has a $\Top$-leaf along
-$w$ iff $\wsuf w1\pre w$, i.e., iff $w$ has period~$1$. Whenever $w$ is not unary,
-$\sigma(x)$ has a $\Top$-leaf along $w$ that $\sigma(y)$ misses, violating $x\le y$;
-otherwise, every $\Top$-leaf of $x$ on $w$ forces one in $y$.
+Other decision procedures are documented in
+\cite{HengleinAnnouncement26,TLCAProduct26,Sato26}.
+Here we give a single test for a counterexample path that explains
+both the upper and the lower complexity bound. A negative answer has
+a witness of singly exponential length, and checking a given witness
+takes polynomial time in its length and the input size.
 
-In general, constraints link the subtree of $x$ after $e$ letters of $w$ to the subtree of
-$y$ after $s$ letters ($s<e$; above, $s=0,e=1$). This rules out $w$ whenever the suffix
-after $e$ is a prefix of the suffix after $s$, i.e., the suffix from $s$ has period $e-s$.
-We call such a pair $(s,e)$ a \emph{comparison}; it depends on the remaining suffix and
-cannot be tracked by finite-state memory alone. Niehren and Priesnitz showed that safe words
-are recognized by finite automata with periodic-repetition edges (\emph{cap automata}),
-reducing entailment to their universality, and noted that the underlying word equations
-``spoil the usual pumping arguments from automata theory'' \cite{NiehrenPriesnitz03}:
-counterexample languages need not be regular, and excising a loop can introduce a new
-comparison. For instance, deleting one initial $0$ from $00101$ makes
-its final $01$ a prefix of the entire word (\cref{sec:shortening}).
+\subparagraph*{Why a path can be hard to shorten.}
+A failed comparison of two trees is visible at a single address.
+Consider the constraint $x\le f(y,y)$ and the query $x\le y$.
+If $x$ reaches $\Top$ at a nonempty word $w$, then $y$ must reach
+$\Top$ along the suffix obtained by dropping the first letter of $w$.
+Can $y$ nevertheless miss $\Top$ along $w$ itself?
 
-\subparagraph*{Overview of the proof.}
-Our upper bound (\cref{sec:upper-bound}) tests a proposed path. It covers
-every finite arity and every choice of covariant and contravariant positions.
-The two parts of the proof use the same relations on $2k$ signed variables.
+For $w=00$, the forced suffix is $0$. It is a prefix of $00$, so
+the answer is no. For $w=01$, the forced suffix is $1$, and the
+answer is yes (\cref{fig:running-trees}). In general this separation
+is possible exactly when the suffix is not a prefix of $w$. In that
+case give $x$ and $y$ a single $\Top$-leaf at $w$ and at its suffix,
+respectively, and put $\Bot$ off the two paths.
+
+Longer chains of bounds can relate the suffixes at any two cuts.
+We call it a \emph{comparison} when one remaining suffix is a prefix
+of the other. Niehren and Priesnitz used automata with repetition edges
+to recognize safe paths \cite{NiehrenPriesnitz01,NiehrenPriesnitz03}.
+As they observed, the word equations behind these comparisons complicate
+pumping. Deleting a loop can preserve every state visited after the loop
+and still invalidate a witness. For instance, deleting the first $0$
+of $00101$ makes the final $01$ a prefix of the whole word.
+
+\subparagraph*{Upper bound.}
+We first look for a path along which $x$ reaches $\Top$ and $y$ does
+not. The other case follows by duality. At each cut we follow upper
+bounds from $x$ and lower bounds from $y$, obtaining two sets of variables
+that we call \emph{rows}. The first requires $\Top$ on the remaining
+suffix and the second forbids it. Two steps turn this observation into
+a decision procedure.
 \begin{enumerate}
-\item \emph{Construct a countermodel.} A product of relations along a prefix tells
-  us which variables must have a given label on the remaining suffix. At each cut
-  we check these demands against constants and against the demands of every
-  suffix that is a prefix of this one. If they agree, one recursion on words
-  completes the labels to a regular solution. A further local choice gives a finite
-  solution whenever the system is finitely satisfiable.
-\item \emph{Bound the length.} Extend a passing word while the constant test
-  succeeds. If this continues forever, we can repeat a product and shorten the
-  resulting periodic word. If it stops, each step of a strict prefix chain of
-  suffixes uses a distinct signed variable. Induction on the length of such chains
-  then shortens the word. We split at the last letter, recurse on the intervening
-  blocks, and shorten the surviving blocks together so that distinct suffixes
-  stay distinct.
+\item \emph{Construct a countermodel.} Test the rows against constants
+  and against each other at comparable suffixes. A closure rule lets us
+  propagate the required labels back to parent nodes without introducing
+  new conflicts. This yields a regular solution. A separate truncation
+  argument gives a finite one whenever the system is finitely satisfiable.
+\item \emph{Bound the search.} Extend a passing word as long as possible.
+  If extension continues forever, we can choose a periodic continuation.
+  If it stops, every step in a strict prefix chain of suffixes uses a
+  distinct variable in the second row. This bounds the length of such
+  chains by the number of variables. We induct on that bound, shortening
+  blocks together so that distinct suffixes stay distinct.
 \end{enumerate}
-This gives a witness of length at most $2^{8(k+1)^4}$ (\cref{thm:short}).
-Checking it takes polynomial time in its length and the input size.
 
 \subparagraph*{Lower bound.}
-The same suffix comparisons that complicate shortening let us check a
-large assignment using a small constraint system. We reduce Succinct 3SAT
-to non-entailment (\cref{sec:complexity}). For each clause, a word chooses
-a literal and records the computation that determines its variable and
-required truth value. The word ends with a single assignment table. Each
-choice must be followed by a copy of the table suffix beginning at the
-selected variable. If a lookup is incorrect, its longest common suffix
-with the table exposes a forbidden comparison. The two rows of the path test implement the
-local checks and detect these disagreements.
+The same comparisons that obstruct pumping let us check a large
+assignment with a small constraint system. In our reduction from
+Succinct 3SAT, a word chooses one literal per clause and records the
+circuit computation giving its variable and required value. The word
+ends with a single assignment table. Each choice comes with a copy of
+the table suffix beginning at the selected entry. A false copy produces
+a forbidden comparison just before its longest common suffix with the
+table.
 
-\subparagraph*{Mechanization and scope.}
-Lean~4 checks the length bound and decision procedures, the assignment
-lookup argument, and a separate reduction from torus tiling
-(\cref{sec:mechanization}). \Cref{app:general} spells out the general
-signature and the cases of arity zero and one. \Cref{app:np03} gives a
-counterexample to Proposition~16 of \cite{NiehrenPriesnitz03}, on which
-the converse of their reduction relies. Our proofs are independent of
-that proposition.
+\subparagraph*{Scope.}
+The main text treats the binary product. \Cref{app:general} extends the
+results to other arities and variances. \Cref{sec:mechanization,app:lean}
+describe the Lean development. Our proofs are independent of the
+converse reduction of Niehren and Priesnitz, for which \cref{app:np03}
+gives a counterexample.

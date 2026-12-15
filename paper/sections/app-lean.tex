@@ -1,9 +1,11 @@
 \section{The Lean Development}
 \label{app:lean}
 
-This appendix relates the statements of the paper to the Lean~4 development
-(\url{https://github.com/noti0na1/deci-nsse}; Lean and Mathlib \texttt{v4.36.0}). Names are in
-the namespace \lean{DeciNSSE}.
+The Lean~4 development at \url{https://github.com/noti0na1/deci-nsse}
+uses Lean and Mathlib \texttt{v4.36.0}. Names below are in
+the namespace \lean{DeciNSSE}. The formalization proves the general
+result of \cref{app:general} for flat systems. Taking the product
+variance gives the decision procedures of the main text.
 
 \subsection{Statement and Public Interface}
 
@@ -37,8 +39,8 @@ function type constructor.
 \subsection{Correspondence}
 
 The main deciders call \lean{UpperBound.hasPath} to check paths in order of
-increasing length. The solver computes the same signed rows with bit vectors.
-\lean{Checker.passes_iff} identifies their local tests and suffix comparisons
+increasing length. The solver uses the fixed-solution test of \cref{sec:fixed-paths}.
+\lean{Checker.passes_iff} identifies the solver's local tests and suffix comparisons
 with \lean{UpperBound.Checks}. The computation of a countermodel is separate.
 For an accepted path, \lean{Spine.extend_sat} extends a witnessing solution
 along that path. The solver extracts a regular graph for the original
@@ -55,10 +57,10 @@ Paper & Lean declarations\\\midrule\endfirsthead
 Order \eqref{eq:order}, \eqref{eq:order-c}; tree classes & \lean{Characterization.treeLe_eq_gfp}, \lean{Characterization.unfold_range_iff}, \lean{Characterization.toTree_range_iff}\\
 Labels along words$^\dagger$ (\cref{lem:labels}) & \lean{cov_le_iff_safe}, \lean{treeLe_iff_safe}, \lean{Safety.not_le_iff_unsafe}\\
 Normalization$^\dagger$ (\cref{lem:normalization}) & \lean{treeLe_iff_normalize}, \lean{normalize_node}, \lean{normalize_true}, \lean{normalize_involutive}, \lean{FiniteTree.normalize_toTree}\\
-Signed labels and paths (\cref{sec:upper-bound,lem:signed}) & \lean{sat_iff_signed}, \lean{SignDuality.normalized_flipV}, \lean{Signs.upperAt_sign}, \lean{unsafe_iff_separates}, \lean{UpperBound.trace_upper}\\
+Signed copies (\cref{lem:signed,sec:fixed-paths}) & \lean{sat_iff_signed}, \lean{SignDuality.normalized_flipV}, \lean{Signs.upperAt_sign}, \lean{unsafe_iff_separates}, \lean{UpperBound.trace_upper}\\
 Products and cancellation \eqref{eq:cancellation} & \lean{UpperAt.factor}, \lean{UpperAt.comp}, \lean{UpperBound.upper_append}, \lean{UpperBound.cancellation}\\
 Satisfiability & \lean{satB_iff}, \lean{satFinB_iff}, \lean{satisfiable_iff_signed_not_labelClash}, \lean{satFin_iff_signed}\\
-Path criterion \eqref{eq:criterion} & \lean{UpperBound.checks_iff_seeds}, \lean{UpperBound.checks_iff}, \lean{UpperBound.checks_iff_cuts}, \lean{UpperBound.checkPath_iff}, \lean{UpperBound.sideB_iff}\\
+Path test \eqref{eq:criterion}, \eqref{eq:fixed-comparison} & \lean{UpperBound.checks_iff_seeds}, \lean{UpperBound.checks_iff}, \lean{UpperBound.checks_iff_cuts}, \lean{UpperBound.checkPath_iff}, \lean{UpperBound.sideB_iff}\\
 Construction \eqref{eq:label-closure} & \lean{UpperBound.close}, \lean{UpperBound.Forward.avoids}, \lean{UpperBound.Checks.legal}, \lean{UpperBound.Legal.decoded}, \lean{UpperBound.Legal.separates}\\
 Regular and finite trees \eqref{eq:transfer} & \lean{UpperBound.regular_countermodel}, \lean{UpperBound.finite_completion}\\
 Shortening (\cref{sec:shortening}) & \lean{Shortening.HeightLE.blocks}, \lean{Shortening.short_segment}, \lean{Shortening.exists_dictionary_of}, \lean{Shortening.reflects_packets}, \lean{Shortening.shorten}\\
@@ -84,9 +86,13 @@ Certifying solver and checkers (\cref{sec:mechanization}) & \lean{solve}, \lean{
   represents $z^s$ by $H_s(\sigma(z))$ as in \cref{sec:signed}.
   Upper and lower path judgments recurse on the first letter.
   \lean{UpperAt.factor} and \lean{UpperAt.comp} give the product rule.
-\item \emph{Path tests.} \lean{UpperBound.Checks} splits the disjointness in
-  \eqref{eq:criterion} into the constant test and the comparison test.
-  \lean{UpperBound.checks_iff_seeds} combines them. The table construction
+\item \emph{Path tests.} By duality the lower row $B_i$ can be computed
+  by following upper edges from $\bar Y$ and flipping the result.
+  The solver stores $A_i$ and $A_i\cup\overline{B_i}$ as bit vectors.
+  Thus a single disjointness test against $\overline{A_i}\cup B_i$
+  covers both comparisons in \cref{sec:fixed-paths}.
+  \lean{UpperBound.checks_iff_seeds} combines the tests in
+  \lean{UpperBound.Checks} into one condition on forced labels. The table construction
   uses predicates on words and signs. Its \lean{UpperBound.Legal} conditions
   are local so that trimming works for finite completion too.
   The executable satisfiability guards use the equivalent classical clash
@@ -94,9 +100,11 @@ Certifying solver and checkers (\cref{sec:mechanization}) & \lean{solve}, \lean{
 \item \emph{Shortening.} Lean records each retained letter with the erased
   gap before it. The number of nonempty suffixes in the shortened dictionary
   bounds both the maximum block length and the number of distinct letters.
-  The proof uses equality of products as a congruence. It counts all
-  $2^{(2k)^2}$ binary relations, which suffices even though some relations
-  need never occur.
+  The proof uses equality of products as a congruence. It uses height
+  $2k$ and counts $2^{(2k)^2}$ relations on the doubled variable set.
+  The sharper intermediate estimates for products in
+  \cref{sec:witness-bound} are on paper. Both arguments give the same
+  stated witness bound.
 \item \emph{Succinct 3SAT.} The theorem
   \lean{LowerBound.Succinct.sat_iff_certificate} quantifies over a function
   mapping a clause and one of its three slots to a variable address and a
@@ -107,7 +115,7 @@ Certifying solver and checkers (\cref{sec:mechanization}) & \lean{solve}, \lean{
   table. The proof uses the positions of the cuts in the entire token word,
   including the headers. It covers the comparison at the start of the table.
   The circuit evaluation checks, fixed-width encoding and construction of
-  the signed graph for this proof are outside this theorem.
+  the constraint system for this proof are outside this theorem.
 \item \emph{Independent hardness reduction.} The input is a domino system
   and an initial word $w$ for a torus of side $2^{\len w+1}$
   \cite[Corollary~5.14]{Tobies01}. A tiling respects horizontal and vertical

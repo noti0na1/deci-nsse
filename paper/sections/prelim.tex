@@ -2,17 +2,18 @@
 \label{sec:prelim}
 
 \subparagraph*{Words.}
-A \emph{word} $w$ is a finite sequence of letters $w[0],\ldots,w[\len w-1]$
-of length $\len w$.
+We use words over $\{0,1\}$ to name positions in a binary tree, with
+$0$ for the left child and $1$ for the right. A word $w$ of length
+$\len w$ has letters $w[0],\ldots,w[\len w-1]$.
 We write $\eps$ for the empty word and $u\pre w$ when $u$ is a prefix of $w$.
 A \emph{cut} $0\le j\le\len w$ separates the first $j$ letters from the
 remaining suffix $\wsuf wj$. For example, $\wsuf{010}{1}=10$.
 For $0<p\le\len w$, the word has \emph{period} $p$ iff $\wsuf wp\pre w$
-\cite{Lothaire02}. We start with binary products over $\{0,1\}$.
-The upper bound in \cref{sec:upper-bound} allows any finite alphabet.
+\cite{Lothaire02}. Thus two cuts $i<j$ have
+$\wsuf wj\pre\wsuf wi$ exactly when the suffix at $i$ has period $j-i$.
 
 \subparagraph*{Trees and non-structural subtyping.}
-Types are trees over the signature $\BFT$, where $f$ is a binary constructor and $\Bot,\Top$
+Types are trees over the signature $\BFT$, where $f$ is a covariant binary product and $\Bot,\Top$
 are constants. Following Niehren and Priesnitz \cite{NiehrenPriesnitz03}, a \emph{tree} is a
 partial map $t:\{0,1\}^*\rightharpoonup\BFT$ whose domain is prefix-closed, contains $\eps$,
 and satisfies $wi\in\dom(t)$ iff $t(w)=f$, for all words $w$ and $i\in\{0,1\}$. Thus $\Bot$
@@ -34,16 +35,20 @@ greatest fixed point (coinductive interpretation) of these rules, as required fo
 trees \cite{AmadioCardelli93,BrandtHenglein98}. Because of $\Bot$ and $\Top$, the order
 relates trees of different shapes, such as $\Bot\le f(\Top,\Bot)$.
 
-Any failure of $t\le u$ can be witnessed along a single word. The \emph{label of $t$ along
-$w$}, written $\lab t(w)$, is the label of $t$ at the longest prefix of $w$ in $\dom(t)$:
-follow $w$ from the root of $t$, stopping early if a leaf is reached. Thus
+The common domain in \eqref{eq:order} depends on the two trees.
+To test paths before choosing the trees, we need a label at every word.
+Follow $w$ from the root of $t$, stopping early at a leaf. Write
+$\lab t(w)$ for the label reached, that is, the label at the longest
+prefix of $w$ in $\dom(t)$. Thus
 $\lab t(w)=\Top$ iff some prefix of $w$ is a $\Top$-leaf of $t$ (corresponding to the
 predicate $\mathit{pref}^{\Top}_{w}$ of \cite{NiehrenPriesnitz03}).
 
-\begin{lemma}[Labels along words; cf.\ {\cite[Proposition~6]{NiehrenPriesnitz99}}]\label{lem:labels}
-For all trees $t,u$: \ $t\le u$ iff $\lab t(w)\le\lab u(w)$ for every word $w$.
+\begin{lemma}[Labels along words]\label{lem:labels}
+For all trees $t,u$, we have $t\le u$ iff $\lab t(w)\le\lab u(w)$ for every word $w$.
 \end{lemma}
-The proof follows both trees along $w$ up to the first leaf (\cref{app:flattening}).
+The proof follows both trees to the first leaf (\cref{app:flattening}).
+This is the tree-level comparison underlying the characterization of
+entailment in \cite[Proposition~6]{NiehrenPriesnitz99}.
 
 \subparagraph*{Constraints and entailment.}
 Fix a finite set $V$ of $k$ variables. A \emph{(flat) constraint system} $\phi$ is a finite set
@@ -64,10 +69,12 @@ We omit $\Cls$ for arbitrary trees and write $\mathrm{reg}$, $\mathrm{fin}$ for 
 classes. An unsatisfiable system entails every query. \emph{Non-structural subtype
 entailment} (\NSSE) is the problem of deciding \eqref{eq:entailment}.
 
-Restricting to flat syntax loses no generality \cite[Sections~2.3--2.4]{NiehrenPriesnitz03}:
-systems and queries with arbitrary nested terms translate in polynomial time into flat
-systems with linearly many variables and a variable query, preserving entailment in every
-tree class (\cref{prop:flattening}).
+The grammar \eqref{eq:literals} even omits $u\le v$ as a premise.
+Two fresh variables suffice to express it. Require $f(u,b)\le z$
+and $z\le f(v,b)$, then compare the first children
+\cite[Sections~2.3--2.4]{NiehrenPriesnitz03}. Naming subterms in the
+same way reduces nested inputs to flat systems in polynomial time,
+preserving entailment in every tree class (\cref{prop:flattening}).
 
 \begin{example}[Running example]\label{ex:running}
 Let $\phi=\{x\le f(y,y)\}$ with query $x\le y$, simplifying

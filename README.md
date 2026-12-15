@@ -9,8 +9,10 @@ computable decision procedures over **arbitrary, regular, and finite trees,
 including arity zero**.
 
 The paper [*Non-Structural Subtype Entailment Is Decidable and coNEXPTIME-Complete*](paper/main.pdf)
-presents the proof and complexity bounds in full; its LaTeX sources are in
-[paper](paper).
+proves both bounds for the covariant binary product in the main text.
+[Appendix B](paper/sections/app-general.tex) treats arbitrary arity and
+variance using the signed variables of the Lean development. The LaTeX
+sources are in [paper](paper).
 
 The input specifies an arity `n`, a variance map `c : Fin n → Bool`, a finite
 constraint system, and a queried variable inequality. Here `false` means
@@ -373,7 +375,8 @@ machines and polynomial-time verification) are not formalized.
   [Succinct.lean](DeciNSSE/LowerBound/Succinct.lean) proves the lookup
   equivalence (`LowerBound.Succinct.sat_iff_certificate`) given the decoded
   literals and the local checks. The construction of the automata and
-  their translation to constraints are proved in [Section 4](paper/sections/lower-bound.tex).
+  their translation to constraints are proved in [Section 4](paper/sections/lower-bound.tex)
+  for products and extended in [Appendix B](paper/sections/app-general.tex).
 * **Independent Lean reduction from torus tiling.** For every arity `n ≥ 2` and
   every variance, the reduction from torus tiling produces a finitely
   satisfiable system. When the initial word fits on row zero, the system entails

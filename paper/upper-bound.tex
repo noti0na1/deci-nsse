@@ -25,5 +25,37 @@
 \begin{document}
 \thispagestyle{plain}
 {\LARGE\bfseries\color{ink} Short witnesses for non-structural\\[3pt] subtype entailment\par}
+\newcommand{\standaloneUpper}{}
+\input{sections/signed-paths}
 \input{sections/upper-bound}
+
+\proofstep{Finite trees}
+Start from all $(p,\bar p)$ and follow $M_a$ on both coordinates with
+the same letter $a$. A reachable cycle gives arbitrarily long common
+paths. At every proper prefix both signs have label at most $0$ because
+both successors have a constructor bound. Thus both labels are $0$,
+precluding a finite solution.
+
+Otherwise keep the table through depth $m=|w|$. Call $p$ blocked at $u$
+if $\{p\}M_v\ne\varnothing$ for the prefix $v$ of length $\max(0,|u|-m)$.
+Replace a zero by giving $1$ to an unblocked sign if possible and $-1$
+to its opposite. In a tie choose $z^s$ with $s=c(u)$. For $p M_a q$,
+blocking $q$ at $u$ blocks $p$ at $au$, and blocking $\bar p$ at $au$
+blocks $\bar q$ at $u$ by cancellation. Thus when both labels were zero,
+a new $1$ on the left forces $1$ on the right. Ties agree because
+$M_a$ changes the sign by $c(a)$ and $c(au)=c(a)+c(u)$ modulo two.
+Inequalities involving old nonzero labels persist. Trim at the first leaves.
+Only comparisons below leaves disappear. Through depth $m$ both signs
+are blocked, so the witness is unchanged.
+A remaining zero beyond $m+K^2$ would give two blocked signs and
+hence a repeated pair. The depth is at most $m+K^2+1$.
+Use $m=0$ for satisfiability alone.
+
+\proofstep{Decision}
+Since $L\le 2^{K^2+2}$ and $N^2+3N\le4N^2$, the two exponents are at
+most $(4k^2+2)k(2k+1)$ and $8k^2+2$, both bounded by $8(k+1)^4$.
+After polynomial-time saturation and the relevant satisfiability checks,
+guess a side and a word within the bound. Compute both rows at each cut
+and compare all suffix pairs in $O((m+1)^3)$ letter operations. Thus
+non-entailment is in NEXPTIME and entailment in coNEXPTIME.
 \end{document}

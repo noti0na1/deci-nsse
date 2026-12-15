@@ -1,25 +1,22 @@
-Subtype entailment asks whether every solution of a finite system of subtype
-constraints satisfies a further inequality. Type inference uses this test to
-remove redundant constraints. In non-structural subtyping, a least type
-$\bot$ and a greatest type $\top$ relate trees of different shapes.
-Decidability of entailment in this setting has been open since 1996
-(Problem~16 of the TLCA List of Open Problems). We prove decidability for
-one constructor of any finite arity and variance, over arbitrary, regular
-and finite trees. For every fixed arity at least two and every variance,
-entailment is coNEXPTIME-complete in all three classes.
+A type inference engine can discard a subtype constraint if every solution
+of the remaining constraints satisfies it. This entailment problem becomes
+non-structural when a least type and a greatest type allow trees of
+different shapes to be compared. For a covariant binary product with
+bottom and top, we prove that entailment is decidable and
+coNEXPTIME-complete over arbitrary, regular and finite trees.
 
-Both bounds use a test for a single counterexample path. At each cut,
-two sets of signed variables impose requirements on the remaining suffix.
-From consistent requirements we construct a regular countermodel, and a
-finite one whenever the system has a finite solution. For a system with
-$k$ variables, some witness has length at most $2^{O(k^4)}$ whenever
-entailment fails. Extending a witness either yields a periodic continuation
-or stops at a word in which each strict prefix chain of nonempty suffixes
-has size at most $2k$. Induction on this height shortens the word without
-creating new suffix comparisons.
+Both bounds turn on one question about a path. At each cut, some
+variables must reach top along the remaining suffix and others must
+avoid it. Once a path reaches top, every extension does too. Thus a
+requirement at one cut can conflict with a prohibition at another when
+one suffix is a prefix of the other. We prove that the path tests suffice
+by constructing a regular countermodel, and a finite one whenever the
+constraints have a finite solution.
 
-For hardness we reduce Succinct 3SAT to non-entailment. A path encodes
-one assignment table and one chosen literal per clause. Suffix comparisons
-force all clauses to use the same table. Lean~4 checks the decision
-procedures, the length bound, the table lookup argument and, independently,
+Deleting a loop can create a new suffix comparison. We show how to
+shorten a witness without introducing any such comparison, obtaining
+a length bound of $2^{O(k^4)}$ for $k$ variables. Conversely, a reduction
+from Succinct 3SAT uses these comparisons to make exponentially many
+clauses agree on one assignment. Lean~4 checks the decision procedures,
+the length bound, the assignment lookup argument and, independently,
 the correctness and polynomial output size of a reduction from torus tiling.

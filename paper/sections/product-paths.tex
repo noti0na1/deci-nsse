@@ -1,0 +1,165 @@
+We separate two questions. Can a proposed path witness failure of the
+query in a solution? If any path can, how far must we search? The
+first question leads to a polynomial test. The second leads to the
+following bound.
+
+\begin{theorem}[Short witnesses]\label{thm:short}
+If a flat system on $k$ variables fails to entail $x\le y$, some solution
+witnesses failure along a path of length at most $2^{8(k+1)^4}$.
+This holds separately for arbitrary, regular and finite trees.
+\end{theorem}
+
+Write $h_z(w)=\lab{\sigma(z)}(w)$ for the label of variable $z$ along $w$.
+By \cref{lem:labels}, a solution refutes $x\le y$ iff some word $w$ satisfies
+one of the following conditions.
+\[
+ \underbrace{h_x(w)=\Top,\quad h_y(w)\ne\Top}_{\text{left witness}}
+ \qquad\text{or}\qquad
+ \underbrace{h_x(w)\ne\Bot,\quad h_y(w)=\Bot}_{\text{right witness}} .
+\]
+These cases cover all strict decreases in the chain $\Bot<f<\Top$.
+It suffices to treat the left case. Exchanging $\Bot$ and $\Top$ everywhere
+and reversing all inequalities, including the query, turns a right witness
+into a left one on the same word. This duality preserves all three tree classes.
+
+\subsection{Following bounds along a path}\label{sec:bounds}
+The two requirements of a left witness propagate in opposite directions.
+If $x$ must reach $\Top$, so must every upper bound of $x$. If $y$ must
+avoid $\Top$, so must every lower bound of $y$. We use the child bounds
+of \cite[Tables~1 and~2]{NiehrenPriesnitz03} to follow these implications
+one letter at a time.
+
+For $a\in\{0,1\}$ write $p\xrightarrow{a}_U q$ if $\phi$ contains
+$p\le f(v_0,v_1)$ with $v_a=q$. Write $p\xrightarrow{a}_L q$ for the
+reverse literal $f(v_0,v_1)\le p$. An upper bound excludes $\Top$ at
+the root of $p$ and requires $h_p(av)\le h_q(v)$ for every word $v$.
+A lower bound excludes $\Bot$ and requires $h_p(av)\ge h_q(v)$.
+These conditions characterize the two literals by \cref{lem:labels}.
+
+We must also account for bounds obtained by transitivity. For example,
+$f(a,b)\le z$ and $z\le f(a',b')$ force $a\le a'$ and $b\le b'$.
+Compute the least preorder $E$ on the variables closed under the rule
+\begin{equation}\label{eq:closure-rule}
+ p\xrightarrow{a}_L q,\quad p\mathrel E p',\quad p'\xrightarrow{a}_U q'
+ \quad\Longrightarrow\quad q\mathrel E q'.
+\end{equation}
+Indeed $p\mathrel E p'$ implies $\sigma(p)\le\sigma(p')$ in every
+solution, by induction on the derivation. The rule uses
+$h_q(v)\le h_p(av)\le h_{p'}(av)\le h_{q'}(v)$.
+
+Compose relations from left to right. Let $U_\eps=E$ and $L_\eps=E^{-1}$.
+For one letter, put
+\[
+ U_a=E\,(\xrightarrow{a}_U)\,E,\qquad
+ L_a=E^{-1}\,(\xrightarrow{a}_L)\,E^{-1}.
+\]
+Extend by $U_{uv}=U_uU_v$ and $L_{uv}=L_uL_v$. Thus $p\,U_u\,q$ gives
+$h_p(uv)\le h_q(v)$, and $p\,L_u\,q$ gives the reverse inequality.
+When we follow a lower and an upper bound from the same parent, we
+can cancel their common first letter. We will use this law to check
+that propagating a label back to a parent creates no new conflict.
+\begin{equation}\label{eq:cancellation}
+ p\,L_a\,q,\quad p\,U_a\,r\quad\Longrightarrow\quad q\mathrel E r .
+\end{equation}
+Indeed the two literal roots lie below and above $p$ in $E$.
+Apply \eqref{eq:closure-rule} to them and use transitivity at the children.
+
+Write $S\,U_u$ and $S\,L_u$ for images of sets. Before testing any
+particular path we check the constants. Let $F_\top$ be the
+upward closure under $E$ of the variables equated to $\Top$, and $F_\bot$
+the downward closure of those equated to $\Bot$. Let $D_U$ and $D_L$ be
+the domains of $U_0$ and $L_0$, respectively. The domains for $1$ are the
+same since each constructor bound supplies both children. A variable in
+$D_U$ cannot have root $\Top$, and one in $D_L$ cannot have root $\Bot$.
+The constant test is
+\[
+ F_\top\cap F_\bot=F_\top\cap D_U=F_\bot\cap D_L=\varnothing .
+\]
+Failure precludes a solution. Assume henceforth that the test passes.
+
+\subsection{From a path to a countermodel}\label{sec:countermodel}
+Fix $w$ of length $m$. At cut $i$ write $w=u_i r_i$ with $|u_i|=i$ and compute
+\[
+ A_i=\{x\}U_{u_i},\qquad B_i=\{y\}L_{u_i}.
+\]
+Indeed $h_x(w)\le h_z(r_i)$ for $z\in A_i$, whereas
+$h_z(r_i)\le h_y(w)$ for $z\in B_i$. A left witness therefore requires
+$\Top$ on $r_i$ for every variable in $A_i$ and forbids it for every
+variable in $B_i$. Since a leaf persists, a demand at cut $j$ can
+conflict with a prohibition at cut $i$ whenever $r_j\pre r_i$.
+
+\proofstep{Path criterion}
+Some solution over arbitrary trees gives a left witness on $w$ iff
+\begin{equation}\label{eq:criterion}
+\begin{aligned}
+ &\text{Root}        & A_m\cap D_U&=\varnothing,\\
+ &\text{Constants}   & A_i\cap F_\bot=B_i\cap F_\top&=\varnothing &&(0\le i\le m),\\
+ &\text{Comparisons} & A_j\cap B_i&=\varnothing &&(r_j\pre r_i).
+\end{aligned}
+\end{equation}
+The first test concerns the root because $r_m=\eps$. The second
+checks the two rows against labels fixed by constants. The third
+includes $i=j$. This proves necessity. For a right witness, duality
+swaps $A$ and $B$, $D_U$ and $D_L$, and $F_\top$ and $F_\bot$. In
+particular the final test becomes $B_m\cap D_L=\varnothing$.
+In \cref{ex:running}, both $00$ and $01$ give $A_1=B_0=\{y\}$.
+The third test rules out $00$ since $0\pre00$, whereas $01$ passes
+since $1$ is not a prefix of $01$. The rows alone are identical.
+
+\proofstep{Sufficiency}
+The test only inspects suffixes of $w$. To obtain a solution we must
+choose labels at \emph{all} words, including words off the path.
+We first record the forced leaves and then propagate them back to
+parents. The key point is that any conflict created in the second
+step could already have been detected in the first.
+
+Let $P_\top(v)$ and $P_\bot(v)$ record the initial demands at $v$.
+Start with
+\[
+ P_\top(v)=F_\top\cup\bigcup_{r_j\pre v} A_j,\qquad P_\bot(v)=F_\bot .
+\]
+Call $Q$ closed under $U$ if $Q(av)U_a\subseteq Q(v)$, and similarly for $L$.
+The table $P_\top$ is closed under $U$. Neither $F_\top$ nor $A_m$ has
+outgoing upper edges. If $r_j\ne\eps$ and $r_j\pre av$, then
+$r_j=ar_{j+1}$, $r_{j+1}\pre v$ and $A_jU_a=A_{j+1}$.
+Likewise $P_\bot$ is closed under $L$. The tables are disjoint by the tests.
+
+A lower bound can also force $\Top$ from a child back to its parent.
+For example, $f(q,r)\le p$ forces $h_p(0v)=\Top$ whenever $h_q(v)=\Top$.
+This suggests recursion on the length of the word.
+\begin{equation}\label{eq:label-closure}
+ T_\top(\eps)=P_\top(\eps),\qquad
+ T_\top(av)=P_\top(av)\cup\{p:\exists q\in T_\top(v),\ p\,L_a\,q\}.
+\end{equation}
+Define $T_\bot$ dually from $P_\bot$ using $U_a$. The top table is upward
+closed under $E$ by construction and increases under extension by induction
+on word length. It remains closed under $U$. Indeed, if a new $p$ has
+$p\,U_a\,r$, cancellation gives $q\mathrel E r$, hence $r\in T_\top(v)$.
+The dual statements hold for the bottom table.
+
+\proofstep{Why no new conflict arises}
+Any table $Q$ closed under $L$ and disjoint from $P_\top$ stays disjoint
+from $T_\top$. An intersection at $av$ with a newly added $p$ would give
+an intersection at $v$ with $q$, and repeating would reach $P_\top$.
+Apply this first to $Q=P_\bot$, then use the dual argument with $T_\top$
+to obtain $T_\top(v)\cap T_\bot(v)=\varnothing$. Finally take $Q(r_i)=B_i$
+and $Q(v)=\varnothing$ elsewhere. This table is closed under $L$
+since $B_i L_a=B_{i+1}$ when $r_i=ar_{i+1}$. It avoids
+$P_\top$ by \eqref{eq:criterion}. Thus $y\notin T_\top(w)$ while $x\in T_\top(w)$.
+
+Give variables in the two tables their respective leaf labels and all
+others $f$. Persistence makes these labels into trees by stopping at
+the first leaf. On an upper edge
+$h_p(av)\le h_q(v)$ holds because $\Top$ propagates forward and $\Bot$
+backward. Lower edges work dually. The root conditions hold since
+$T_\top(\eps)=F_\top\cup A_m$ and $T_\bot(\eps)=F_\bot$.
+
+\proofstep{Regularity}
+For a fixed prefix $u$, consider the function taking $v$ to the two
+tables at $uv$. By \eqref{eq:label-closure}, we need only the tables at
+$v$ and its first $m$ letters (all of $v$ if shorter). This is enough
+to test every suffix of $w$ while prepending $u$. There are finitely
+many such summaries and finitely many output pairs, hence only finitely
+many functions as $u$ varies. Each function determines the subtree at
+$u$ whenever it exists. Starting with the constants alone gives a regular
+solution whenever the constant test passes.

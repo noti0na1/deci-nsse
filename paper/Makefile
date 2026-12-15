@@ -17,8 +17,8 @@ upper: $(OUT)/$(UPPER).pdf
 
 lower: $(OUT)/$(LOWER).pdf
 
-$(OUT)/$(UPPER).pdf: sections/upper-bound.tex
-$(OUT)/$(LOWER).pdf: sections/lower-bound.tex
+$(OUT)/$(UPPER).pdf: sections/upper-bound.tex sections/signed-paths.tex
+$(OUT)/$(LOWER).pdf: sections/lower-bound.tex sections/signed-encoding.tex
 
 $(OUT)/%.pdf: %.tex
 	$(LATEXMK) $(FLAGS) -outdir=.build $<

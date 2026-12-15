@@ -1,55 +1,81 @@
 \section{Related Work}
 \label{sec:related}
 
-\subparagraph*{Subtype constraints and entailment.}
-Satisfiability of subtype constraints is well understood
-\cite{OKeefeWand92,Tiuryn92,TiurynWand93,KozenPalsbergSchwartzbach94,PalsbergOKeefe95,PrattTiuryn96,Frey97,PalsbergWandOKeefe97,Rehof97,NiehrenPriesnitzSu05},
-as is subtyping between variable-free recursive types
-\cite{AmadioCardelli93,KozenPalsbergSchwartzbach95}. Niehren and Priesnitz
-\cite{NiehrenPriesnitz99} proved that entailment without the constant literals $z=\Bot$ and
-$z=\Top$ is PSPACE-complete over finite and infinite trees via universality of finite
-automata, introducing safe words and P-automata. Their reduction of full \NSSE{} to
-cap-automaton universality \cite{NiehrenPriesnitz01,NiehrenPriesnitz03} lifts Henglein and
-Rehof's approach from structural entailment. Priesnitz's thesis \cite{Priesnitz04} presents
-this reduction and claims decidability of universality for cap set expressions over
-``straight'' regular expressions \cite[Chapter~11]{Priesnitz04}. Our path criterion constructs the countermodel
-from the signed demands directly. The length bound combines periodic extension with
-induction on suffix height. Factoring at the last letter is related to the derived
-sequences of \cite{Durand98}. A passing path has an empty $A$-row after one more
-step. This explains why no new comparison that matters can end past that
-path, a restriction related to the strictly cap condition of
-\cite[Definition~3 and Proposition~14]{NiehrenPriesnitz03}.
-Su et al.\
-proposed reducing entailment to tree automata on tuples with componentwise tests
-\cite{SuAikenNiehrenPriesnitzTreinen02,Su02,SuEtAl06}, whose emptiness problem is
-undecidable in general \cite{Treinen00}. A claimed PSPACE upper bound for finite and regular
-trees \cite{Schubert21} was withdrawn due to an error in a lemma.
+\subparagraph*{From satisfiability to entailment.}
+There is an extensive literature on solving subtype inequalities
+\cite{OKeefeWand92,Tiuryn92,TiurynWand93,KozenPalsbergSchwartzbach94,Frey97,PalsbergWandOKeefe97}
+and on the effect of the underlying order
+\cite{PrattTiuryn96,Rehof97,NiehrenPriesnitzSu05}.
+Another line of work compares recursive types without variables
+\cite{AmadioCardelli93,KozenPalsbergSchwartzbach95}.
+Entailment combines both tasks by asking whether a comparison holds
+under all satisfying assignments. For structural subtyping over a
+nontrivial finite lattice of base types, Henglein and Rehof proved
+coNP-completeness for finite trees \cite{HengleinRehof97} and
+PSPACE-completeness for recursive types \cite{HengleinRehof98}.
+The first-order theory of structural subtyping over finite types is
+decidable \cite{KuncakRinard03}.
 
-\subparagraph*{The converse reduction of Niehren and Priesnitz.}
-Niehren and Priesnitz \cite{NiehrenPriesnitz03} also gave a back-translation from restricted
-cap automata to entailment judgments (Proposition~16). That proposition is false as stated:
-\cref{app:np03} exhibits a six-state restricted cap automaton rejecting $11$ whose
-back-translated left automaton accepts $11$. Their Theorem~4, the converse of Theorem~1, and
-Corollary~1 depend on it; while these statements are not refuted, their published proofs are
-incomplete. Their forward reduction (Theorem~2) is unaffected, provided that states made ready by the rules \emph{bot}, \emph{top}, or
-\emph{reflexivity} accept the current path, as intended in
-\cite[Section~6.2]{NiehrenPriesnitz03} (read literally, their Table~3 omits finality for
-these states). Our proofs do not rely on Proposition~16 or any of the results that depend on
-it.
+\subparagraph*{Path languages.}
+Niehren and Priesnitz \cite[Theorem~14]{NiehrenPriesnitz99} proved
+PSPACE-completeness for product constraints without explicit constants,
+over finite and possibly infinite trees. The values of variables can
+still contain $\Bot$ and $\Top$. Their syntax uses product equations
+and variable inequalities. Naming products and using the translation
+in \cref{prop:flattening} converts between the two presentations without
+introducing constants. Their later work
+\cite{NiehrenPriesnitz01,NiehrenPriesnitz03} reduces the problem with
+constants to universality of cap automata. A cap allows a run to repeat
+a segment and stop partway through a repetition. This is the same
+periodicity test that appears here as a prefix comparison between
+suffixes. Priesnitz \cite[Theorem~11.1]{Priesnitz04} studies a decidable
+fragment where the regular languages in the cap expressions contain
+no set $uv^*$ with $v\ne\eps$. A subsequent PSPACE claim for finite
+and regular trees was withdrawn \cite{Schubert21}.
 
-\subparagraph*{Related problems and techniques.}
-Entailment with an existentially quantified conclusion is PSPACE-complete for ordering
-constraints over feature trees \cite{MullerNiehrenTreinen98}, and entailment of atomic set
-constraints is PSPACE-complete over infinite signatures \cite{NiehrenMullerTalbot99}. As
-observed in \cite{NiehrenPriesnitz99}, those problems reduce to regular path languages in
-the constraint graph, whereas non-structural subtyping induces non-regular path sets. \NSSE{}
-lies inside the positive $\forall\exists^*$ fragment of word equations with regular
-constraints \cite[Corollary~2]{NiehrenPriesnitz03}; satisfiability of word equations is
-decidable \cite{Makanin77,Plandowski04,Jez16}, whereas the positive $\forall\exists^3$
-fragment is undecidable \cite{Durnev95}. Compressing all occurrences of a block uniformly to
-preserve equalities and disequalities (\cref{sec:shortening}) is in the spirit of simultaneous
-replacement arguments for tree automata with equality and disequality constraints
-\cite{BogaertTison92,DauchetCaronCoquide95,ComonJacquemard03,FiliotTalbotTison10,BargunoEtAl10,TATA}.
-Algebraic subtyping \cite{Dolan16,DolanMycroft17,Parreaux20,ParreauxChau22} and semantic
-subtyping \cite{CastagnaXu11,GesbertGenevesLayaida15} modify the type language or semantic
-domain and do not decide entailment over these trees.
+Our proof uses the upper and lower child bounds of
+\cite[Tables~1 and~2]{NiehrenPriesnitz03}. It constructs a solution
+from the demands of a single word and bounds the shortest such word.
+The converse construction in \cite[Proposition~16]{NiehrenPriesnitz03}
+attempts to encode a restricted cap automaton as a subtype query.
+\Cref{app:np03} shows how two runs can be combined incorrectly in this
+construction. The forward reduction of Theorem~2 is independent of that
+step.
+
+\subparagraph*{Other decision procedures.}
+Of the two developments announced in October 2026
+\cite{HengleinAnnouncement26}, the product development
+\cite{TLCAProduct26} reduces queries with top over arbitrary trees
+to queries without top. For the signature without top, the accompanying
+notes report coNEXPTIME-completeness for arbitrary and regular trees
+by transfer from the result with top \cite{ProductComplexity26},
+and coNP-completeness for finite trees \cite{ProductFinite26}.
+Sato \cite{Sato26} uses the forward automata construction and a
+separate analysis of periodic repetitions to prove decidability.
+
+\subparagraph*{Alternative approaches.}
+Su et al.\ considered tree automata on tuples with componentwise tests
+\cite{SuAikenNiehrenPriesnitzTreinen02,Su02,Treinen00}. Their extended
+manuscript \cite[Sections~5.3.3 and~5.3.4]{SuEtAl03} gives an encoding
+of entailment and proves that emptiness for the general class of
+constrained automata is undecidable. The reduction to cap sets also
+places \NSSE{} in the positive $\forall\exists^*$ fragment of word
+equations with regular constraints
+\cite[Corollary~2]{NiehrenPriesnitz03}. The existential word-equation
+problem is decidable \cite{Makanin77,Plandowski04,Jez16}, whereas even
+the positive $\forall\exists^3$ theory of a free semigroup is
+undecidable \cite{Durnev95}.
+
+\subparagraph*{Related techniques.}
+Factoring a word at successive occurrences of its last letter is
+related to return words \cite{Durand98}. Our need to shorten common
+suffixes consistently recalls the simultaneous replacements used in
+tree automata with equality and disequality constraints
+\cite{BogaertTison92,DauchetCaronCoquide95,ComonJacquemard03,FiliotTalbotTison10,BargunoEtAl10}.
+Other entailment problems reduce to regular languages, including
+existentially quantified conclusions over feature trees
+\cite{MullerNiehrenTreinen98} and atomic set constraints over infinite
+signatures \cite{NiehrenMullerTalbot99}. Algebraic subtyping
+\cite{Dolan16,DolanMycroft17,Parreaux20,ParreauxChau22} and semantic
+subtyping \cite{CastagnaXu11,GesbertGenevesLayaida15} change the type
+language or the semantics of the order.
