@@ -1,6 +1,5 @@
 import DeciNSSE.Complexity.ExpLowerBound.BinNFA
 import DeciNSSE.LowerBound.Emitter.Tracks
-import DeciNSSE.Reader.Decision
 
 /-! # The complement constraint system of a binary NFA
 
@@ -14,24 +13,24 @@ Because upper-bounded variables (`{bVar, gVar, xVar}`) and lower-bounded variabl
 `Polarized` (`LowerBound.Emitter.Tracks`). Hence:
 
 - `Polarized.finite` gives a constructive finite solution (`satisfiableFin`).
-- Syntactic trace analysis via `LabelReader.hole_iff_not_occurs` proves directly—with
-  no semantic tree construction or classical choice—that the left side has no holes and
-  the right holes are precisely the nonempty binary words on which `A` has no run
-  (`sideHole_right_iff`).
-- `LabelReader.hole_iff_unsafe` immediately transports this characterization to `Unsafe`
+- Syntactic trace analysis via `sideB_iff_no_event` proves directly—with
+  no semantic tree construction or classical choice—that the left side never passes and
+  the passing right paths are precisely the nonempty binary words on which `A` has no run
+  (`right_passes_iff`).
+- `UpperBound.sideB_iff` immediately transports this characterization to `Unsafe`
   and non-entailment across arbitrary, regular, and finite trees.
 
 ## Main declarations
 
 - `complementSystem`, `complementSystem_length_le`
 - `satisfiableFin`
-- `not_sideHole_left`, `sideHole_right_iff`, `sideHole_iff`, `unsafe_iff`
+- `left_fails`, `right_passes_iff`, `passes_iff`, `unsafe_iff`
 - `not_entailsFin`, `not_entailsReg`, `not_entails`
 -/
 
 namespace DeciNSSE.Complexity.ExpLowerBound.Rejection
 
-open LowerBound LabelReader Spine SignDuality
+open LowerBound SignDuality
 
 variable {n m : ℕ}
 
@@ -313,17 +312,17 @@ private theorem trace_true_yVar_stateVar_iff (hn : 2 ≤ n) (A : BinNFA m)
         exact ⟨stateVar p, (ih hne p).mpr ⟨q, hi, hp⟩,
           (trace_true_step_stateVar hn A a _ r).mpr (Or.inr ⟨p, rfl, ht⟩)⟩
 
-/-! ### Holes, unsafety, and non-entailment -/
+/-! ### Paths, unsafety, and non-entailment -/
 
-/-- The left side of `complementSystem n A` never has a hole. -/
-theorem not_sideHole_left (A : BinNFA m) (w : List (Fin n)) :
-    ¬ SideHole (fun _ => false) (complementSystem n A) xVar yVar .left w := by
+/-- The left side of `complementSystem n A` never passes. -/
+theorem left_fails (A : BinNFA m) (w : List (Fin n)) :
+    ¬ UpperBound.sideB (fun _ => false) (complementSystem n A) xVar yVar .left w = true := by
   let c : Fin n → Bool := fun _ => false
   let Z := complementSystem n A
   let ψ := signed c Z
   let F := singleTrack Z false
   have sep : Separated ψ := (separated A).signed c
-  rw [SideHole, side, LabelReader.hole_iff_not_occurs]
+  rw [sideB_iff_no_event]
   change ¬ ¬ Occurs ψ (F.var false xVar) (F.var false yVar) w
   apply not_not_intro
   by_cases hbin : IsBinWord w
@@ -341,10 +340,10 @@ theorem not_sideHole_left (A : BinNFA m) (w : List (Fin n)) :
       exact ⟨bVar, htr, rfl⟩
     · exact (F.leaf false false bVar).mpr ((leafLit_iff A false bVar).mpr ⟨rfl, rfl⟩)
 
-/-- The right holes of `complementSystem n A` are precisely the nonempty binary words on
+/-- The passing right paths of `complementSystem n A` are precisely the nonempty binary words on
 which `A` has no run from any initial state. -/
-theorem sideHole_right_iff (hn : 2 ≤ n) (A : BinNFA m) (w : List (Fin n)) :
-    SideHole (fun _ => false) (complementSystem n A) xVar yVar .right w ↔
+theorem right_passes_iff (hn : 2 ≤ n) (A : BinNFA m) (w : List (Fin n)) :
+    UpperBound.sideB (fun _ => false) (complementSystem n A) xVar yVar .right w = true ↔
       ∃ u : List (Fin 2), u ≠ [] ∧ w = u.map (Fin.castLE hn) ∧
         ¬ ∃ q r, A.init q = true ∧ r ∈ A.toNFA.evalFrom {q} u := by
   let c : Fin n → Bool := fun _ => false
@@ -367,7 +366,7 @@ theorem sideHole_right_iff (hn : 2 ≤ n) (A : BinNFA m) (w : List (Fin n)) :
     · simp [bVar, gVar]
     · exact stateVar_ne_aux q _
     · exact stateVar_ne_aux q _
-  rw [SideHole, side, LabelReader.hole_iff_not_occurs]
+  rw [sideB_iff_no_event]
   change ¬ Occurs ψ (F.var false yVar) (F.var false xVar) w ↔ _
   by_cases hbin : IsBinWord w
   · obtain ⟨u, rfl⟩ := (isBinWord_iff hn w).mp hbin
@@ -455,17 +454,17 @@ theorem sideHole_right_iff (hn : 2 ≤ n) (A : BinNFA m) (w : List (Fin n)) :
     exact ⟨fun h => (h hOcc).elim, fun ⟨u, _, heq, _⟩ => (hbin ((isBinWord_iff hn w).mpr ⟨u, heq⟩)).elim⟩
 
 /-- For an all-final `BinNFA` accepting exactly the words without nonempty prefix `W`, the
-holes of `complementSystem n A` are precisely the binary extensions of `W` on the right side. -/
-theorem sideHole_iff (hn : 2 ≤ n) {A : BinNFA m} {W : List (Fin 2)}
+passing paths of `complementSystem n A` are precisely the binary extensions of `W` on the right side. -/
+theorem passes_iff (hn : 2 ≤ n) {A : BinNFA m} {W : List (Fin 2)}
     (hfin : ∀ q, A.final q = true) (hW : W ≠ [])
     (hA : ∀ u, u ∈ A.toNFA.accepts ↔ ¬ W <+: u) (θ : Side) (w : List (Fin n)) :
-    SideHole (fun _ => false) (complementSystem n A) xVar yVar θ w ↔
+    UpperBound.sideB (fun _ => false) (complementSystem n A) xVar yVar θ w = true ↔
       θ = .right ∧ ∃ v, w = (W ++ v).map (Fin.castLE hn) := by
   cases θ with
   | left =>
-    simp [not_sideHole_left A w]
+    simp [left_fails A w]
   | right =>
-    rw [sideHole_right_iff hn A w]
+    rw [right_passes_iff hn A w]
     simp only [true_and]
     have hrun (u : List (Fin 2)) :
         (∃ q r, A.init q = true ∧ r ∈ A.toNFA.evalFrom {q} u) ↔ ¬ W <+: u := by
@@ -480,7 +479,7 @@ theorem sideHole_iff (hn : 2 ≤ n) {A : BinNFA m} {W : List (Fin 2)}
       refine ⟨W ++ v, List.append_ne_nil_of_left_ne_nil hW v, rfl, ?_⟩
       rw [hrun]; exact not_not_intro (List.prefix_append W v)
 
-/-- The unsafe words of `complementSystem n A` agree with its side-reader holes. -/
+/-- The unsafe words of `complementSystem n A` agree with its passing paths. -/
 theorem unsafe_iff (hn : 2 ≤ n) {A : BinNFA m} {W : List (Fin 2)}
     (hfin : ∀ q, A.final q = true) (hW : W ≠ [])
     (hA : ∀ u, u ∈ A.toNFA.accepts ↔ ¬ W <+: u) (θ : Side) (w : List (Fin n)) :
@@ -488,18 +487,16 @@ theorem unsafe_iff (hn : 2 ≤ n) {A : BinNFA m} {W : List (Fin 2)}
       θ = .right ∧ ∃ v, w = (W ++ v).map (Fin.castLE hn) := by
   have hsat : Satisfiable (fun _ => false) (complementSystem n A) :=
     let ⟨σ, hσ⟩ := satisfiableFin A; ⟨FiniteTree.toTree ∘ σ, hσ⟩
-  exact (LabelReader.hole_iff_unsafe hsat θ w).symm.trans (sideHole_iff hn hfin hW hA θ w)
+  exact (UpperBound.sideB_iff hsat θ).symm.trans (passes_iff hn hfin hW hA θ w)
 
 /-- Entailment fails over arbitrary trees. -/
 theorem not_entails (hn : 2 ≤ n) {A : BinNFA m} {W : List (Fin 2)}
     (hfin : ∀ q, A.final q = true) (hW : W ≠ [])
     (hA : ∀ u, u ∈ A.toNFA.accepts ↔ ¬ W <+: u) :
     ¬ Entails (fun _ => false) (complementSystem n A) xVar yVar := by
-  have hsat : Satisfiable (fun _ => false) (complementSystem n A) :=
-    let ⟨σ, hσ⟩ := satisfiableFin A; ⟨FiniteTree.toTree ∘ σ, hσ⟩
-  rw [LabelReader.entails_iff_no_holes ((satB_iff _ _).mpr hsat)]
-  rintro ⟨-, hr⟩
-  exact hr ⟨W.map (Fin.castLE hn), (sideHole_iff hn hfin hW hA .right _).mpr ⟨rfl, [], by simp⟩⟩
+  intro h
+  apply (entails_iff_not_sideUnsafe ..).mp h .right (W.map (Fin.castLE hn))
+  exact (unsafe_iff hn hfin hW hA .right _).mpr ⟨rfl, [], by simp⟩
 
 /-- Entailment fails over regular trees. -/
 theorem not_entailsReg (hn : 2 ≤ n) {A : BinNFA m} {W : List (Fin 2)}

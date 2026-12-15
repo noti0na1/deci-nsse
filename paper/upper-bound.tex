@@ -1,0 +1,29 @@
+% Standalone companion note. Build with make upper from paper/.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,left=25mm,right=25mm,top=23mm,bottom=23mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,newpxtext,newpxmath,microtype}
+\usepackage{xcolor,fancyhdr}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={Short witnesses for non-structural subtype entailment}}
+\definecolor{ink}{HTML}{12344B}
+\definecolor{accent}{HTML}{006B65}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\textsc{Non-structural subtype entailment}}
+\fancyhead[R]{\small\color{accent}\textsc{Upper bound}}
+\fancyfoot[C]{\small\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.2pt plus .6pt minus .5pt}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{4pt}
+\newcommand{\proofheading}[2]{\newpage{\color{ink}\LARGE\bfseries {\color{accent}#1}\hspace{.5em}#2\par}\vspace{2pt}}
+\newcommand{\proofstep}[1]{\par\smallskip\textbf{\color{accent}#1.}\enspace\ignorespaces}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\pre}{\preceq}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\thispagestyle{plain}
+{\LARGE\bfseries\color{ink} Short witnesses for non-structural\\[3pt] subtype entailment\par}
+\input{sections/upper-bound}
+\end{document}

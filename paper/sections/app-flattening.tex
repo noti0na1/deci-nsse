@@ -1,0 +1,37 @@
+\section{Labels and Flattening}\label{app:flattening}
+
+\begin{proof}[Proof of \cref{lem:labels}]
+If the right-hand side holds, then for $w\in\dom(t)\cap\dom(u)$ we get
+$t(w)=\lab t(w)\le\lab u(w)=u(w)$. Conversely, let $t\le u$ and let $v$ be the longest prefix
+of $w$ in $\dom(t)\cap\dom(u)$, so $t(v)\le u(v)$. If $v=w$, or if $t(v)$ and $u(v)$ are both
+leaf labels, then $\lab t(w)=t(v)$ and $\lab u(w)=u(v)$. Otherwise exactly one of the two
+trees has a leaf at $v$ and the other has label $f$ there. If the leaf is in $t$, then
+$t(v)\le f$ gives $t(v)=\Bot$ and $\lab t(w)=\Bot$. If the leaf is in $u$, then $f\le u(v)$
+gives $u(v)=\Top$ and $\lab u(w)=\Top$.
+\end{proof}
+
+\subsection{Flat Systems}
+
+\begin{proposition}[Flattening]\label{prop:flattening}
+Let $\Phi$ be a finite set of inequalities $s\le t$ between terms over variables and
+$\BFT$, and let $s_0\le t_0$ be a further such inequality. One can compute in polynomial time
+a flat system $\phi$, whose number of variables is linear in the size of the input, and
+variables $x,y$ such that, in each tree class $\Cls$, every solution of $\Phi$ in $\Cls$
+satisfies $s_0\le t_0$ iff $\phi\entails_{\Cls}x\le y$.
+\end{proposition}
+\begin{proof}
+This is the translation of \cite[Sections~2.3 and~2.4]{NiehrenPriesnitz03}. Give every
+subterm $t$ that is not a variable a fresh variable $n_t$, and let $n_t=t$ for a variable
+$t$. For $t=f(t_0,t_1)$ add the literals $n_t\le f(n_{t_0},n_{t_1})$ and
+$f(n_{t_0},n_{t_1})\le n_t$; for $t=\Bot$ or $t=\Top$ add $n_t=\Bot$ or $n_t=\Top$. By
+antisymmetry of the order, an assignment satisfies these literals iff every $n_t$ denotes
+the value of $t$. For every inequality $s\le t$ of $\Phi$ add two literals
+$f(n_s,c)\le z$ and $z\le f(n_t,c)$ with fresh variables $c,z$. A solution of these two
+literals satisfies $f(\sigma(n_s),\sigma(c))\le f(\sigma(n_t),\sigma(c))$ and hence
+$\sigma(n_s)\le\sigma(n_t)$; conversely, if $\sigma(n_s)\le\sigma(n_t)$, then
+$\sigma(c)=\Bot$ and $\sigma(z)=f(\sigma(n_s),\Bot)$ satisfy them. Let $x=n_{s_0}$ and
+$y=n_{t_0}$. Then the solutions of $\Phi$ in $\Cls$ are exactly the restrictions of the
+solutions of $\phi$ in $\Cls$, because the values assigned to the fresh variables are built
+from values of the given ones by constants and finitely many applications of $f$, which
+preserves finite and regular trees.
+\end{proof}

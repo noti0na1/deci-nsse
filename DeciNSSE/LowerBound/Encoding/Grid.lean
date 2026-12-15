@@ -91,16 +91,6 @@ theorem increment_testBit (v i : ℕ) :
       simp [Nat.testBit_zero, ho]
     · rw [show (v + 1) / 2 = v / 2 by omega]; simp [Nat.testBit_zero, ho]
 
-/-- Two numbers below `2 ^ p` are equal if their first `p` bits agree. -/
-theorem bits_ext {x y : ℕ} (hx : x < 2 ^ p) (hy : y < 2 ^ p)
-    (he : ∀ i < p, x.testBit i = y.testBit i) : x = y := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  by_cases hi : i < p
-  · exact he i hi
-  · have h' := Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_of_not_gt hi)
-    rw [Nat.testBit_lt_two_pow (hx.trans_le h'), Nat.testBit_lt_two_pow (hy.trans_le h')]
-
 /-- Equality of all physical address bits implies equality of the cells. -/
 theorem bits_inj {a b : Addr p} (h : ∀ i < 2 * p, bits a i = bits b i) : a = b := by
   apply Prod.ext <;> apply Fin.ext
@@ -181,7 +171,7 @@ private theorem record_inj {a b : Addr p} {d h : D}
   let ds (x : ℕ) : List (CellLetter D) := (List.range p).map (fun i => .bit (x.testBit i))
   have dih (x y : Fin (2 ^ p)) (eq : ds x = ds y) : x = y := by
     apply Fin.ext
-    apply Addr.bits_ext x.isLt y.isLt
+    apply bits_ext x.isLt y.isLt
     intro i hi
     exact CellLetter.bit.inj ((List.map_inj_left.mp eq) i (List.mem_range.mpr hi))
   change [.record] ++ ds a.1 ++ ds a.2 ++ [.tile d] =

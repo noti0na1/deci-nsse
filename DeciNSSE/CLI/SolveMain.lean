@@ -35,7 +35,7 @@ private def helpText : String :=
   s!"{usage}\n\n" ++
   "Options:\n" ++
   "  --fuel N             Search turn budget before complete fallback (default: 100000)\n" ++
-  "  --window N           Lookahead window beyond terminal comparisons in covers (default: 0)\n" ++
+  "  --window N           Maximum lookahead after a cover refinement (default: 0)\n" ++
   "  --no-countermodel    Skip regular countermodel extraction on refutations\n" ++
   "  -h, --help           Show this help message"
 

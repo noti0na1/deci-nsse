@@ -114,7 +114,7 @@ def verify (p : Problem) (j : Json) : Except String Unit := do
     let w ← word p.n (← field j "word")
     if Checker.checkRefutationPacked p.variance p.constraints p.x p.y ⟨side, w⟩ then
       return ()
-    else throw "refutation check failed: system unsatisfiable or word is not a hole"
+    else throw "refutation check failed: system unsatisfiable or path test failed"
   | "entailment" =>
     let left ← parseCover p.n (← field j "left")
     let right ← parseCover p.n (← field j "right")

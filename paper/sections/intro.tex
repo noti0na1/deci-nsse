@@ -22,9 +22,8 @@ a greatest type $\Top$ are added, since $\Bot\le t\le\Top$ relates trees of diff
 shapes. Decidability of entailment in this setting has been open since it arose in
 constraint simplification \cite{Pottier96,TrifonovSmith96}. It is Problem~16 of the TLCA
 List of Open Problems \cite{Rehof06TLCA}, posed following Henglein and Rehof
-\cite{HengleinRehof98} for $\Bot$, $\Top$, and a binary constructor; as in
-\cite{NiehrenPriesnitz03}, we focus on a \emph{covariant} constructor (ordered componentwise,
-like a product). Entailment is PSPACE-hard \cite{HengleinRehof98} and was conjectured to lie
+\cite{HengleinRehof98} for $\Bot$, $\Top$, and a binary constructor.
+Our running example uses a covariant binary product, ordered componentwise. Entailment is PSPACE-hard \cite{HengleinRehof98} and was conjectured to lie
 in PSPACE (\cref{sec:complexity}). Niehren and Priesnitz decided the constant-free fragment
 \cite{NiehrenPriesnitz99} and the unary case \cite[Corollary~3]{NiehrenPriesnitz03}, and
 reduced the general problem to universality of an automaton model
@@ -33,9 +32,10 @@ reduced the general problem to universality of an automaton model
 itself remained open \cite{DudenhefnerMartensRehof17,JiangCuiOliveira25}. We resolve it.
 
 \begin{theorem}[Main theorem]\label{thm:main}
-Non-structural subtype entailment over the signature $\BFT$, where $f$ is a binary covariant
-constructor, is decidable over arbitrary trees, over regular trees, and over finite trees. It
-is coNEXPTIME-complete in each case.
+Non-structural subtype entailment over $\BFT$ with a single constructor
+$f$ of any finite arity and variance is decidable over arbitrary, regular
+and finite trees. For every fixed arity at least two and every variance,
+it is coNEXPTIME-complete in each tree class.
 \end{theorem}
 
 \subparagraph*{Why entailment is hard.}
@@ -57,59 +57,47 @@ are recognized by finite automata with periodic-repetition edges (\emph{cap auto
 reducing entailment to their universality, and noted that the underlying word equations
 ``spoil the usual pumping arguments from automata theory'' \cite{NiehrenPriesnitz03}:
 counterexample languages need not be regular, and excising a loop can introduce a new
-comparison (\cref{ex:loop}).
+comparison. For instance, deleting one initial $0$ from $00101$ makes
+its final $01$ a prefix of the entire word (\cref{sec:shortening}).
 
 \subparagraph*{Overview of the proof.}
-The upper bound has two stages (\cref{fig:overview}). First, adapting Niehren and Priesnitz
-\cite{NiehrenPriesnitz03}, we reduce entailment to a word problem (\cref{sec:holes}):
-\begin{enumerate}[nosep]
-\item \emph{Unsafe words.} Any failure of $x\le y$ manifests along a single finite word,
-  called \emph{unsafe}.
-\item \emph{Spines.} For a fixed word $w$, unsafety reduces to satisfiability via two chains
-  of fresh variables along $w$ (\emph{spines}) forcing the labels of $x$ and $y$, tested by
-  classical closure.
-\item \emph{Readers and holes.} Tracking the closure test along $w$ letter by letter gives a
-  DFA with $2^{O(k)}$ states for $k$ variables, a \emph{reader}. A state is \emph{rejected}
-  if single-cut tests fail to certify safety; a pair of states is \emph{admitted} if it
-  certifies safety at every comparison where it occurs. A \emph{hole} is a word ending in a
-  rejected state with no admitted comparison. For satisfiable $\phi$, the unsafe words are
-  the holes of two readers.
+Our upper bound (\cref{sec:upper-bound}) tests a proposed path. It covers
+every finite arity and every choice of covariant and contravariant positions.
+The two parts of the proof use the same relations on $2k$ signed variables.
+\begin{enumerate}
+\item \emph{Construct a countermodel.} A product of relations along a prefix tells
+  us which variables must have a given label on the remaining suffix. At each cut
+  we check these demands against constants and against the demands of every
+  suffix that is a prefix of this one. If they agree, one recursion on words
+  completes the labels to a regular solution. A further local choice gives a finite
+  solution whenever the system is finitely satisfiable.
+\item \emph{Bound the length.} Extend a passing word while the constant test
+  succeeds. If this continues forever, we can repeat a product and shorten the
+  resulting periodic word. If it stops, each step of a strict prefix chain of
+  suffixes uses a distinct signed variable. Induction on the length of such chains
+  then shortens the word. We split at the last letter, recurse on the intervening
+  blocks, and shorten the surviving blocks together so that distinct suffixes
+  stay distinct.
 \end{enumerate}
-Decidability thus reduces to bounding the shortest hole. The second stage proves a
-$2^{O(k^4)}$ bound:
-\begin{enumerate}[nosep,start=4]
-\item \emph{Two kinds of holes} (\cref{sec:kinds}). By the \emph{rejected-path property} of
-  constraint readers, rejected extensions of a hole remain holes. Extending a hole either
-  continues indefinitely (yielding an eventually periodic extension and a hole of length
-  quadratic in the state count) or stops at a \emph{dead end}, a rejected state whose
-  outgoing transitions all leave the rejected set.
-\item \emph{Dead-end holes are shallow} (\cref{sec:depth}). Repeatedly factoring a word
-  after each occurrence of its last letter builds a block hierarchy. Every word ending at a
-  dead end of a constraint reader has depth at most $2k+1$: each level whose terminal suffix
-  recurs earlier uses up a distinct variable, leaving at most $k+1$ such levels and at most
-  $k$ above them.
-\item \emph{Bounded depth gives bounded length} (\cref{sec:length}). For arbitrary readers,
-  a bounded-depth hole is shortened top-down level by level, compressing all blocks of a
-  level simultaneously on a compact trie of their reversals to preserve suffix inequalities.
-  The blowup depends on the transition monoid size, which for constraint readers is at most
-  $2^{3k^2+2k}$.
-\end{enumerate}
-\Cref{sec:decision} combines Steps~4--6 into the bound $2^{14(k+1)^4}$
-(\cref{thm:hole-decision}), placing non-entailment in NEXPTIME. For the matching lower bound
-(\cref{sec:complexity}), we reduce exponential-size torus tiling to non-entailment: a word
-encodes the grid in row-major order and, via suffixes, in column-major order; admitted
-comparisons authenticate all suffixes and copies; and the resulting stopping reader is
-compiled into flat constraints.
+This gives a witness of length at most $2^{8(k+1)^4}$ (\cref{thm:short}).
+Checking it takes polynomial time in its length and the input size.
 
-\input{figures/overview}
+\subparagraph*{Lower bound.}
+The same suffix comparisons that complicate shortening let us check a
+large assignment using a small constraint system. We reduce Succinct 3SAT
+to non-entailment (\cref{sec:complexity}). For each clause, a word chooses
+a literal and records the computation that determines its variable and
+required truth value. The word ends with a single assignment table. Each
+choice must be followed by a copy of the table suffix beginning at the
+selected variable. If a lookup is incorrect, its longest common suffix
+with the table exposes a forbidden comparison. The two rows of the path test implement the
+local checks and detect these disagreements.
 
-\subparagraph*{Contributions.}
-\Cref{thm:main} resolves TLCA Problem~16 and determines its exact complexity. Our main
-technical contributions are the deterministic reader formulation and $2^{O(k^4)}$ length
-bound, the suffix-comparison authentication of an exponentially large grid and its copies,
-and a direct translation of stopping readers into flat constraints. Both the length bound
-and the hardness reduction are mechanized in Lean~4 (\cref{sec:mechanization}).
-\Cref{app:np03} refutes Proposition~16 of \cite{NiehrenPriesnitz03}, on which the converse
-of their reduction relies (unused here). Our upper bound extends to one constructor of
-arbitrary arity and variance, and the lower bound to any arity at least two, including
-function types (\cref{app:general}).
+\subparagraph*{Mechanization and scope.}
+Lean~4 checks the length bound and decision procedures, the assignment
+lookup argument, and a separate reduction from torus tiling
+(\cref{sec:mechanization}). \Cref{app:general} spells out the general
+signature and the cases of arity zero and one. \Cref{app:np03} gives a
+counterexample to Proposition~16 of \cite{NiehrenPriesnitz03}, on which
+the converse of their reduction relies. Our proofs are independent of
+that proposition.

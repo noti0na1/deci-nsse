@@ -1,19 +1,26 @@
 \section{Future Work and Conclusion}
 \label{sec:conclusion}
 
-Non-structural subtype entailment for a single covariant binary constructor with $\Bot$ and
-$\Top$ is decidable and coNEXPTIME-complete over arbitrary, regular, and finite trees: the
-shortest holes of constraint readers are singly exponentially bounded, and holes can encode
-exponential-size tilings. Natural extensions include entailment with existentially
-quantified or disjunctive conclusions, larger fragments of the first-order theory of
-non-structural subtyping \cite{SuAikenNiehrenPriesnitzTreinen02}, and multi-constructor
-signatures, where labels no longer form a linear order. Within the present signature, open
-questions include closing the gap between the $2^{\Omega(k)}$ lower bound
-(\cref{sec:mechanization}) and the $2^{O(k^4)}$ upper bound (\cref{thm:hole-decision}) on
-shortest counterexample words;
-determining the complexity without a greatest type $\Top$ (as \cref{thm:hardness} relies on
-$z=\Top$); and deciding the hole problem for \emph{arbitrary} readers, the reader
-counterpart of universality for unrestricted cap automata
-\cite[Section~10]{NiehrenPriesnitz03}. Indeed, \cref{thm:search} holds for all readers,
-whereas \cref{thm:kinds} uses the rejected-path property and \cref{thm:depth} uses the
-structure of constraint readers.
+For one constructor with $\Bot$ and $\Top$, non-structural subtype
+entailment is decidable over arbitrary, regular and finite trees, and
+coNEXPTIME-complete at every fixed arity at least two and every variance.
+Both bounds use the same path criterion. The upper bound shortens a
+witness while preserving the comparisons needed to justify it. The
+lower bound uses those comparisons to enforce agreement with a single
+assignment across exponentially many clauses.
+
+One quantitative question is the gap between $2^{\Omega(k)}$
+(\cref{sec:mechanization}) and $2^{O(k^4)}$ (\cref{thm:short}) for
+shortest counterexample words. A second question is the complexity
+without a greatest type $\Top$. Our construction uses extreme labels to
+forbid extensions beyond the end of an encoding. Other directions include
+existentially quantified or disjunctive conclusions, larger fragments of
+the first-order theory of non-structural subtyping
+\cite{SuAikenNiehrenPriesnitzTreinen02}, and multiple constructors, where
+labels no longer form a linear order.
+
+It also remains open how far the shortening method extends to arbitrary
+automata with periodicity tests \cite[Section~10]{NiehrenPriesnitz03}.
+The lemma of \cref{sec:shortening} applies to any finite monoid, but
+the extension argument and the bound on suffix height exploit the
+particular constraints behind the two rows.

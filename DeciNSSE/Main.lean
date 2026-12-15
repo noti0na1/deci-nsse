@@ -1,44 +1,32 @@
-import DeciNSSE.UpperBound.SideBound
+import DeciNSSE.UpperBound
 
-/-! # Decidability of non-structural subtype entailment
+/-! # Public entailment decisions
 
-Entailment for one constructor of any finite arity and variance is decidable
-over arbitrary, regular, and finite trees. Satisfiability and two singly
-exponential bounded hole searches (`UpperBound.sideBound k`) decide
-unrestricted entailment; transfer gives the other two domains.
-Importing this module is enough for the three decision procedures.
-
-The deciders are `@[instance_reducible] def`s rather than instances because the
-arity-one special case also supplies a decider and instance search should not
-choose one silently; the attribute gives them the reducibility of an instance
-where they are installed with `letI` or passed to `@decide`.
-
-## Main declarations
-
-- `decideEntails`, `decideEntailsReg`, `decideEntailsFin`: entailment over arbitrary,
-  regular, and finite trees, for every arity and variance.
-- `decideEntails_correct`, `decideEntailsReg_correct`, `decideEntailsFin_correct`: each
-  decision returns true exactly when the entailment holds.
-- `decideEntails_eq`, `decideEntailsReg_eq`, `decideEntailsFin_eq`: Boolean
-  expansions in terms of `satB`, `satFinB`, and `UpperBound.sideSearch`.
+All three domains use the same bounded path search. Only the finite domain
+requires the stronger satisfiability test. The deciders are explicit so callers
+may also choose the specialized unary procedure.
 -/
 
 namespace DeciNSSE
 
+open UpperBound
+
 variable {n k : ℕ} (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
 
-/-- Decide entailment over arbitrary trees for the given variance by testing
-satisfiability and searching side holes up to `UpperBound.sideBound k`. -/
+/-- Decide entailment over arbitrary trees using the bounded path criterion. -/
 @[instance_reducible] def decideEntails : Decidable (Entails c ϕ x y) :=
-  LabelReader.decideEntailsWith (UpperBound.decideSideHoles c ϕ x y)
+  decidable_of_iff (¬ (satB c ϕ = true ∧ hasPath c ϕ x y = true))
+    (by rw [hasPath_iff, ← not_entails_iff_bounded, not_not])
 
-/-- Decide entailment over regular trees for the given variance. -/
+/-- Decide entailment over regular trees using the bounded path criterion. -/
 @[instance_reducible] def decideEntailsReg : Decidable (EntailsReg c ϕ x y) :=
-  LabelReader.decideEntailsRegWith (UpperBound.decideSideHoles c ϕ x y)
+  decidable_of_iff (¬ (satB c ϕ = true ∧ hasPath c ϕ x y = true))
+    (by rw [hasPath_iff, ← not_entailsReg_iff_bounded, not_not])
 
-/-- Decide entailment over finite trees for the given variance. -/
+/-- Decide entailment over finite trees using the bounded path criterion. -/
 @[instance_reducible] def decideEntailsFin : Decidable (EntailsFin c ϕ x y) :=
-  LabelReader.decideEntailsFinWith (UpperBound.decideSideHoles c ϕ x y)
+  decidable_of_iff (¬ (satFinB c ϕ = true ∧ hasPath c ϕ x y = true))
+    (by rw [hasPath_iff, ← not_entailsFin_iff_bounded, not_not])
 
 /-- The decision returns true exactly when unrestricted entailment holds. -/
 theorem decideEntails_correct :
@@ -55,16 +43,12 @@ theorem decideEntailsFin_correct :
     @decide _ (decideEntailsFin c ϕ x y) = true ↔ EntailsFin c ϕ x y :=
   @decide_eq_true_iff _ (decideEntailsFin c ϕ x y)
 
-/-- Express `decideEntails` as a Boolean combination of `satB` and the two bounded side
-searches `UpperBound.sideSearch`. -/
+/-- Failure requires satisfiability and a passing path on one of the two sides. -/
 theorem decideEntails_eq :
-    @decide _ (decideEntails c ϕ x y) =
-      (!satB c ϕ || !(UpperBound.sideSearch c ϕ x y .left ||
-        UpperBound.sideSearch c ϕ x y .right)) :=
-  Bool.eq_iff_iff.mpr (by
-    rw [decideEntails_correct, LabelReader.entails_iff_sideHoles]
-    simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, not_or,
-      UpperBound.sideSearch_correct])
+    @decide _ (decideEntails c ϕ x y) = (!satB c ϕ || !hasPath c ϕ x y) := by
+  apply Bool.eq_iff_iff.mpr
+  rw [decideEntails_correct, ← not_iff_not, not_entails_iff_bounded]
+  simp [hasPath_iff]
 
 /-- `decideEntailsReg` returns the same Boolean value as `decideEntails`. -/
 theorem decideEntailsReg_eq :
@@ -77,7 +61,7 @@ theorem decideEntailsFin_eq :
     @decide _ (decideEntailsFin c ϕ x y) =
       (!satFinB c ϕ || @decide _ (decideEntails c ϕ x y)) :=
   Bool.eq_iff_iff.mpr (by
-    rw [decideEntailsFin_correct, LabelReader.entailsFin_iff_satFinB]
-    simp only [Bool.or_eq_true, Bool.not_eq_true', decideEntails_correct])
+    rw [decideEntailsFin_correct, entailsFin_iff]
+    simp only [Bool.or_eq_true, Bool.not_eq_true', satFinB_eq_false_iff, decideEntails_correct])
 
 end DeciNSSE

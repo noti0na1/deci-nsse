@@ -2,15 +2,8 @@ import Mathlib.Data.List.Infix
 
 /-! # Finite words and list slices
 
-Repeated concatenation and generic list/prefix slice lemmas shared across
-constraint analysis, certificates, and automaton proofs.
-
-## Main declarations
-- `Words.pow`, `Words.length_pow`, `Words.pow_append`, `Words.prefix_append_of_prefix_pow`
-- `Words.exists_map_eq`: a word whose letters have preimages is an image
-- `Words.length_flatMap_le`: length bound for flattening bounded pieces
-- `Words.prefix_of_take_eq`, `Words.take_eq_of_prefix`, `Words.getElem_of_take_drop_eq`,
-  `Words.take_drop_succ`: slice and prefix identities
+Word powers for lasso certificates, length bounds for encodings and
+the suffix comparisons used in both directions of the complexity proof.
 -/
 
 namespace DeciNSSE.Words
@@ -52,15 +45,6 @@ theorem prefix_append_of_prefix_pow {μ π : List α} (n : ℕ) (h : π <+: pow 
       rw [List.prefix_append_right_inj] at h
       simpa only [List.append_assoc, List.prefix_append_right_inj] using ih h
 
-/-- A word whose letters have preimages in `S` is the image of a word over `S`. -/
-theorem exists_map_eq {β γ : Type*} {f : β → γ} {S : List β} :
-    ∀ {u : List γ}, (∀ y ∈ u, ∃ b ∈ S, f b = y) → ∃ x : List β, x.map f = u ∧ ∀ b ∈ x, b ∈ S
-  | [], _ => ⟨[], rfl, by simp⟩
-  | y :: u, h => by
-    obtain ⟨b, hb, rfl⟩ := h y List.mem_cons_self
-    obtain ⟨x, hx, hxS⟩ := exists_map_eq fun z hz => h z (List.mem_cons_of_mem _ hz)
-    exact ⟨b :: x, by rw [List.map_cons, hx], by simpa [hb] using hxS⟩
-
 /-- A list of lists, each of length at most `c`, flattens to at most `c` times its length. -/
 theorem length_flatMap_le {β γ : Type*} (l : List β) (f : β → List γ) {c : ℕ}
     (h : ∀ x ∈ l, (f x).length ≤ c) : (l.flatMap f).length ≤ l.length * c := by
@@ -72,34 +56,36 @@ theorem length_flatMap_le {β γ : Type*} (l : List β) (f : β → List γ) {c 
     have := h a List.mem_cons_self
     omega
 
-/-- Equal slices `w[a..a+d)` and `w[b..b+d)` agree at every offset `k < d`. -/
-theorem getElem_of_take_drop_eq {w : List α} {a b d k : ℕ} (hk : k < d)
-    (ha : a + d ≤ w.length) (hb : b + d ≤ w.length)
-    (h : (w.drop a).take d = (w.drop b).take d) :
-    w[a + k]'(by omega) = w[b + k]'(by omega) := by
-  have hk₁ : k < ((w.drop a).take d).length := by simp; omega
-  have h1 := congrArg (fun l => l[k]?) h
-  simp only [List.getElem?_eq_getElem hk₁, List.getElem?_eq_getElem (h ▸ hk₁),
-    List.getElem_take, List.getElem_drop, Option.some.injEq] at h1
-  exact h1
-
-/-- Extending a slice `(w.drop a).take d` by one element appends `w[a + d]`. -/
-theorem take_drop_succ {w : List α} {a d : ℕ} (h : a + d < w.length) :
-    (w.drop a).take (d + 1) = (w.drop a).take d ++ [w[a + d]'h] := by
-  rw [List.take_succ_eq_append_getElem (by simp; omega), List.getElem_drop]
-
-/-- Matching slices where the first runs to the end of `w` gives a suffix-prefix relation. -/
-theorem prefix_of_take_eq {w : List α} {a b d : ℕ} (ha : a + d = w.length)
-    (h : (w.drop a).take d = (w.drop b).take d) : w.drop a <+: w.drop b := by
-  have hl : (w.drop a).take d = w.drop a := List.take_of_length_le (by simp; omega)
-  rw [← hl, h]
-  exact List.take_prefix d (w.drop b)
-
-/-- A suffix-prefix relation equates the two slices of length `w.length - e`. -/
-theorem take_eq_of_prefix {w : List α} {s e : ℕ} (hp : w.drop e <+: w.drop s) :
-    (w.drop e).take (w.length - e) = (w.drop s).take (w.length - e) := by
-  rw [List.take_of_length_le (by simp)]
-  have h := List.prefix_iff_eq_take.mp hp
-  rwa [List.length_drop] at h
-
 end DeciNSSE.Words
+
+namespace DeciNSSE
+
+open scoped List
+
+variable {α : Type*}
+
+/-- A suffix comparison `(s, e)` of `u`: `s < e ≤ |u|` and `u[e:] <+: u[s:]`. -/
+def IsComparison (u : List α) (s e : ℕ) : Prop :=
+  s < e ∧ e ≤ u.length ∧ u.drop e <+: u.drop s
+
+/-- A comparison identifies letters at distance `e - s`. -/
+theorem comparison_letters {w : List α} {s e k : ℕ}
+    (hse : s < e) (he : e ≤ k) (hk : k < w.length)
+    (hp : w.drop e <+: w.drop s) : w[k - (e - s)]? = w[k]? := by
+  have hlen : k - e < (w.drop e).length := by simp; omega
+  obtain ⟨t, ht⟩ := hp
+  have hh := congrArg (fun l : List α => l[k - e]?) ht
+  rw [List.getElem?_append_left hlen] at hh
+  simp only [List.getElem?_drop] at hh
+  have h1 : e + (k - e) = k := by omega
+  have h2 : s + (k - e) = k - (e - s) := by omega
+  simpa only [h1, h2] using hh.symm
+
+/-- Restrict a suffix comparison to a shorter prefix. -/
+theorem comparison_take {w : List α} {s e n : ℕ}
+    (hse : s ≤ e) (hen : e ≤ n) (hp : w.drop e <+: w.drop s) :
+    (w.take n).drop e <+: (w.take n).drop s := by
+  rw [List.drop_take, List.drop_take]
+  exact (hp.take (n - e)).trans (List.take_prefix_take_left (by omega))
+
+end DeciNSSE

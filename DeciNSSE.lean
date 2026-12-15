@@ -1,9 +1,6 @@
 import DeciNSSE.Main
-import DeciNSSE.Certificates
 import DeciNSSE.Solver
-import DeciNSSE.Countermodels
 import DeciNSSE.Instances
-import DeciNSSE.Semantics.Characterization
 import DeciNSSE.Constraints.Expressibility
 import DeciNSSE.Complexity
 

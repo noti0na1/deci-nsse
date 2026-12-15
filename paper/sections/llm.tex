@@ -4,8 +4,8 @@ Large language models (LLMs) were used substantively in this work: to assist wit
 attempts and check candidate lemmas, to write exploratory scripts and search for
 counterexamples, to generate large parts of the Lean formalization under the authors'
 direction, and to draft and revise this paper. Computer-search results were treated solely
-as heuristic evidence. Correctness of the decision procedures for flat constraints, as well
-as the correctness and polynomial output size of the hardness reduction, does not rely on
-LLMs and is verified by the Lean~4 kernel (\cref{sec:mechanization}). The complexity bounds,
-flattening of nested terms, and tightened binary length bound are proved on paper only. The
-authors take full responsibility for all statements and proofs in the paper.
+as heuristic evidence. The Lean~4 kernel checks the decision
+procedures, the assignment lookup argument and the independent tiling reduction.
+The remaining steps of the Succinct 3SAT reduction, the running-time arguments
+and flattening of nested terms are proved on paper (\cref{sec:mechanization}).
+The authors take full responsibility for all statements and proofs in the paper.

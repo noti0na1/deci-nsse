@@ -30,20 +30,19 @@ fixed point of the subtyping rules. The three procedures are
 without premises, named by the suffix \texttt{\_correct}, such as
 \lean{decideEntails_correct}. The procedures are computable definitions, and
 \texttt{\#print axioms} reports only \lean{propext}, \lean{Classical.choice}, and
-\lean{Quot.sound} for them and for the theorems named in this appendix. The binary
-covariant case of the main text is the instance $n=2$ with the variance
+\lean{Quot.sound} for them and for the theorems named in this appendix. The running example uses $n=2$ with the variance
 \lean{productVariance}, which is constantly \lean{false}; \lean{arrowVariance} is the
 function type constructor.
 
 \subsection{Correspondence}
 
-\Cref{tab:lean} lists, for each statement of the paper, the Lean declarations that state it.
-The Lean statements are the general ones of \cref{app:general}, for every arity and
-variance; the statements of the main text are their instances for \lean{productVariance}, up
-to the differences listed in \cref{sec:lean-diff}. The statements of
-\cref{sec:kinds,sec:length} are formalized for readers and transition readers over an
-arbitrary alphabet. \Cref{tab:lean-terms} lists the Lean names of the notions whose names
-differ.
+The main deciders call \lean{UpperBound.hasPath} to check paths in order of
+increasing length. The solver computes the same signed rows with bit vectors.
+\lean{Checker.passes_iff} identifies their local tests and suffix comparisons
+with \lean{UpperBound.Checks}. The computation of a countermodel is separate.
+For an accepted path, \lean{Spine.extend_sat} extends a witnessing solution
+along that path. The solver extracts a regular graph for the original
+variables and proves that its unfolding refutes the query.
 
 \begingroup\small
 \begin{longtable}{@{}>{\raggedright\setlength{\rightskip}{0pt plus 1fil}\arraybackslash}p{0.36\linewidth}>{\raggedright\setlength{\rightskip}{0pt plus 1fil}\arraybackslash}p{0.60\linewidth}@{}}
@@ -56,235 +55,84 @@ Paper & Lean declarations\\\midrule\endfirsthead
 Order \eqref{eq:order}, \eqref{eq:order-c}; tree classes & \lean{Characterization.treeLe_eq_gfp}, \lean{Characterization.unfold_range_iff}, \lean{Characterization.toTree_range_iff}\\
 Labels along words$^\dagger$ (\cref{lem:labels}) & \lean{cov_le_iff_safe}, \lean{treeLe_iff_safe}, \lean{Safety.not_le_iff_unsafe}\\
 Normalization$^\dagger$ (\cref{lem:normalization}) & \lean{treeLe_iff_normalize}, \lean{normalize_node}, \lean{normalize_true}, \lean{normalize_involutive}, \lean{FiniteTree.normalize_toTree}\\
-Unsafe words$^\dagger$ (\cref{prop:unsafe}, \eqref{eq:unsafe-c}) & \lean{entails_iff_not_sideUnsafe}\\
-Signed system$^\dagger$ (\cref{lem:signed}) & \lean{sat_iff_signed}, \lean{SignDuality.normalized_flipV}\\
-Closure and path rules$^\dagger$ (\cref{sec:closure,lem:path-rules}) & \lean{Derives.sound}, \lean{UpperAt.comp}, \lean{LowerAt.comp}, \lean{UpperAt.factor}, \lean{LowerAt.factor}, \lean{UpperAt.le_embed}, \lean{LowerAt.embed_le}, \lean{LowerAt.decompose_upper}, \lean{LowerAt.decompose_lower}\\
-Sign purity (\cref{lem:sign-purity}) & \lean{Signs.derives_sign}, \lean{Signs.upperAt_sign}, \lean{Signs.lowerAt_sign}\\
-Satisfiability (\cref{thm:sat,lem:least-shape}) & \lean{leastShape_sat}, \lean{satisfiable_iff_not_labelClash}\\
-Selection$^\dagger$ (\cref{lem:selection}) & \lean{SignDuality.leastShape_flip_f}, \lean{varianceShape}, \lean{varianceShape_sat}, \lean{satisfiable_iff_signed_not_labelClash}\\
-Spine extension$^\dagger$ (\cref{lem:spine,lem:four-spine}) & \lean{Spine.twoSpineExtension}, \lean{Spine.fourSpineExtension}, \lean{Spine.mem_extension}, \lean{Spine.witness_of_sat}, \lean{Spine.extend_sat}\\
-Spine criterion$^\dagger$ (\cref{thm:spine,lem:fixed-witness,thm:four-spine}) & \lean{Spine.unsafe_iff_witness}, \lean{Spine.witness_iff_not_labelClash}, \lean{Spine.unsafe_iff_not_labelClash}\\
-Separation and bridge formula$^\dagger$ (\cref{lem:separation,lem:bridge}) & \lean{Ranked.Extension.derives_into_source}, \lean{Ranked.Extension.derives_out_of_sink}, \lean{Ranked.Extension.derives_original}, \lean{Spine.derives_inv}, \lean{Spine.derives_lowerVar_of_uAt}, \lean{Spine.derives_upperVar_of_lAt}, \lean{Spine.derives_bridge}\\
-Clash analysis$^\dagger$ (\cref{thm:clashes,thm:clashes-general}) & \lean{Spine.labelClash_extension_iff}, \lean{Spine.unsafe_iff_not_occurs}\\
-Readers$^\dagger$ (\cref{sec:readers,sec:general-reader}) & \lean{LabelReader.reader}, \lean{LabelReader.rejected}, \lean{LabelReader.Admitted}, \lean{LabelReader.side}, \lean{LabelReader.card_state}, \lean{LabelReader.eval_U}, \lean{LabelReader.eval_L}, \lean{LabelReader.eval_readyLatched_iff}\\
-Unsafe words are holes$^\dagger$ (\cref{thm:holes}) & \lean{LabelReader.hole_iff_not_occurs}, \lean{LabelReader.hole_iff_unsafe}\\
-Rejected-path property$^\dagger$ (\cref{def:rpp,lem:rpp}) & \lean{Reader.RejectedPath}, \lean{LabelReader.instRejectedPath}\\
-Rejected extension (\cref{lem:extension}) & \lean{Reader.rejected_extension}\\
-Two kinds of holes$^\dagger$ (\cref{thm:kinds,lem:onset,lem:truncation}) & \lean{UpperBound.hole_dichotomy}, \lean{UpperBound.short_hole_of_omega}, \lean{extension_noAdmittedEqualSuffix}, \lean{exists_leastPreperiod}, \lean{compress_periodic_prefix}, \lean{periodic_truncation}\\
-Alignment (\cref{lem:alignment}) & \lean{Hierarchy.alignment}\\
-Cores$^\dagger$ (\cref{lem:cores}) & \lean{Hierarchy.core_occurrence}, \lean{Hierarchy.cores_greatest}, \lean{Hierarchy.startCount_spec}, \lean{Hierarchy.cores_succ_subset}\\
-Depth at dead ends$^\dagger$ (\cref{thm:depth,sec:general-upper}) & \lean{UpperBound.upper_eq_empty_of_rejected}, \lean{UpperBound.reader_deadEnd_depth}, \lean{UpperBound.depth_le_of_deadEnd}\\
-Holes under block words (\cref{lem:der-holes}) & \lean{Hierarchy.isHole_derived_iff}, \lean{Hierarchy.isHole_blockHierarchy_iff}, \lean{Hierarchy.card_levelState}\\
-Erasure$^\dagger$ (\cref{lem:erasure}) & \lean{UpperBound.ActionBound}, \lean{UpperBound.Path.exists_compression}\\
-Trie and cut map$^\dagger$ (\cref{lem:cut-map}) & \lean{UpperBound.trieEdges}, \lean{UpperBound.Path.Coherent}, \lean{UpperBound.Path.exists_dictionary}, \lean{UpperBound.Path.exit_eq}, \lean{UpperBound.Path.label_cut}\\
-Shortening on a trie$^\dagger$ (\cref{lem:trie}) & \lean{UpperBound.exists_shortening}\\
-Bounded length (\cref{thm:search}) & \lean{UpperBound.descentBound}, \lean{UpperBound.exists_short_hole}\\
-Actions$^\dagger$ (\cref{lem:actions}) & \lean{UpperBound.labelActions}, \lean{UpperBound.reader_actionBound}, \lean{UpperBound.side_actionBound}, \lean{UpperBound.derivedReader_actionBound}\\
-Short holes$^\dagger$ (\cref{thm:hole-decision,thm:general-holes}) & \lean{UpperBound.sideBound}, \lean{UpperBound.short_deadEnd_sideHole}, \lean{UpperBound.sideHole_iff_bounded}\\
-Regular trees$^\dagger$ (\cref{lem:shape-regular}, \eqref{eq:transfer}) & \lean{unfold_shapeGraph}, \lean{unfold_varianceGraph}, \lean{RegularTransfer.countermodel_spec}, \lean{entailsReg_iff_entails}\\
-Finite trees$^\dagger$ (\cref{lem:cycle,lem:spine-cycle}, \eqref{eq:transfer}) & \lean{satFin_iff}, \lean{CycleClash.no_finite_solution}, \lean{cycleClash_iff_transGen}, \lean{leastShape_depth}, \lean{satFin_iff_signed}, \lean{Ranked.Extension.cycleClash_iff}, \lean{FiniteTransfer.countermodel_depth}, \lean{FiniteTransfer.countermodel_spec}, \lean{entailsFin_iff}\\
-Decidability and upper bound$^\dagger$ (\cref{thm:main,thm:correct,thm:complexity,thm:general}) & \lean{LabelReader.entails_iff_sideHoles}, \lean{UpperBound.not_entails_iff_bounded}, \lean{UpperBound.not_entailsReg_iff_bounded}, \lean{UpperBound.not_entailsFin_iff_bounded}, \lean{decideEntails}, \lean{decideEntailsReg}, \lean{decideEntailsFin}, and their correctness theorems\\\midrule
-Tilings$^\dagger$ (\cref{sec:tilings,lem:torus-square}) & \lean{LowerBound.Domino}, \lean{LowerBound.IsTorusTiling}, \lean{LowerBound.Square}, \lean{LowerBound.Square.Valid}, \lean{LowerBound.unwrapTorus}, \lean{LowerBound.unwrapTorus_iff}\\
-Suffix lemma, copy lemma (\cref{lem:suffix,lem:copy}) & \lean{LowerBound.suffix_test_iff}, \lean{LowerBound.copy_test_iff}\\
-Checks and the token reader$^\dagger$ (\cref{lem:checks}, \eqref{eq:token-holes}) & \lean{LowerBound.PacketChecks}, \lean{LowerBound.authenticated_iff}, \lean{LowerBound.checks_iff}, \lean{LowerBound.tokenReader}, \lean{LowerBound.tokenReader_hole_iff}\\
-The tiling reader$^\dagger$ (\cref{thm:tiling-reader}) & \lean{LowerBound.binaryTable}, \lean{LowerBound.binary_hole_iff}, \lean{LowerBound.tilingReader}, \lean{LowerBound.tilingReader_hole_iff}, \lean{LowerBound.stateBound}, \lean{LowerBound.tilingReader_size}\\
-Stopping readers and the emitter$^\dagger$ (\cref{thm:emitter,sec:general-lower}) & \lean{LowerBound.StoppingTable}, \lean{LowerBound.emit}, \lean{LowerBound.emit_correct}, \lean{LowerBound.emit_size}\\
-Reading every letter twice; variance lift$^\dagger$ (\cref{lem:variance-lift}) & \lean{LowerBound.doubleTable}, \lean{LowerBound.doubleTable_hole_iff}, \lean{LowerBound.doubleTable_size}, \lean{LowerBound.varianceLift}, \lean{LowerBound.varianceLift_holes}\\
-Lower bound$^\dagger$ (\cref{thm:hardness,thm:general-hardness}) & \lean{LowerBound.tilingSystem_correct}, \lean{LowerBound.tilingSystem_size}, \lean{LowerBound.torusSystem_correct}, \lean{LowerBound.torusSystem_size}, \lean{LowerBound.initialWordSystem_correct}, \lean{LowerBound.initialWordSystem_size}\\\midrule
-Arity one (\cref{sec:mechanization,sec:general-upper}) & \lean{Complexity.ArityOne.exists_hole_length_le}, \lean{Complexity.ArityOne.hole_iff_firstRejectedCut}, \lean{Complexity.ArityOne.decideEntails}, \lean{Complexity.ArityOne.decideEntailsReg}, \lean{Complexity.ArityOne.decideEntailsFin}\\
-Exponential witness lower bound (\cref{sec:mechanization,sec:conclusion}) & \lean{Complexity.ExpLowerBound.counterSystem}, \lean{Complexity.ExpLowerBound.counterSystem_shortest_hole}, \lean{Complexity.ExpLowerBound.counterSystem_result}\\
-Certifying solver and checkers (\cref{sec:mechanization}) & \lean{solve}, \lean{solve_correct}, \lean{Checker.checkEntailmentPacked_sound}, \lean{Checker.checkRefutationPacked_eq_refutesB}, \lean{extractRegular}, \lean{extractFinite}, \lean{Solver.extractReachable_unfold}\\
+Signed labels and paths (\cref{sec:upper-bound,lem:signed}) & \lean{sat_iff_signed}, \lean{SignDuality.normalized_flipV}, \lean{Signs.upperAt_sign}, \lean{unsafe_iff_separates}, \lean{UpperBound.trace_upper}\\
+Products and cancellation \eqref{eq:cancellation} & \lean{UpperAt.factor}, \lean{UpperAt.comp}, \lean{UpperBound.upper_append}, \lean{UpperBound.cancellation}\\
+Satisfiability & \lean{satB_iff}, \lean{satFinB_iff}, \lean{satisfiable_iff_signed_not_labelClash}, \lean{satFin_iff_signed}\\
+Path criterion \eqref{eq:criterion} & \lean{UpperBound.checks_iff_seeds}, \lean{UpperBound.checks_iff}, \lean{UpperBound.checks_iff_cuts}, \lean{UpperBound.checkPath_iff}, \lean{UpperBound.sideB_iff}\\
+Construction \eqref{eq:label-closure} & \lean{UpperBound.close}, \lean{UpperBound.Forward.avoids}, \lean{UpperBound.Checks.legal}, \lean{UpperBound.Legal.decoded}, \lean{UpperBound.Legal.separates}\\
+Regular and finite trees \eqref{eq:transfer} & \lean{UpperBound.regular_countermodel}, \lean{UpperBound.finite_completion}\\
+Shortening (\cref{sec:shortening}) & \lean{Shortening.HeightLE.blocks}, \lean{Shortening.short_segment}, \lean{Shortening.exists_dictionary_of}, \lean{Shortening.reflects_packets}, \lean{Shortening.shorten}\\
+Extension and height (\cref{sec:witness-bound}) & \lean{UpperBound.Checks.extend}, \lean{UpperBound.Checks.height}, \lean{UpperBound.extend_forever}\\
+Periodic case & \lean{trajectory_repeat}, \lean{UpperBound.InfiniteChecks.compress}, \lean{UpperBound.InfiniteChecks.early}, \lean{UpperBound.InfiniteChecks.truncate}\\
+Short witnesses (\cref{thm:short}) & \lean{UpperBound.Checks.short}, \lean{UpperBound.unsafe_short}, \lean{UpperBound.bound}\\
+Decision (\cref{thm:correct}) & \lean{UpperBound.not_entails_iff_bounded}, \lean{UpperBound.not_entailsReg_iff_bounded}, \lean{UpperBound.not_entailsFin_iff_bounded}\\
+Succinct 3SAT \eqref{eq:succinct} & \lean{LowerBound.Succinct.Decoder}, \lean{LowerBound.Succinct.Sat}\\
+Assignment table \eqref{eq:lookup-word} & \lean{LowerBound.Succinct.entry}, \lean{LowerBound.Succinct.table}, \lean{LowerBound.Succinct.word}, \lean{LowerBound.Succinct.lookup_iff}\\
+Suffix comparisons$^\dagger$ (\cref{sec:lookups,sec:lower-graph}) & \lean{LowerBound.clear_fields_iff}, \lean{LowerBound.Succinct.clear_iff}, \lean{LowerBound.Succinct.sat_iff_certificate}\\\midrule
+Independent tiling reduction$^\dagger$ (\cref{sec:mechanization}) & \lean{LowerBound.IsTorusTiling}, \lean{LowerBound.torusSystem_correct}, \lean{LowerBound.torusSystem_size}, \lean{LowerBound.initialWordSystem_correct}, \lean{LowerBound.initialWordSystem_size}\\
+Arity one (\cref{sec:general-upper}) & \lean{Complexity.ArityOne.firstEndpoint}, \lean{Complexity.ArityOne.firstEndpoint_spec}, \lean{Complexity.ArityOne.decideEntails}, \lean{Complexity.ArityOne.decideEntailsReg}, \lean{Complexity.ArityOne.decideEntailsFin}\\
+Exponential witness lower bound (\cref{sec:mechanization,sec:conclusion}) & \lean{Complexity.ExpLowerBound.counterSystem}, \lean{Complexity.ExpLowerBound.counterSystem_shortest_refutesB}, \lean{Complexity.ExpLowerBound.counterSystem_result}\\
+Certifying solver and checkers (\cref{sec:mechanization}) & \lean{solve}, \lean{solve_correct}, \lean{Checker.passes_iff}, \lean{Checker.checkPathPacked_iff}, \lean{Checker.checkEntailmentPacked_sound}, \lean{Checker.checkRefutationPacked_eq_refutesB}, \lean{extractRegular}, \lean{extractFinite}, \lean{Solver.extractReachable_unfold}\\
 \end{longtable}
 \endgroup
 
-\begin{table}[ht]
-\caption{Notions of the paper and their Lean names.}\label{tab:lean-terms}
-\small
-\begin{tabular}{@{}>{\raggedright\setlength{\rightskip}{0pt plus 1fil}\arraybackslash}p{0.40\linewidth}>{\raggedright\setlength{\rightskip}{0pt plus 1fil}\arraybackslash}p{0.56\linewidth}@{}}
-\toprule
-Paper & Lean\\\midrule
-comparison; hole of a reader & \lean{IsComparison}; \lean{Reader.IsHole}\\
-rejected-path property; least preperiod & \lean{Reader.RejectedPath}; \lean{exists_leastPreperiod}\\
-dead end; equal-suffix pair without admission & \lean{UpperBound.DeadEnd}; \lean{Reader.NoAdmittedEqualSuffix}\\
-transition reader; its holes & \lean{TransitionReader}; \lean{TransitionReader.IsHole}\\
-transition at a cut; start symbol & \lean{TransitionReader.cutLabel}; \texttt{none} in \texttt{Option (C $\times$ $\Gamma$)} (state type \texttt{C})\\
-derived reader $\mathcal M_\ell$; readers $\mathcal M_j$ & \lean{Hierarchy.derived}; \lean{Hierarchy.derivedReader}\\
-hierarchy, markers, expansion, depth & \lean{Hierarchy.blockHierarchy}, \lean{Hierarchy.marker}, \lean{Hierarchy.expand}, \lean{Hierarchy.depth}\\
-core of a position; ordinary cores; start count & \lean{Hierarchy.corePos}; \lean{Hierarchy.ordinaryCores}; \lean{Hierarchy.startCount}\\
-at most $K$ actions; erasure of a word & \lean{UpperBound.ActionBound}; a list of \lean{UpperBound.Path.Chunk}, with \lean{UpperBound.Path.original} and \lean{UpperBound.Path.letters}\\
-edges of the trie & \lean{UpperBound.trieEdges}\\
-stopping reader & \lean{LowerBound.StoppingTable}\\
-packet; canonical word $W(g)$; binary code $\beta$ & \lean{LowerBound.Packet}; \lean{LowerBound.gridPacket}, \lean{LowerBound.copies}; \lean{LowerBound.binaryWord}\\
-the word $w^{(2)}$ & \lean{LowerBound.doubleWord}\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Differences Between the Paper and the Lean Development}
-\label{sec:lean-diff}
-
+\subsection{Differences in formulation}\label{sec:lean-diff}
 \begin{sloppypar}
-\begin{itemize}[nosep]
-\item \emph{The binary covariant presentation.} The main text works with $\phi$ itself, two
-  spines, the readers $\mathcal R_{\lside},\mathcal R_{\rside}$ with $2\cdot4^k$ states, and
-  the dual system for the right side. Lean's proof for entailment uses only the general
-  construction of \cref{app:general}: the signed system on $2k$ variables, four spines, and
-  one reader with $2\cdot4^{2k}$ states (\lean{LabelReader.card_state}) started at the roots of
-  either side. \Cref{rem:covariant-instance} relates the two. The following items are
-  therefore proved on paper only: the statements of \cref{sec:spines,sec:bridge,sec:readers,app:spines} in their
-  two-spine form (\cref{lem:spine,thm:spine,lem:bridge,thm:clashes,thm:holes}),
-  \cref{lem:rpp} for $\mathcal R_{\lside}$ and $\mathcal R_{\rside}$,
-  \cref{lem:right-reader}, \cref{rem:covariant-instance}, and the closed form
-  $\Lenb=2^{14(k+1)^4}$ of \cref{thm:hole-decision}, which is computed for $2\cdot4^k$
-  states. Decidability for flat systems in \cref{thm:main} needs none of these: it is
-  \lean{decideEntails} at \lean{productVariance} with its two companions.
-\item \emph{The depth bound and the count of actions.} Lean states both for the reader
-  \lean{LabelReader.reader} of an arbitrary covariant system $\psi$ with $m$ variables and
-  arbitrary roots, whose rejected states are \lean{LabelReader.rejected}:
-  \lean{UpperBound.reader_deadEnd_depth}, together with
-  \lean{UpperBound.upper_eq_empty_of_rejected}, gives depth at most $2m+1$ for a nonempty
-  word that ends at a dead end, and \lean{UpperBound.reader_actionBound} gives at most
-  $2^{3m^2+2m}$ actions. For $\psi=\phi$ and the roots $x,y$, this reader has the run of
-  $\mathcal R_{\lside}$ on every word and the rejected states $\Rej_{\lside}$ (next item).
-  So the bound $2k+1$ of \cref{thm:depth} for $\mathcal R_{\lside}$ is the instance $m=k$
-  of the first statement, and for $\mathcal R_{\rside}$ it follows with
-  \cref{lem:right-reader}; the count $2^{3k^2+2k}$ is the instance $m=k$ of the second, for
-  Lean's steps. Lean's proof for entailment applies the two statements to the signed
-  system, where $m=2k$: depth at most $4k+1$ (\lean{UpperBound.depth_le_of_deadEnd}), at
-  most $2^{3b^2+2b}$ actions with $b=2k$ (\lean{UpperBound.side_actionBound}), and holes of
-  length at most $2^{512(k+1)^4}$ (\lean{UpperBound.sideBound}), a closed form larger than
-  the bound $2^e$ of \cref{thm:general-holes}. In addition,
-  \lean{UpperBound.short_deadEnd_sideHole} restricts the rejected states to dead ends before
-  invoking \lean{UpperBound.exists_short_hole}, so that the resulting short hole again ends
-  at a dead end, whereas \cref{thm:hole-decision,thm:general-holes} apply \cref{thm:search}
-  directly to the reader itself.
-\item \emph{One-letter steps.} The maps $E_i$ and $G_i$ of \eqref{eq:reader} require the
-  root of a literal to lie in the given set. Lean's steps \lean{upperStep} and
-  \lean{lowerStep} first close the set under the closure of the system:
-  $E_i^{\mathrm{Lean}}(U)=E_i(\upc U)$ and $G_i^{\mathrm{Lean}}(L)=G_i(\dnc L)$, where
-  $\upc U=\{v:\phi\der u\le v\text{ for some }u\in U\}$ and $\dnc L$ is defined dually. The
-  sets $U_j$ are upward closed and the sets $L_j$ downward closed, so the two automata have
-  the same run on every word, the same rejected words, and the same holes; on states that
-  are not reached the two steps can differ. \Cref{lem:actions}(1) counts maps on all
-  states. Its proof applies to either definition of the steps, and each count is a count
-  for its own definition.
-\item \emph{Unsafe words and tree classes.} Safety and unsafe words
-  (\cref{lem:labels,prop:unsafe}, \eqref{eq:unsafe-c}) are formulated directly via traces
-  and prefixes on \texttt{Tree n} rather than the label notation $\lab t(w)$ and per-class
-  predicates $\Cls$: \lean{Unsafe} and \lean{entails_iff_not_sideUnsafe} quantify over
-  arbitrary trees, and \lean{LabelReader.hole_iff_unsafe} likewise assumes satisfiability
-  and speaks of unsafe words over arbitrary trees. The statements of
-  \cref{thm:spine,thm:holes,thm:four-spine} for regular and finite trees correspond to
-  this theorem together with \lean{Spine.witness_of_sat}, which reads the unsafe
-  word of a side off a solution of the spine extension,
-  \lean{RegularTransfer.countermodel_spec}, which produces a regular countermodel that
-  fails at this word, and \lean{FiniteTransfer.countermodel_toTree}, by which the finite
-  countermodel has the same trees when the system is satisfiable in finite trees;
-  \lean{FiniteTransfer.countermodel_spec} states only that the finite countermodel fails
-  the query.
-\item \emph{Path bounds.} The paper defines path bounds by recursion on the last letter
-  \eqref{eq:path-bounds}, as Niehren and Priesnitz do \cite{NiehrenPriesnitz03}; \lean{UpperAt} and \lean{LowerAt}
-  recurse on the first letter. The two definitions agree by \cref{lem:path-rules}(3), which
-  is \lean{UpperAt.comp}, \lean{UpperAt.factor}, and their duals.
-\item \emph{Signed variables and spines.} The paper uses $V\times\{0,1\}$ and names fresh
-  variables freely. Lean first adds two spines of variance literals to the original system
-  (\lean{Spine.twoSpineExtension}) and defines the four-spine extension as its signed
-  translation (\lean{Spine.fourSpineExtension}); \lean{Spine.mem_extension} shows that its
-  literals are those of \eqref{eq:four-spines}. Negative roots are handled by shifting the
-  signs of the spine variables by the sign of their root, where the paper uses the
-  complementary sign map.
-\item \emph{Fixed solutions and selection.} Lean does not state the involution $S$ or the
-  bijection of \cref{lem:signed}. It relates an assignment to its normalization
-  (\lean{sat_iff_signed}), expresses unsafe words by solutions whose normalization
-  satisfies the two conditions of \cref{lem:fixed-witness}
-  (\lean{Spine.unsafe_iff_witness}), and defines the solution of $\phi$ that
-  corresponds to the selected solution \eqref{eq:selection} directly, as
-  \lean{varianceShape}, the assignment that reads
-  at a word $\eta$ the least shape of the copy of sign $p(\eta)$; \lean{varianceShape_sat}
-  states that it solves the system when the signed system has no label clash.
-\item \emph{Spine lemma.} \Cref{lem:spine,lem:four-spine} are stated for every solution of
-  the base system; Lean states the two directions for solutions with variance
-  (\lean{Spine.witness_of_sat}, \lean{Spine.extend_sat}), which correspond
-  to fixed solutions and suffice for every use. Its extension \lean{Spine.extend} assigns
-  normalized traces to the fresh spine variables (which need not be finite when the base
-  solution is infinite; finite countermodel transfer instead uses
-  \lean{Ranked.Extension.cycleClash_iff}).
-\item \emph{Bridge formula.} The paper states an equivalence; Lean proves an invariant for
-  closure derivations (\lean{Spine.derives_inv}) and separate constructions for the
-  converse.
-\item \emph{Two kinds of holes.} Lean states an equivalence. An
-  \lean{UpperBound.OmegaHole} is an infinite word that is eventually periodic, has only
-  rejected cuts from some cut on, and has no admitted equal-suffix pair.
-  \lean{UpperBound.hole_dichotomy} says that a reader with the rejected-path property has
-  a hole iff it has such a word with preperiod and period at most the number $N$ of states,
-  or a hole that ends at a dead end; \lean{UpperBound.short_hole_of_omega} turns such a
-  word into a hole of length at most $N^2+3N$. \Cref{thm:kinds} combines the two.
-\item \emph{Regular and finite trees.} Lean represents the least shape by a finite graph on
-  pairs of bound sets (\lean{unfold_shapeGraph}) and the selected solution by a product
-  graph with a polarity bit (\lean{unfold_varianceGraph}), rather than proving directly
-  that \lean{Tree.normalize} preserves regularity (\cref{lem:normalization}). Under finite
-  satisfiability it bounds domain word length in the least shape by $k^2+1$ rather than
-  $k^2$ (\lean{leastShape_depth}) and truncates the regular countermodel at its proved
-  depth bound to obtain a finite term. The cycle test is reachability in the graph of
-  \cref{lem:poly-tests} (\lean{cycleClash_iff_transGen}).
-\item \emph{Cores, erasure, and shortening on a trie.} In \cref{lem:cores},
-  \lean{Hierarchy.corePos} maps all start cores to \texttt{none}, and the public lemma
-  \lean{Hierarchy.core_occurrence} states the $\subseteq$ direction of \cref{lem:cores}(2)
-  (\lean{Hierarchy.cores_greatest} supplies the bound). In \cref{lem:erasure},
-  \lean{UpperBound.Path.exists_compression} already pins the last letter of a block and
-  bounds the shortened length by $K$ rather than $K-1$. Lean writes a shortened block as a
-  list of pairs of an erased factor and a kept letter and does not build the trie as a
-  tree. The edges of the trie are the nonempty suffixes of the shortened blocks
-  (\lean{UpperBound.trieEdges}), whose number bounds the length of each shortened block and
-  the number of distinct letters; \lean{UpperBound.Path.exists_dictionary} proves the edge
-  count $(2h-1)K$ of \cref{lem:cut-map} for nonempty $\mathcal B$, whereas
-  \lean{UpperBound.exists_shortening} relaxes it to $2hK$ so as to cover
-  $\mathcal B=\emptyset$, and both give the factor $1+2K$ of \cref{thm:search}.
-  \Cref{lem:cut-map}(2) is the property \lean{UpperBound.Path.Coherent}, and
-  \lean{UpperBound.exists_shortening} is stated for an arbitrary finite set of words. The
-  bound of \cref{thm:search} is \lean{UpperBound.descentBound}, with the same formula.
-\item \emph{The search and certifying solver.} The procedures \lean{decideEntails},
-  \lean{decideEntailsReg}, and \lean{decideEntailsFin} are defined as searches through all
-  words up to the bound, on both sides, after the satisfiability test
-  (\lean{UpperBound.sideSearch}, \lean{LabelReader.decideEntailsWith}); they specify a
-  decision procedure and are not meant to be run. Alongside them, the development provides
-  specialized one-letter deciders at arity one (\lean{Complexity.ArityOne.decideEntails}
-  and variants) and the executable certifying solver \lean{solve} (\lean{solve_correct})
-  with verified packed bit-vector checkers and countermodel extractors. The time bound of
-  \cref{thm:complexity}, the cost of checking a word, machine models, and the
-  polynomial-time bounds of \cref{lem:poly-tests} are not mechanized.
-\item \emph{The source problem.} \lean{LowerBound.IsTorusTiling} is the definition of
-  \cite[Definition~6.1.1]{BGG97}, for a finite type of tiles with a numbering.
-  \lean{LowerBound.initialWordSystem_correct} is stated for the side
-  $2^{\len w+1}$ of \cref{prop:torus}, and \lean{LowerBound.torusSystem_correct} for
-  every $p$ with $\len w\le2^p$; \lean{LowerBound.unwrapTorus_iff} states an existence
-  equivalence at side $2^p$ rather than the bijection of \cref{lem:torus-square}.
-  \Cref{prop:torus} itself is cited and not mechanized. A square instance of Lean applies
-  its conditions to the cells that exist, where \Square{} requires $n_0\le S$.
-\item \emph{The reduction.} For every variance, including the covariant one, Lean's
-  composed reduction \lean{LowerBound.tilingSystem} is the one of
-  \cref{sec:general-lower}: the reader that reads every letter twice, the emitter, and the
-  two copies of the variance lift (\lean{LowerBound.varianceLift}). The direct reduction
-  for the binary covariant constructor in \cref{sec:hardness-proof} is the composition of
-  \lean{LowerBound.tilingReader_hole_iff} with \lean{LowerBound.emit_correct}
-  at arity two; Lean proves these two statements and does not state their composition. A
-  stopping table of Lean is a finite table with a sink, as in \cref{sec:emitter}; its
-  reader for tilings tests the boundary conditions of the master in every copy, where the
-  paper assigns them to the check $C_{2p}$. Lean does not state \cref{lem:variance-lift};
-  \lean{LowerBound.varianceLift_holes} describes the holes of the two readers of the
-  lifted system directly.
-\item \emph{Size and time of the reduction.} Lean bounds the output: the tiling reader has
-  at most $m=65536\,(p+1)^2(t+6)^3(n_0+1)$ states (\lean{LowerBound.stateBound}), the
-  doubled reader bounds $M$ states by $3M+1$ rather than $3M$
-  (\lean{LowerBound.doubleTable_size}), and the resulting system has at most $18m+8$
-  variables and $128\,(n+1)(m+1)^2$ literals for a constructor of arity $n$; for the torus,
-  $t$ is the cube of the number of tiles. That the reduction runs in polynomial time is not
-  mechanized.
-\item \emph{Not mechanized.} Besides the items above: the flattening of systems with
-  arbitrary nested terms (\cref{prop:flattening}; the flat expressibility of variable
-  inequalities at positive arity and its failure at arity zero are proved as
-  \lean{Characterization.le_definable_iff} and
-  \lean{Characterization.nullary_not_definable}); the remarks on cap automata in
-  \cref{sec:readers,sec:rpp,app:spines}; and the counterexample of \cref{app:np03}.
+\begin{itemize}
+\item \emph{Labels and signs.} Lean uses traces and prefixes of trees.
+  A signed variable belongs to \texttt{Fin (2 * k)}. The normalized assignment
+  represents $z^s$ by $H_s(\sigma(z))$ as in \cref{sec:signed}.
+  Upper and lower path judgments recurse on the first letter.
+  \lean{UpperAt.factor} and \lean{UpperAt.comp} give the product rule.
+\item \emph{Path tests.} \lean{UpperBound.Checks} splits the disjointness in
+  \eqref{eq:criterion} into the constant test and the comparison test.
+  \lean{UpperBound.checks_iff_seeds} combines them. The table construction
+  uses predicates on words and signs. Its \lean{UpperBound.Legal} conditions
+  are local so that trimming works for finite completion too.
+  The executable satisfiability guards use the equivalent classical clash
+  tests on the signed system.
+\item \emph{Shortening.} Lean records each retained letter with the erased
+  gap before it. The number of nonempty suffixes in the shortened dictionary
+  bounds both the maximum block length and the number of distinct letters.
+  The proof uses equality of products as a congruence. It counts all
+  $2^{(2k)^2}$ binary relations, which suffices even though some relations
+  need never occur.
+\item \emph{Succinct 3SAT.} The theorem
+  \lean{LowerBound.Succinct.sat_iff_certificate} quantifies over a function
+  mapping a clause and one of its three slots to a variable address and a
+  required bit. It also takes an arbitrary header for each clause and slot.
+  Given the enumerations and the correct first entry for each lookup,
+  \lean{LowerBound.Succinct.clear_iff} proves that excluding mismatched
+  comparisons is equivalent to requiring every lookup to be a suffix of the
+  table. The proof uses the positions of the cuts in the entire token word,
+  including the headers. It covers the comparison at the start of the table.
+  The circuit evaluation checks, fixed-width encoding and construction of
+  the signed graph for this proof are outside this theorem.
+\item \emph{Independent hardness reduction.} The input is a domino system
+  and an initial word $w$ for a torus of side $2^{\len w+1}$
+  \cite[Corollary~5.14]{Tobies01}. A tiling respects horizontal and vertical
+  adjacency, including wraparound, and starts with $w$ in row zero.
+  \lean{LowerBound.unwrapTorus_iff} moves the wraparound constraints to
+  the boundary of a square. \lean{LowerBound.tilingReader_hole_iff}
+  characterizes valid tilings by a word test, and
+  \lean{LowerBound.varianceLift_holes} transfers that test to constraints.
+  The resulting \lean{LowerBound.initialWordSystem_correct} gives finite
+  satisfiability and the equivalence between entailment and absence of a
+  tiling in each tree class. \lean{LowerBound.initialWordSystem_size}
+  bounds the number of variables and literals polynomially.
+\item \emph{Executable certificates.} The prover uses a finite cover of
+  path prefixes. A cover records conflicts that persist for a bounded
+  number of additional letters or along a repeating period. The checker
+  verifies each period and closure under every letter.
+  \lean{Certificates.checkCover_sound} proves that a closed cover excludes
+  every passing path. If search runs out of fuel, \lean{Solver.fallback}
+  uses \lean{UpperBound.search} with a pruning test justified by
+  \lean{Checker.PathIndex.Passes.live}.
+\item \emph{Other results.} Lean checks the flat expressibility of variable
+  inequalities at positive arity and its failure at arity zero
+  (\lean{Characterization.le_definable_iff} and
+  \lean{Characterization.nullary_not_definable}). The flattening proof
+  (\cref{prop:flattening}), the running-time arguments, the complexity
+  classes and the counterexample of \cref{app:np03} are on paper only.
 \end{itemize}
 \end{sloppypar}

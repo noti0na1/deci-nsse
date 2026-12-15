@@ -1,4 +1,5 @@
-import DeciNSSE.Reader.Basic
+import Mathlib.Computability.DFA
+import Mathlib.Data.List.Infix
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.List.Dedup
 
@@ -13,7 +14,7 @@ admissions between control states and their numbered indices.
 
 ## Main declarations
 
-- `StoppingTable`, `StoppingTable.dfa`, `StoppingTable.toReader`, `StoppingTable.Hole`
+- `StoppingTable`, `StoppingTable.dfa`, `StoppingTable.Hole`
 - `StoppingTable.ofStates`, `StoppingTable.decode`, `StoppingTable.ofStates_size`,
   `StoppingTable.decode_size`
 - `discover`, `discover_spec`, `discover_closed`
@@ -73,27 +74,21 @@ theorem not_target_after_target (M : StoppingTable α) {q : Fin M.size}
     rw [M.stop q hq, M.evalFrom_sink]
     exact M.sink_clear
 
-/-- View a stopping table as a `Reader`. -/
-def toReader (M : StoppingTable α) : Reader α (Fin M.size) where
-  dfa := M.dfa
-  admitted q r := (q, r) ∈ M.pairs
-  rejected := ↑M.target
-
-instance instDecidableMemToReaderRejected (M : StoppingTable α) :
-    DecidablePred (· ∈ M.toReader.rejected) :=
-  fun q => inferInstanceAs (Decidable (q ∈ M.target))
-
-instance instDecidableToReaderAdmitted (M : StoppingTable α) :
-    DecidableRel M.toReader.admitted :=
-  fun q r => inferInstanceAs (Decidable ((q, r) ∈ M.pairs))
-
-/-- A table hole is a word reaching a target without an admitted comparison of suffixes. -/
+/-- A word reaches a target without a forbidden comparison of suffixes. -/
 def Hole (M : StoppingTable α) (w : List α) : Prop :=
-  M.toReader.IsHole w
+  M.dfa.eval w ∈ M.target ∧ ∀ i j, i < j → j ≤ w.length → w.drop j <+: w.drop i →
+    (M.dfa.eval (w.take i), M.dfa.eval (w.take j)) ∉ M.pairs
 
 instance instDecidableHole [DecidableEq α] (M : StoppingTable α) (w : List α) :
     Decidable (M.Hole w) :=
-  inferInstanceAs (Decidable (M.toReader.IsHole w))
+  decidable_of_iff (M.dfa.eval w ∈ M.target ∧
+    ∀ i j : Fin (w.length + 1), i < j → w.drop j <+: w.drop i →
+      (M.dfa.eval (w.take i), M.dfa.eval (w.take j)) ∉ M.pairs) (by
+      unfold Hole
+      apply and_congr_right
+      intro _
+      exact ⟨fun h i j hij hj => h ⟨i, by omega⟩ ⟨j, by omega⟩ hij,
+        fun h i j hij => h i j hij (by omega)⟩)
 
 /-- Number the start state first, placing the absorbing sink at the index just past the listed
 states. Missing transitions, including transitions to unlisted states, go to the sink. -/

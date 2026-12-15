@@ -141,16 +141,6 @@ theorem sat_rename {m : ℕ} (r : Var k → Var m) (ρ : Var m → Tree n) (ϕ :
     Covariant.Sat ρ (ϕ.map (Lit.rename r)) ↔ Covariant.Sat (ρ ∘ r) ϕ := by
   simp [Covariant.Sat]
 
-/-- Transport the closure along any renaming preserving literal membership. -/
-theorem Derives.map {m : ℕ} {ϕ : ConstraintSystem n k} {ψ : ConstraintSystem n m} (r : Var k → Var m)
-    (hr : ∀ l ∈ ϕ, l.rename r ∈ ψ) {a b : Var k} (h : Derives ϕ a b) :
-    Derives ψ (r a) (r b) := by
-  induction h with
-  | refl a => exact .refl _
-  | trans _ _ ih ih' => exact .trans ih ih'
-  | @decomp a b u v i hl _ hu ih =>
-    exact Derives.decomp (a := r ∘ a) (b := r ∘ b) i (hr _ hl) ih (hr _ hu)
-
 /-- The lower constructor literals `f(a) ≤ u`, as pairs `(a, u)`. -/
 def lowerLits (ϕ : ConstraintSystem n k) : List ((Fin n → Var k) × Var k) :=
   ϕ.filterMap fun

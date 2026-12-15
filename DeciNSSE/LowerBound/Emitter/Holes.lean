@@ -11,7 +11,7 @@ import DeciNSSE.LowerBound.Emitter.System
 
 namespace DeciNSSE.LowerBound.Emitter
 
-open LabelReader Spine SignDuality
+open SignDuality
 open scoped List
 
 variable {n m : ℕ} (M : StoppingTable (Fin n)) {ψ : ConstraintSystem n (2 * m)} {c : Fin n → Bool}
@@ -126,11 +126,10 @@ private theorem occurs_after_target {d} (F : Track (system M) ψ c d) (sep : Sep
 compatible copy signs. -/
 theorem left_hole (hn : 0 < n) (F : Track (system M) ψ c false) (sep : Separated ψ)
     (w : List (Fin n)) :
-    (toReader ψ (F.var false (u M M.start)) (F.var false (l M M.start))).IsHole w ↔
+    (¬ Occurs ψ (F.var false (u M M.start)) (F.var false (l M M.start)) w) ↔
       M.dfa.eval w ∈ M.target ∧ ∀ s e, IsComparison w s e →
         F.compatible (polarity c (w.take s)) (polarity c (w.take e)) →
         (M.dfa.eval (w.take s), M.dfa.eval (w.take e)) ∉ M.pairs := by
-  rw [LabelReader.hole_iff_not_occurs]
   by_cases free : ProperFree M w
   · have ready := fun i => no_ready M F sep (free_take M free i)
     have child := child_iff M hn F sep free
@@ -151,12 +150,10 @@ theorem left_hole (hn : 0 < n) (F : Track (system M) ψ c false) (sep : Separate
   · have occ := occurs_after_target M F sep free
     exact ⟨fun h => (h occ).elim, fun h => (free (free_of_target M h.1)).elim⟩
 
-/-- At positive arity the right track of the emitted system has no reader hole. -/
+/-- At positive arity the right track of the emitted system always has an event. -/
 theorem right_clear (hn : 0 < n) (F : Track (system M) ψ c true) (sep : Separated ψ)
     (w : List (Fin n)) :
-    ¬ (toReader ψ (F.var false (l M M.start)) (F.var false (u M M.start))).IsHole w := by
-  rw [LabelReader.hole_iff_not_occurs]
-  apply not_not_intro
+    Occurs ψ (F.var false (l M M.start)) (F.var false (u M M.start)) w := by
   by_cases free : ProperFree M w
   · apply Or.inr (Or.inl _)
     refine ⟨F.var (polarity c w) (l M (M.dfa.eval w)),

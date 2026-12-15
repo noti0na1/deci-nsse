@@ -14,3 +14,5 @@ comment.cut
 *.vtc
 DRAFT_NOTES.md
 checks/
+
+.build/

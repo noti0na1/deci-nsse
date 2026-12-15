@@ -105,22 +105,6 @@ theorem UpperAt.factor {π π' : List (Fin n)} {z y : Var k}
       obtain ⟨w, hw, hw'⟩ := ih hp
       exact ⟨w, .cons hd hl hw, hw'⟩
 
-theorem LowerAt.map {m : ℕ} {ψ : ConstraintSystem n m} (r : Var k → Var m)
-    (hr : ∀ l ∈ ϕ, l.rename r ∈ ψ) {π : List (Fin n)} {a b : Var k}
-    (h : LowerAt ϕ π a b) : LowerAt ψ π (r a) (r b) := by
-  induction h with
-  | nil hd => exact .nil (hd.map r hr)
-  | @cons c z y x π i hl hd _ ih =>
-    exact LowerAt.cons (a := r ∘ c) (hr _ hl) (hd.map r hr) ih
-
-theorem UpperAt.map {m : ℕ} {ψ : ConstraintSystem n m} (r : Var k → Var m)
-    (hr : ∀ l ∈ ϕ, l.rename r ∈ ψ) {π : List (Fin n)} {a b : Var k}
-    (h : UpperAt ϕ π a b) : UpperAt ψ π (r a) (r b) := by
-  induction h with
-  | nil hd => exact .nil (hd.map r hr)
-  | @cons x z c y π i hd hl _ ih =>
-    exact UpperAt.cons (b := r ∘ c) (hd.map r hr) (hr _ hl) ih
-
 namespace PathBounds
 
 /-- Embed a tree at a path; every off-path child on the spine is `filler`. -/

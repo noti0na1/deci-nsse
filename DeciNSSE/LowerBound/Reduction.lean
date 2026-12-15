@@ -1,6 +1,6 @@
 import DeciNSSE.LowerBound.Emitter.Holes
 import DeciNSSE.LowerBound.Reader.TilingReader
-import DeciNSSE.Reader.Decision
+import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
 
@@ -28,18 +28,19 @@ time of the reduction is not formalized.
 
 namespace DeciNSSE.LowerBound
 
-open LabelReader
+open UpperBound
 
 variable {n t : ℕ} {D : Type*}
 
 private theorem entails_of_holes {k : ℕ} {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y : Var k}
     {P : Prop} (hf : SatisfiableFin c ϕ)
-    (hl : (∃ w, SideHole c ϕ x y .left w) ↔ P) (hr : ∀ w, ¬ SideHole c ϕ x y .right w) :
+    (hl : (∃ w, sideB c ϕ x y .left w = true) ↔ P) (hr : ∀ w, ¬ sideB c ϕ x y .right w = true) :
     (Entails c ϕ x y ↔ ¬ P) ∧ (EntailsReg c ϕ x y ↔ ¬ P) ∧ (EntailsFin c ϕ x y ↔ ¬ P) := by
   have hs : Satisfiable c ϕ := let ⟨σ, hσ⟩ := hf; ⟨FiniteTree.toTree ∘ σ, hσ⟩
   have he : Entails c ϕ x y ↔ ¬ P := by
-    rw [entails_iff_no_holes ((satB_iff c ϕ).mpr hs), hl]
-    simp [hr]
+    rw [← hl, entails_iff_not_sideUnsafe, not_exists]
+    simp only [← sideB_iff hs]
+    exact ⟨fun h => h .left, fun h θ => by cases θ <;> [exact h; exact hr]⟩
   exact ⟨he, (entailsReg_iff_entails ..).trans he,
     (entailsFin_iff c ϕ x y).trans
       ⟨fun h => h.elim (fun hn => (hn hf).elim) he.mp, fun h => Or.inr (he.mpr h)⟩⟩
@@ -51,8 +52,8 @@ theorem emit_correct (hn : 0 < n) (M : StoppingTable (Fin n)) :
     let Z := emit M
     let c : Fin n → Bool := fun _ => false
     SatisfiableFin c Z.system ∧
-    (∀ w, SideHole c Z.system Z.x Z.y .left w ↔ M.Hole w) ∧
-    (∀ w, ¬ SideHole c Z.system Z.x Z.y .right w) ∧
+    (∀ w, sideB c Z.system Z.x Z.y .left w = true ↔ M.Hole w) ∧
+    (∀ w, ¬ sideB c Z.system Z.x Z.y .right w = true) ∧
     (Entails c Z.system Z.x Z.y ↔ ¬ ∃ w, M.Hole w) ∧
     (EntailsReg c Z.system Z.x Z.y ↔ ¬ ∃ w, M.Hole w) ∧
     (EntailsFin c Z.system Z.x Z.y ↔ ¬ ∃ w, M.Hole w) := by
@@ -60,12 +61,13 @@ theorem emit_correct (hn : 0 < n) (M : StoppingTable (Fin n)) :
   let Z := emit M
   have sat := (Emitter.polarized M).finite c
   have sep := (Emitter.separated M).signed c
-  have left (w) : SideHole c Z.system Z.x Z.y .left w ↔ M.Hole w := by
+  have left (w) : sideB c Z.system Z.x Z.y .left w = true ↔ M.Hole w := by
+    rw [sideB_iff_no_event]
     apply (Emitter.left_hole M hn (singleTrack _ false) sep w).trans
-    simp only [StoppingTable.Hole, Reader.isHole_iff, StoppingTable.toReader, Finset.mem_coe,
+    simp only [StoppingTable.Hole,
       IsComparison, singleTrack, forall_true_left, and_imp]
-  have right (w) : ¬ SideHole c Z.system Z.x Z.y .right w :=
-    Emitter.right_clear M hn (singleTrack _ true) sep w
+  have right (w) : ¬ sideB c Z.system Z.x Z.y .right w = true :=
+    fun h => (sideB_iff_no_event.mp h) (Emitter.right_clear M hn (singleTrack _ true) sep w)
   exact ⟨sat, left, right, entails_of_holes sat (exists_congr left) right⟩
 
 /-- Encode a binary word by repeating each bit twice in the first two constructor directions. -/
@@ -101,8 +103,8 @@ its right side has no holes. -/
 theorem varianceLift_holes (hn : 2 ≤ n) (c : Fin n → Bool) (M : StoppingTable (Fin 2)) :
     let Z := varianceLift hn c M
     SatisfiableFin c Z.system ∧
-    (∀ w, SideHole c Z.system Z.x Z.y .left w ↔ ∃ u, M.Hole u ∧ w = doubleWord hn u) ∧
-    ∀ w, ¬ SideHole c Z.system Z.x Z.y .right w := by
+    (∀ w, sideB c Z.system Z.x Z.y .left w = true ↔ ∃ u, M.Hole u ∧ w = doubleWord hn u) ∧
+    ∀ w, ¬ sideB c Z.system Z.x Z.y .right w = true := by
   let B := doubleTable hn M
   have sep := ((Emitter.separated B).signed c).signed c
   have zero (u : List (Fin 2)) : polarity c (doubleWord hn u) = false := by
@@ -117,11 +119,13 @@ theorem varianceLift_holes (hn : 2 ≤ n) (c : Fin n → Bool) (M : StoppingTabl
     obtain ⟨u, v, hu, hv⟩ := (doubledCode hn).pair_boundaries M a b h
     rw [hu, hv, zero, zero]
   refine ⟨((Emitter.polarized B).signed c).finite c, ?_,
-    Emitter.right_clear B (by omega) (varianceTrack _ c true) sep⟩
+    fun w h => (sideB_iff_no_event.mp h)
+      (Emitter.right_clear B (by omega) (varianceTrack _ c true) sep w)⟩
   intro w
+  rw [sideB_iff_no_event]
   apply (Emitter.left_hole B (by omega) (varianceTrack _ c false) sep w).trans
   apply Iff.trans _ (doubleTable_hole_iff hn M w)
-  rw [StoppingTable.Hole, Reader.isHole_iff, StoppingTable.toReader]
+  rw [StoppingTable.Hole]
   apply and_congr_right
   intro _
   constructor
@@ -145,7 +149,7 @@ theorem tilingSystem_correct [DecidableEq D] (hn : 2 ≤ n) (c : Fin n → Bool)
     (EntailsFin c Z.system Z.x Z.y ↔ ¬ ∃ g, I.Valid g) := by
   let Z := tilingSystem hn c I e
   obtain ⟨hf, hl, hr⟩ := varianceLift_holes hn c (tilingReader I e)
-  have left : (∃ w, SideHole c Z.system Z.x Z.y .left w) ↔ ∃ g, I.Valid g := by
+  have left : (∃ w, sideB c Z.system Z.x Z.y .left w = true) ↔ ∃ g, I.Valid g := by
     constructor
     · rintro ⟨w, hw⟩
       obtain ⟨u, hu, _⟩ := (hl w).mp hw

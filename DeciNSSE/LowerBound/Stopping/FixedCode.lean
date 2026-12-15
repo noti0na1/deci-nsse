@@ -249,7 +249,7 @@ theorem hole_iff (w : List β) :
     (C.decodeTable M).Hole w ↔ ∃ u, M.Hole u ∧ w = C.encode u := by
   let P := C.numbering M
   change P.table.Hole w ↔ _
-  simp only [StoppingTable.Hole, Reader.isHole_iff, StoppingTable.toReader, Finset.mem_coe]
+  simp only [StoppingTable.Hole]
   rw [C.state_target M]
   constructor
   · rintro ⟨⟨u, rfl, ht⟩, clear⟩

@@ -1,4 +1,6 @@
+import Tests.SolverExamples
 import Tests.ShorteningExamples
+import Tests.PathExamples
 import Tests.TilingExamples
 import Tests.UnaryExamples
 import Tests.RejectionExamples

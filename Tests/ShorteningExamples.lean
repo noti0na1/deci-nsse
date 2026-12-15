@@ -1,99 +1,40 @@
 import DeciNSSE.Main
 import Mathlib.Data.Fin.VecNotation
 
-/-! # Checks on block shortening and bounded decisions
+/-! # Cut alignment, shared suffixes, and boundary cases for the deciders -/
 
-The block examples test what happens to a hole when blocks are shortened independently
-or loop erasure tests only the initial core. The decision examples reach the empty-word,
-empty-alphabet, or unsatisfiability branches before enumerating words.
--/
+namespace DeciNSSE.Shortening.Examples
 
-namespace DeciNSSE.UpperBound.Examples
-
-open Hierarchy
 open scoped List
 
-private def holeB {α Q : Type*} [DecidableEq α] (D : TransitionReader α Q)
-    [DecidableRel D.admitted] [DecidableRel D.terminalAdmitted]
-    [∀ q a, Decidable (D.finalRejected q a)] (w : List α) : Bool :=
-  let cuts := List.range (w.length + 1)
-  let last := D.cutLabel w w.length
-  (match last with | none => false | some (c, a) => decide (D.finalRejected c a)) &&
-    cuts.all (fun s => decide (s < w.length → ¬ D.terminalAdmitted (D.cutLabel w s) last)) &&
-    cuts.all (fun s => cuts.all (fun e =>
-      decide (s < e → e < w.length → w.drop e <+: w.drop s →
-        ¬ D.admitted (D.cutLabel w s) (D.cutLabel w e))))
+-- Deleting one initial 0 in 00101 makes the final 01 a prefix. The
+-- shortened word has the same final letter but fails comparison reflection.
+private def bad : Plan ℕ := [([0], 0), ([], 1), ([], 0), ([], 1)]
 
-/-- Sanity check: the executable predicate `holeB` agrees with `TransitionReader.IsHole`. -/
-private theorem holeB_iff {α Q : Type*} [DecidableEq α] (D : TransitionReader α Q)
-    [DecidableRel D.admitted] [DecidableRel D.terminalAdmitted]
-    [∀ q a, Decidable (D.finalRejected q a)] (w : List α) :
-    holeB D w = true ↔ D.IsHole w := by
-  unfold holeB TransitionReader.IsHole
-  cases he : D.cutLabel w w.length with
-  | none => simp
-  | some p =>
-    rcases p with ⟨q, a⟩
-    simp only [Bool.and_eq_true, decide_eq_true_eq, Option.some.injEq, Prod.mk.injEq,
-      List.all_eq_true, List.mem_range, IsComparison]
-    grind
+#guard original bad == [0, 0, 1, 0, 1]
+#guard letters bad == [0, 1, 0, 1]
 
-private def pinLast {Q : Type} [DecidableEq Q] (D : TransitionReader Nat Q)
-    (entries : List Q) (w : List Nat) : List Nat :=
-  let seen := w.dropLast.foldl (fun (stack : List (List Q × List Nat)) a =>
-    let (before, word) := stack.getLastD (entries, [])
-    let after := before.map (fun q => D.step q a)
-    let i := stack.findIdx (fun p => p.1 == after)
-    if i < stack.length then stack.take (i + 1) else stack ++ [(after, word ++ [a])])
-    [(entries, [])]
-  (seen.getLastD (entries, [])).2 ++ w.getLast?.toList
+example : ¬ Reflects bad := by
+  intro h
+  have hp := h (List.drop_suffix 2 bad) (List.suffix_refl _) (by decide)
+  exact (by decide : ¬ original (bad.drop 2) <+: original bad) hp
 
-private def independent {Q : Type} (start : Q) (testLetter : Nat)
-    (step : Q → Nat → Q) : TransitionReader Nat Q where
-  start := start
-  step := step
-  admitted l r := l = none ∧ r = some (start, testLetter)
-  terminalAdmitted _ _ := False
-  finalRejected _ _ := True
+-- Erasing different prefixes of two blocks can identify their remainders.
+private def a : Plan ℕ := [([0], 1)]
+private def b : Plan ℕ := [([1], 1)]
 
-private def compareBlocks {Q : Type} [DecidableEq Q] (start : Q) (entries : List Q)
-    (testLetter : Nat) (step : Q → Nat → Q)
-    (blocks : List (List Nat)) : List (List Nat) × Bool × Bool :=
-  let D := independent start testLetter step
-  letI : DecidableRel D.admitted := fun l r =>
-    inferInstanceAs (Decidable (l = none ∧ r = some (start, testLetter)))
-  letI : DecidableRel D.terminalAdmitted := fun _ _ => isFalse id
-  letI : ∀ c a, Decidable (D.finalRejected c a) := fun _ _ => isTrue trivial
-  let image := blocks.map (pinLast D entries)
-  (image, holeB D (expand 2 blocks), holeB D (expand 2 image))
+example : ¬ Coherent {a, b} := by
+  intro h
+  have eq := h a (by simp) b (by simp) a b (List.suffix_refl _) (List.suffix_refl _) rfl
+  exact (by decide : a ≠ b) eq
 
--- Independent erasure can identify two block names.
-#guard compareBlocks () [()] 2 (fun _ _ => ()) [[0, 1], [1, 1]] == ([[1], [1]], true, false)
-
--- Even distinct shortened names can acquire an interior admission.
-#guard compareBlocks false [false, true] 0 (fun q a => q && a == 2) [[0], [0, 1, 0]] ==
-  ([[0], [0, 0]], true, false)
-
-private def targetReader : TransitionReader Nat Bool where
-  start := false
-  step q a := if a = 0 then false else q
-  admitted _ _ := False
-  terminalAdmitted _ _ := False
-  finalRejected q _ := q = false
-
-private def targetAtOne (x : List Nat) : Bool :=
-  letI : Decidable (derivedFinalRejected targetReader 2 (some true) x) :=
-    decidable_of_iff (exitCore targetReader 2 (some true) x = false)
-      (by simp [derivedFinalRejected, targetReader])
-  decide (derivedFinalRejected targetReader 2 (some true) x)
-
-private def singleEntry : List Nat × List Nat × Bool × Bool × Bool :=
-  let x := [0, 1]
-  let y := pinLast targetReader [false] x
-  let z := pinLast targetReader [false, true] x
-  (y, z, targetAtOne x, targetAtOne y, targetAtOne z)
-
-#guard singleEntry == ([1], [0, 1], true, false, true)
+-- Reuse of a deletion in the same shared suffix is safe.
+example : Coherent {a} := by
+  intro x hx y hy p q hp hq eq
+  simp only [Finset.mem_singleton] at hx hy
+  subst x y
+  have len : p.length = q.length := by simpa using congrArg List.length eq
+  exact (List.suffix_of_suffix_length_le hp hq len.le).eq_of_length len
 
 private def answers {n k : ℕ} (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) :
     Bool × Bool × Bool :=
@@ -106,9 +47,9 @@ private def answers {n k : ℕ} (c : Fin n → Bool) (ϕ : ConstraintSystem n k)
 
 private def covariant : Fin 2 → Bool := fun _ => false
 
--- The empty system has a hole at the empty address for a query on distinct roots.
+-- Distinct unconstrained roots can be separated at the empty word.
 #guard answers covariant [] (0 : Var 2) 1 == (false, false, false)
-#guard sideSearch covariant [] (0 : Var 2) 1 .left
+#guard UpperBound.hasPath covariant [] (0 : Var 2) 1
 
 -- Assigning both extreme leaves to one root makes every query vacuous.
 private def conflict : ConstraintSystem 2 1 := [.eqBot 0, .eqTop 0]
@@ -120,4 +61,4 @@ private def cycle : ConstraintSystem 2 1 := [.leF 0 ![0, 0], .fLe ![0, 0] 0]
 
 #guard @decide _ (decideEntailsFin covariant cycle 0 0)
 
-end DeciNSSE.UpperBound.Examples
+end DeciNSSE.Shortening.Examples

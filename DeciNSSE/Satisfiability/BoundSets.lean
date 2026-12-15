@@ -3,9 +3,9 @@ import DeciNSSE.Satisfiability.Decide
 /-! # Sets of path bounds
 
 The lower and the upper bounds of a variable along a path form two finite sets
-of variables. Each is updated by a one-letter step, so the pair is the state of
-a deterministic automaton reading the path. The label reader and the graph of
-the least shape both run this automaton.
+of variables. Each is updated by a one-letter step, so the pair is
+updated deterministically as the path grows. The path test uses
+upper rows for both signs. The least-shape graph uses both kinds of bounds.
 
 ## Main declarations
 

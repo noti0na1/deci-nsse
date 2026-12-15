@@ -1,31 +1,19 @@
-import DeciNSSE.Certificates
-import DeciNSSE.Checker.Reader
+import DeciNSSE.Checker.PackedCheck
 
-/-! # Certificate search
+/-! # Searching the two signed rows
 
-A breadth-first state search, an iterative-deepening refuter, and a refining
-covering-automaton prover take turns on both sides. Fuel bounds the number of
-search turns.
-
-## Main declarations
-
-- `Solver.Search.StateBFS`, `Solver.Search.Refuter`, `Solver.Search.Prover`:
-  the three searches of one side.
-- `Solver.Search.search`: the interleaved search on both sides, which returns a
-  candidate certificate or nothing.
+A cheap breadth-first pass tries one word per distinct pair of rows. This
+can miss a witness because different words have different suffixes. A second
+search keeps those comparisons incrementally, and the prover closes a finite
+cover or learns a period from a failed candidate. All three prune a prefix
+as soon as its own demands conflict. Every answer is checked in `Solver`.
 -/
 
 namespace DeciNSSE.Solver.Search
 
-open Certificates Checker
+open Certificates Checker UpperBound
 
 variable {n k : ℕ}
-
-/-- Words over the letters `Fin n`. -/
-abbrev Word (n : ℕ) := List (Fin n)
-
-/-- Packed reader states over the `2 * k` signed variables. -/
-abbrev Q (k : ℕ) := PackedState (2 * k)
 
 /-- A candidate has no proof until it passes a checker. -/
 inductive Candidate (n : ℕ) where
@@ -34,138 +22,60 @@ inductive Candidate (n : ℕ) where
   /-- A candidate entailment certificate. -/
   | entailment (certificate : Entailment n)
 
-private local instance {α β : Type} [Ord α] [Ord β] : Ord (α × β) := lexOrd
+/-- A word that escapes the current cover either passes or supplies periods
+to add. Each period starts at a cut whose targets conflict with a later row. -/
+private def refineCover (p : PathIndex n k) (w : Word n) (lassos : List (Lasso (Fin n))) :
+    Option (List (Lasso (Fin n))) := Id.run do
+  let cuts := p.cuts w
+  let mut out := lassos
+  for e in [:w.length + 1] do
+    if he : e < w.length + 1 then
+      for i in [:e] do
+        if hi : i < e then
+          let source := cuts[i]
+          if conflict source cuts[e] && (w.drop e).isPrefixOf (w.drop i) then
+            let period := (w.drop i).take (e - i)
+            if !out.any (fun l => l.period == period && p.eval l.stem == source) then
+              out := ⟨w.take i, period⟩ :: out
+  return if out.length == lassos.length then none else some out
 
-private def dedupSorted {α : Type} [BEq α] : List α → List α
-  | [] => []
-  | [x] => [x]
-  | x :: y :: rest => if x == y then dedupSorted (y :: rest) else x :: dedupSorted (y :: rest)
-
-private def canonical {α : Type} [BEq α] [Ord α] (xs : List α) : List α :=
-  dedupSorted (xs.mergeSort (fun x y => compare x y != .gt))
-
-/-- All prefix reader states along `w`, including the initial state. -/
-def trace (r : PackedReader n (2 * k)) (w : Word n) : Array (Q k) :=
-  (w.foldl (fun (q, qs) a =>
-    let q' := r.step q a
-    (q', qs.push q')) (r.start, #[r.start])).2
-
-private def comparisonsOf (w : Word n) (qs : Array (Q k)) : List (ℕ × ℕ) := Id.run do
-  let mut out := []
-  for e in [:qs.size] do
-    if he : e < qs.size then
-      for s in [:e] do
-        if hs : s < qs.size then
-          if admitted qs[s] qs[e] && (w.drop e).isPrefixOf (w.drop s) then
-            out := (s, e) :: out
-  return out
-
-private def hole (r : PackedReader n (2 * k)) (w : Word n) : Bool :=
-  let qs := trace r w
-  let last := qs.back?.getD r.start
-  !(r.accept last) && (comparisonsOf w qs).isEmpty
-
-/-- A lasso stores its stem target state and the lasso data used in the certificate. -/
-structure SearchLasso (n k : ℕ) where
-  /-- Reader state reached by `certificate.stem`. -/
-  source : Q k
-  /-- The lasso (`stem`, `period`) recorded in the certificate. -/
-  certificate : Lasso (Fin n)
-
-instance : Inhabited (SearchLasso n k) := ⟨⟨default, ⟨[], []⟩⟩⟩
-
-/-- An active cursor inside a lasso's period during cover-automaton search. -/
-structure ActiveLasso where
-  /-- Index into the prover's lasso array. -/
-  lassoIdx : ℕ
-  /-- Current character offset within the period. -/
-  offset : ℕ
-  /-- Whether at least one full period has already been completed. -/
-  wrapped : Bool
-  deriving DecidableEq, BEq, Hashable, Ord, Inhabited
-
-/-- Memory of the reader, terminal comparisons, and active lasso cursors. -/
-structure SearchCoverState (n k : ℕ) where
-  reader : Q k
-  roots : List (Q k × Word n)
-  pendingSuffixes : List (Word n)
-  active : List ActiveLasso
-  deriving BEq, Hashable, Inhabited
-
-private def starts (ls : Array (SearchLasso n k)) (q : Q k) : List ActiveLasso :=
-  (List.finRange ls.size).filterMap fun j =>
-    if ls[j].source == q then some ⟨j.val, 0, false⟩ else none
-
-private def initial (r : PackedReader n (2 * k)) (ls : Array (SearchLasso n k)) :
-    SearchCoverState n k :=
-  ⟨r.start, [], [], starts ls r.start⟩
-
-private def covered (r : PackedReader n (2 * k)) (s : SearchCoverState n k) : Bool :=
-  r.accept s.reader || !s.pendingSuffixes.isEmpty || s.active.any (·.wrapped)
-
-private def step (r : PackedReader n (2 * k)) (b : ℕ) (ls : Array (SearchLasso n k))
-    (s : SearchCoverState n k) (letter : Fin n) : SearchCoverState n k := Id.run do
-  let q := r.step s.reader letter
-  let roots := canonical ((s.reader, [letter].take b) ::
-    s.roots.map (fun p => (p.1, (p.2 ++ [letter]).take b)))
-  let tails := s.pendingSuffixes.filterMap fun t => match t with
-    | [] => none
-    | c :: t => if c == letter then some t else none
-  let fresh := roots.filterMap fun p =>
-    if admitted p.1 q then some ((List.replicate b p.2).flatten.take b) else none
-  let active := s.active.filterMap fun a =>
-    match ls[a.lassoIdx]? with
-    | none => none
-    | some l =>
-      let v := l.certificate.period
-      if v[a.offset]? == some letter then
-        let done := a.offset + 1 == v.length
-        some ⟨a.lassoIdx, if done then 0 else a.offset + 1, a.wrapped || done⟩
-      else none
-  return ⟨q, roots, canonical (tails ++ fresh), canonical (active ++ starts ls q)⟩
-
-/-- Breadth-first covering-automaton traversal with state witness words. -/
+/-- Breadth-first exploration of the same cover transitions used for verification. -/
 structure Prover (n k : ℕ) where
-  lassos : Array (SearchLasso n k)
-  queue : Array (SearchCoverState n k × Word n)
-  seen : Std.HashSet (SearchCoverState n k)
+  lassos : List (Lasso (Fin n))
+  queue : Array (CoverState n k × Word n)
+  seen : Std.HashSet (CoverState n k)
   cursor : ℕ := 0
 
-private def newProver (r : PackedReader n (2 * k)) (ls : Array (SearchLasso n k)) : Prover n k :=
-  let s := initial r ls
+private def newProver (p : PathIndex n k) (ls : List (Lasso (Fin n))) : Prover n k :=
+  let s := initial p ls
   ⟨ls, #[(s, [])], .emptyWithCapacity |>.insert s, 0⟩
 
-private def proverTurn (r : PackedReader n (2 * k)) (window : ℕ) (p : Prover n k) :
+private def proverTurn (p : PathIndex n k) (window : ℕ) (pr : Prover n k) :
     Prover n k × Option (Sum (Word n) (Cover (Fin n))) := Id.run do
-  if hcur : p.cursor < p.queue.size then
-    let (s, w) := p.queue[p.cursor]
-    if !covered r s then
-      let qs := trace r w
-      let cs := comparisonsOf w qs
-      if cs.isEmpty then return (p, some (.inl w))
-      let mut lassos := p.lassos
-      for (a, b) in cs do
-        if ha : a < qs.size then
-          let source := qs[a]
-          let period := (w.drop a).take (b - a)
-          if !lassos.any (fun l => l.source == source && l.certificate.period == period) then
-            lassos := lassos.push ⟨source, ⟨w.take a, period⟩⟩
-      return (newProver r lassos, none)
-    let mut p := {p with cursor := p.cursor + 1}
-    for a in List.finRange n do
-      let t := step r window p.lassos s a
-      if !p.seen.contains t then
-        p := {p with queue := p.queue.push (t, w ++ [a]), seen := p.seen.insert t}
-    return (p, none)
+  -- A positive window distinguishes many paths. Enable it only if a
+  -- terminal comparison alone failed to cover a candidate.
+  let window := if pr.lassos.isEmpty then 0 else window
+  if h : pr.cursor < pr.queue.size then
+    let (s, w) := pr.queue[pr.cursor]
+    if !decide (Covered p s) then
+      match refineCover p w pr.lassos with
+      | none => return (pr, some (.inl w))
+      | some ls => return (newProver p ls, none)
+    let mut pr := {pr with cursor := pr.cursor + 1}
+    if !p.blocked s.cut then
+      for a in List.finRange n do
+        let t := Certificates.step p window pr.lassos s a
+        if !pr.seen.contains t then
+          pr := {pr with queue := pr.queue.push (t, w ++ [a]), seen := pr.seen.insert t}
+    return (pr, none)
   else
-    return (p, some (.inr ⟨window, p.lassos.toList.map (·.certificate),
-      p.queue.toList.map (·.2)⟩))
+    return (pr, some (.inr ⟨window, pr.lassos, pr.queue.toList.map Prod.snd⟩))
 
-/-- A depth-first node stores the current state, prefix states, and active-period mask. -/
+/-- Bit g records a conflicting pair at distance g whose suffixes still match. -/
 structure Node (n k : ℕ) where
   word : Array (Fin n)
-  state : Q k
-  run : Array (Q k)
+  cut : Cut k
+  cuts : Array (Cut k)
   periods : Nat
 
 /-- The iterative-deepening refuter: the current depth and the depth-first stack. -/
@@ -173,44 +83,49 @@ structure Refuter (n k : ℕ) where
   depth : ℕ := 0
   stack : List (Node n k)
 
-private def root (r : PackedReader n (2 * k)) : Node n k := ⟨#[], r.start, #[r.start], 0⟩
+private def root (r : PathIndex n k) : Node n k := ⟨#[], r.start, #[r.start], 0⟩
 
-private def refuterTurn (r : PackedReader n (2 * k)) (d : Refuter n k) :
+private def refuterTurn (r : PathIndex n k) (d : Refuter n k) :
     Refuter n k × Option (Word n) := Id.run do
   match d.stack with
   | [] => return (⟨d.depth + 1, [root r]⟩, none)
   | s :: rest =>
     let mut d := {d with stack := rest}
-    if !r.accept s.state && s.periods == 0 then return (d, some s.word.toList)
-    if s.word.size < d.depth && !s.state.latched then
+    if r.blocked s.cut then return (d, none)
+    if !r.hasChild s.cut && s.periods == 0 then return (d, some s.word.toList)
+    if s.word.size < d.depth then
       for a in (List.finRange n).reverse do
-        let q := r.step s.state a
+        let q := r.step s.cut a
+        if r.blocked q then continue
+        -- Keep old gaps only while their two suffixes still agree.
         let mut periods := 0
         for gap in [1:s.word.size + 1] do
           if s.periods.testBit gap && s.word[s.word.size - gap]? == some a then
             periods := periods ||| (1 <<< gap)
-        for j in [:s.run.size] do
-          if hj : j < s.run.size then
-            if admitted s.run[j] q then
+        -- At the new endpoint the empty suffix matches every earlier cut.
+        for j in [:s.cuts.size] do
+          if hj : j < s.cuts.size then
+            if conflict s.cuts[j] q then
               periods := periods ||| (1 <<< (s.word.size + 1 - j))
-        d := {d with stack := ⟨s.word.push a, q, s.run.push q, periods⟩ :: d.stack}
+        d := {d with stack := ⟨s.word.push a, q, s.cuts.push q, periods⟩ :: d.stack}
     return (d, none)
 
-/-- Breadth-first search over reader states, with a witness word for each state. -/
-structure StateBFS (n k : ℕ) where
-  queue : Array (Q k × Word n)
-  seen : Std.HashSet (Q k)
+/-- Breadth-first search over distinct cuts, with a witness word for each state. -/
+structure CutBFS (n k : ℕ) where
+  queue : Array (Cut k × Word n)
+  seen : Std.HashSet (Cut k)
   cursor : ℕ := 0
 
-private def stateBFSTurn (r : PackedReader n (2 * k)) (s : StateBFS n k) :
-    StateBFS n k × Option (Word n) := Id.run do
+private def cutBFSTurn (r : PathIndex n k) (s : CutBFS n k) :
+    CutBFS n k × Option (Word n) := Id.run do
   if hcur : s.cursor < s.queue.size then
     let (q, w) := s.queue[s.cursor]
-    if !r.accept q && hole r w then return (s, some w)
+    if r.blocked q then return ({s with cursor := s.cursor + 1}, none)
+    if !r.hasChild q && checkPathPacked r w then return (s, some w)
     let mut s := {s with cursor := s.cursor + 1}
     for a in List.finRange n do
       let t := r.step q a
-      if !s.seen.contains t then
+      if !r.blocked t && !s.seen.contains t then
         s := {s with queue := s.queue.push (t, w ++ [a]), seen := s.seen.insert t}
     return (s, none)
   else
@@ -218,14 +133,14 @@ private def stateBFSTurn (r : PackedReader n (2 * k)) (s : StateBFS n k) :
 
 /-- The three searches of one side, and the cover found by the prover, if any. -/
 structure SideSearch (n k : ℕ) where
-  reader : PackedReader n (2 * k)
+  paths : PathIndex n k
   prover : Prover n k
   refuter : Refuter n k
-  stateBFS : StateBFS n k
+  cutBFS : CutBFS n k
   cover : Option (Cover (Fin n)) := none
 
-private def newSide (r : PackedReader n (2 * k)) : SideSearch n k :=
-  ⟨r, newProver r #[], ⟨0, [root r]⟩,
+private def newSide (r : PathIndex n k) : SideSearch n k :=
+  ⟨r, newProver r [], ⟨0, [root r]⟩,
     ⟨#[(r.start, [])], .emptyWithCapacity |>.insert r.start, 0⟩, none⟩
 
 private def sideTurn (s : SideSearch n k) (window turn : ℕ) :
@@ -233,16 +148,16 @@ private def sideTurn (s : SideSearch n k) (window turn : ℕ) :
   if s.cover.isSome then return (s, none)
   match turn % 3 with
   | 0 =>
-    let (stateBFS, w) := stateBFSTurn s.reader s.stateBFS
-    return ({s with stateBFS}, w)
+    let (cutBFS, w) := cutBFSTurn s.paths s.cutBFS
+    return ({s with cutBFS}, w)
   | 1 =>
-    let (prover, result) := proverTurn s.reader window s.prover
+    let (prover, result) := proverTurn s.paths window s.prover
     match result with
     | none => return ({s with prover}, none)
     | some (.inl w) => return ({s with prover}, some w)
     | some (.inr cover) => return ({s with prover, cover := some cover}, none)
   | _ =>
-    let (refuter, w) := refuterTurn s.reader s.refuter
+    let (refuter, w) := refuterTurn s.paths s.refuter
     return ({s with refuter}, w)
 
 private def interleave (window : ℕ) : ℕ → ℕ → SideSearch n k → SideSearch n k →
@@ -260,7 +175,7 @@ private def interleave (window : ℕ) : ℕ → ℕ → SideSearch n k → SideS
 /-- Fairly interleave the three searches on each side. -/
 def search (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (fuel : ℕ) (window : ℕ := 0) : Option (Candidate n) :=
-  let readers := packedSideReaders c ϕ x y
-  interleave window fuel 0 (newSide readers.1) (newSide readers.2)
+  let paths := bothPaths c ϕ x y
+  interleave window fuel 0 (newSide paths.1) (newSide paths.2)
 
 end DeciNSSE.Solver.Search

@@ -1,0 +1,32 @@
+% Standalone version of the lower bound. Build with make lower from paper/.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,left=25mm,right=25mm,top=23mm,bottom=23mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,newpxtext,newpxmath,microtype}
+\usepackage{xcolor,fancyhdr}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={From Succinct 3SAT to non-structural subtype entailment}}
+\definecolor{ink}{HTML}{12344B}
+\definecolor{accent}{HTML}{006B65}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\textsc{Non-structural subtype entailment}}
+\fancyhead[R]{\small\color{accent}\textsc{Lower bound}}
+\fancyfoot[C]{\small\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.2pt plus .6pt minus .5pt}
+\newcommand{\proofstep}[1]{\par\smallskip\textbf{\color{accent}#1.}\enspace\ignorespaces}
+\newcommand{\standaloneLower}{}
+\newcommand{\pre}{\preceq}
+\newcommand{\opp}[1]{\overline{#1}}
+\newcommand{\source}[2]{\href{#1}{\textcolor{accent}{#2}}}
+\begin{document}
+\thispagestyle{plain}
+{\LARGE\bfseries\color{ink} From Succinct 3SAT to non-structural\\[3pt] subtype entailment\par}
+\proofstep{Theorem}
+For every fixed arity at least two and every variance, non-entailment is
+NEXPTIME-hard over arbitrary, regular and finite trees, even for finitely
+satisfiable flat systems. We use the path criterion of the upper bound.
+
+\input{sections/lower-bound}
+\end{document}

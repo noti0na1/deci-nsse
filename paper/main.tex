@@ -10,21 +10,26 @@
 \title{Non-Structural Subtype Entailment Is Decidable and coNEXPTIME-Complete}
 \titlerunning{Non-Structural Subtype Entailment Is Decidable and coNEXPTIME-Complete}
 
-% \author{Yaoyu Zhao}{EPFL, Switzerland}{yaoyu.zhao@epfl.ch}{}{}
-% \authorrunning{}
-% \Copyright{}
-\author{Fritz Henglein \and Marcus Henglein \and Jakob Rehof \and Ryosuke Sato \and Aleksy Schubert \and Pawel Urzyczyn \and Yaoyu Zhao}{}{}{}{}
-\authorrunning{F. Henglein, M. Henglein, J. Rehof, R. Sato, A. Schubert, P. Urzyczyn, Y. Zhao}
+\author{Fritz Henglein}{Department of Computer Science (DIKU), University of Copenhagen, Denmark}{}{}{} %TODO email, ORCID
+\author{Marcus Henglein}{TODO affiliation, Country}{}{}{}
+\author{Jakob Rehof}{TODO affiliation, Country}{}{}{}
+\author{Ryosuke Sato}{TODO affiliation, Country}{}{}{}
+\author{Aleksy Schubert}{TODO affiliation, Country}{}{}{}
+\author{Pawe\l{} Urzyczyn}{TODO affiliation, Country}{}{}{}
+\author{Yaoyu Zhao}{EPFL, Switzerland}{yaoyu.zhao@epfl.ch}{https://orcid.org/0000-0003-2257-1413}{}
+
+\authorrunning{F. Henglein, M. Henglein, J. Rehof, R. Sato, A. Schubert, P. Urzyczyn, and Y. Zhao}
+
+\Copyright{Fritz Henglein, Marcus Henglein, Jakob Rehof, Ryosuke Sato, Aleksy Schubert, Pawe\l{} Urzyczyn, and Yaoyu Zhao}
 
 \ccsdesc[500]{Theory of computation~Formal languages and automata theory}
 \ccsdesc[500]{Theory of computation~Type theory}
 \ccsdesc[300]{Theory of computation~Automated reasoning}
 
 \keywords{subtyping, subtype constraints, entailment, non-structural subtyping, decidability,
-computational complexity, NEXPTIME, combinatorics on words, automata, tiling, mechanized proof}
+computational complexity, NEXPTIME, combinatorics on words, automata, succinct satisfiability, mechanized proof}
 
-\supplement{The Lean development, at commit \texttt{d63f022}:
-\url{https://github.com/noti0na1/deci-nsse/tree/d63f022ceeca33ef01f6dc737b000c495970d050}}
+\supplement{The Lean development is available at \url{https://github.com/noti0na1/deci-nsse}.}
 
 \begin{document}
 \maketitle
@@ -35,10 +40,11 @@ computational complexity, NEXPTIME, combinatorics on words, automata, tiling, me
 
 \input{sections/intro}
 \input{sections/prelim}
-\input{sections/holes}
-\input{sections/kinds}
-\input{sections/depth}
-\input{sections/length}
+\section{The Upper Bound}\label{sec:upper-bound}
+\newcommand{\proofheading}[2]{\subsection{#2}}
+\newcommand{\proofstep}[1]{\subparagraph*{#1.}}
+\newcommand{\trieillustration}{\input{figures/trie}}
+\input{sections/upper-bound}
 \input{sections/decision}
 \input{sections/complexity}
 \input{sections/mechanization}
@@ -54,12 +60,7 @@ computational complexity, NEXPTIME, combinatorics on words, automata, tiling, me
 \crefalias{subsection}{appendix}
 \clearpage
 \label{page:appendix-start}
-\input{sections/app-closure}
-\input{sections/app-spines}
-\input{sections/app-cores}
-\input{sections/app-length}
-\input{sections/app-complexity}
-\input{sections/app-hardness}
+\input{sections/app-flattening}
 \input{sections/app-general}
 \input{sections/app-lean}
 \input{sections/app-np03}

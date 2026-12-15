@@ -1,8 +1,6 @@
 import DeciNSSE.Main
-import DeciNSSE.Checker.PackedCheck
 import DeciNSSE.Solver.Search
 import DeciNSSE.Solver.Extraction
-import Mathlib.Data.Nat.Find
 
 /-! # A total certifying entailment solver
 
@@ -10,7 +8,7 @@ Search results are checked before they become answers. Exhausted fuel, or a
 candidate certificate that fails its check, falls back to the complete decider.
 Refutations include regular countermodels whenever requested.
 All checks use the packed checkers of `Checker.PackedCheck`, and the fallback
-evaluates the singly exponential decider `decideEntails`.
+uses the bounded search from `UpperBound`, retaining the first passing word.
 
 ## Main declarations
 
@@ -98,61 +96,45 @@ def refuted (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (fallback withModel : Bool) : Result c ϕ x y :=
   ⟨.refuted cert h (if withModel then some (countermodel c ϕ x y cert h) else none), fallback⟩
 
-/-- All words of exact length `ℓ` over `Fin n`. -/
-private def wordsOfLength (n : ℕ) : ℕ → List (List (Fin n))
-  | 0 => [[]]
-  | ℓ + 1 => (wordsOfLength n ℓ).flatMap fun w => (List.finRange n).map fun a => a :: w
-
-private theorem mem_wordsOfLength {n ℓ : ℕ} {w : List (Fin n)} :
-    w ∈ wordsOfLength n ℓ ↔ w.length = ℓ := by
-  induction ℓ generalizing w with
-  | zero => simp [wordsOfLength]
-  | succ ℓ ih =>
-    cases w with
-    | nil => simp [wordsOfLength]
-    | cons a w =>
-      simp only [wordsOfLength, List.mem_flatMap, List.mem_map, List.mem_finRange, true_and,
-        List.cons.injEq, List.length_cons, Nat.add_right_cancel_iff]
-      constructor
-      · rintro ⟨w', hw', a', rfl, rfl⟩; exact ih.mp hw'
-      · intro h; exact ⟨w, ih.mpr h, a, rfl, rfl⟩
-
-/-- Search words of exact length `ℓ` on both sides for a verified refutation. -/
-private def findRefutationOfLength (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
-    (ℓ : ℕ) : Option (Refutation n) :=
-  ((wordsOfLength n ℓ).flatMap fun w => [⟨.left, w⟩, ⟨.right, w⟩]).find?
-    fun cert => Checker.checkRefutationPacked c ϕ x y cert
-
-/-- Given `¬ Entails c ϕ x y`, search by increasing word length for a verified refutation. -/
-def completeRefutation (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
-    (h : ¬ Entails c ϕ x y) :
-    {cert : Refutation n // Checker.checkRefutationPacked c ϕ x y cert = true} :=
-  have hex : ∃ ℓ, (findRefutationOfLength c ϕ x y ℓ).isSome = true := by
-    obtain ⟨θ, w, hw⟩ := (not_entails_iff_refutesB c ϕ x y).mp h
-    have hc : Checker.checkRefutationPacked c ϕ x y ⟨θ, w⟩ = true := by
-      rw [Checker.checkRefutationPacked_eq_refutesB]; exact hw
-    refine ⟨w.length, ?_⟩
-    rw [Option.isSome_iff_exists]
-    cases hfind : findRefutationOfLength c ϕ x y w.length with
-    | some cert => exact ⟨cert, rfl⟩
-    | none =>
-      have hnone := List.find?_eq_none.mp hfind ⟨θ, w⟩ (by
-        rw [List.mem_flatMap]
-        exact ⟨w, mem_wordsOfLength.mpr rfl, by cases θ <;> simp⟩)
-      exact absurd hc hnone
-  let ℓ := Nat.find hex
-  have hsome : (findRefutationOfLength c ϕ x y ℓ).isSome = true := Nat.find_spec hex
-  let cert := (findRefutationOfLength c ϕ x y ℓ).get hsome
-  ⟨cert, List.find?_some (Option.some_get hsome).symm⟩
-
-/-- The complete decider settles every remaining query. -/
+/-- Complete search after the heuristic budget runs out. The two tests
+share the same signed matrices. Prune only when both sides are blocked. -/
 def fallback (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
     (withModel : Bool) : Result c ϕ x y :=
-  match decideEntails c ϕ x y with
-  | isTrue h => ⟨.complete h, true⟩
-  | isFalse h =>
-    let cert := completeRefutation c ϕ x y h
-    refuted c ϕ x y cert.val cert.property true withModel
+  if hs : Checker.packedSatB c ϕ = true then
+    let paths := Checker.bothPaths c ϕ x y
+    let test := fun w => Checker.checkPathPacked paths.1 w || Checker.checkPathPacked paths.2 w
+    let blocked := fun w => paths.1.blocked (paths.1.eval w) && paths.2.blocked (paths.2.eval w)
+    match h : UpperBound.search test blocked (UpperBound.bound k) [[]] with
+    | some w =>
+      have pass := UpperBound.search_sound test blocked h
+      if hl : Checker.checkPathPacked paths.1 w then
+        refuted c ϕ x y ⟨.left, w⟩ (by
+          rw [Checker.checkRefutationPacked, Bool.and_eq_true]
+          exact ⟨hs, hl⟩) true withModel
+      else
+        have hr := (Bool.or_eq_true _ _).mp pass |>.resolve_left hl
+        refuted c ϕ x y ⟨.right, w⟩ (by
+          rw [Checker.checkRefutationPacked, Bool.and_eq_true]
+          exact ⟨hs, hr⟩) true withModel
+    | none =>
+      have live : ∀ u v, test (u ++ v) = true → blocked u = false := by
+        intro u v hit
+        rcases (Bool.or_eq_true ..).mp hit with l | r
+        · simp [blocked, ((Checker.checkPathPacked_iff ..).mp l).live (List.prefix_append u v)]
+        · simp [blocked, ((Checker.checkPathPacked_iff ..).mp r).live (List.prefix_append u v)]
+      have he : Entails c ϕ x y := by
+        by_contra hn
+        obtain ⟨_, θ, w, hw, hl⟩ := UpperBound.not_entails_iff_bounded.mp hn
+        have pass : test ([] ++ w) = true := by
+          simp only [test, paths, List.nil_append, Checker.bothPaths_eq, Bool.or_eq_true,
+            Checker.checkPathPacked_iff, Checker.sidePath_iff]
+          cases θ <;> simp [hw]
+        have hit := (UpperBound.search_iff test blocked live _ [[]]).mpr
+          ⟨[], by simp, w, pass, hl⟩
+        simp [h] at hit
+      ⟨.complete he, true⟩
+  else
+    ⟨.entailed .unsat (by simp [Checker.checkEntailmentPacked, hs]), true⟩
 
 end Solver
 

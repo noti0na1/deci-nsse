@@ -1,22 +1,25 @@
-Subtype entailment asks whether every solution of a finite system of subtype constraints
-satisfies a further inequality; it underlies constraint simplification in type inference
-with subtyping. In non-structural subtyping, a least type $\bot$ and a greatest type $\top$
-relate trees of different shapes. Decidability of entailment in this setting has been open
-since 1996 (Problem~16 of the TLCA List of Open Problems). We prove that non-structural
-subtype entailment is decidable and coNEXPTIME-complete for types built from $\bot$, $\top$,
-and one covariant binary constructor (ordered componentwise, like a product type), over
-arbitrary, regular, and finite trees.
+Subtype entailment asks whether every solution of a finite system of subtype
+constraints satisfies a further inequality. Type inference uses this test to
+remove redundant constraints. In non-structural subtyping, a least type
+$\bot$ and a greatest type $\top$ relate trees of different shapes.
+Decidability of entailment in this setting has been open since 1996
+(Problem~16 of the TLCA List of Open Problems). We prove decidability for
+one constructor of any finite arity and variance, over arbitrary, regular
+and finite trees. For every fixed arity at least two and every variance,
+entailment is coNEXPTIME-complete in all three classes.
 
-Niehren and Priesnitz reduced entailment to universality of finite automata with
-periodic-repetition tests (cap automata), which defeats standard pumping arguments. We
-reformulate this reduction via a deterministic finite automaton with rejected states and an
-admission relation on state pairs, and show that any shortest counterexample word (a
-\emph{hole}) has length at most $2^{O(k^4)}$ for $k$ variables. Extending a hole through
-rejected states either continues indefinitely, yielding a short hole, or stops at a
-\emph{dead end}, a rejected state whose outgoing transitions all leave the rejected set.
-Every word ending at a dead end has a linear-depth block hierarchy, and any hole of bounded
-depth is shortened level by level by compressing all blocks of each level simultaneously on
-a compact trie. For the matching lower bound, we reduce exponential-size torus tiling to
-non-entailment: suffix comparisons authenticate an exponentially large grid read in two
-orders. The results extend to one constructor of any arity at least two with covariant and
-contravariant arguments. The length bound and hardness reduction are mechanized in Lean~4.
+Both bounds use a test for a single counterexample path. At each cut,
+two sets of signed variables impose requirements on the remaining suffix.
+From consistent requirements we construct a regular countermodel, and a
+finite one whenever the system has a finite solution. For a system with
+$k$ variables, some witness has length at most $2^{O(k^4)}$ whenever
+entailment fails. Extending a witness either yields a periodic continuation
+or stops at a word in which each strict prefix chain of nonempty suffixes
+has size at most $2k$. Induction on this height shortens the word without
+creating new suffix comparisons.
+
+For hardness we reduce Succinct 3SAT to non-entailment. A path encodes
+one assignment table and one chosen literal per clause. Suffix comparisons
+force all clauses to use the same table. Lean~4 checks the decision
+procedures, the length bound, the table lookup argument and, independently,
+the correctness and polynomial output size of a reduction from torus tiling.

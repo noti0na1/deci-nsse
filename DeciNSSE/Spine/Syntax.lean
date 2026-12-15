@@ -17,8 +17,7 @@ disjointness of old variables, spine positions, and fillers without index arithm
 - `Spine.BaseVar`, `Spine.baseVarEquiv`: structured base-variable layout of the extension.
 - `Spine.twoSpineExtension`, `Spine.fourSpineExtension`: the variance extension and its
   signed translation.
-- `Spine.mem_extension`, `Spine.mem_fLe`, `Spine.mem_leF`, `Spine.mem_eqTop`,
-  `Spine.mem_eqBot`: literal classification of the four-spine extension.
+- `Spine.mem_extension`: classify new literals by their lower half and its dual.
 - `Spine.extension_ranked`: the four-spine extension is a ranked source/sink extension.
 -/
 
@@ -83,13 +82,6 @@ def baseVarEquiv (k m : ℕ) : BaseVar k m ≃ Var (k + (2 * m + 2)) where
 @[simp] theorem ofVar_toVar {m : ℕ} (x : BaseVar k m) :
     BaseVar.ofVar (x.toVar) = x :=
   (baseVarEquiv k m).left_inv x
-
-@[simp] theorem toVar_ofVar {m : ℕ} (b : Var (k + (2 * m + 2))) :
-    (BaseVar.ofVar b).toVar = b :=
-  (baseVarEquiv k m).right_inv b
-
-theorem toVar_injective {m : ℕ} : Function.Injective (BaseVar.toVar (k := k) (m := m)) :=
-  (baseVarEquiv k m).injective
 
 @[simp] theorem toVar_old {m : ℕ} (v : Var k) :
     (BaseVar.old v : BaseVar k m).toVar = Fin.castAdd (2 * m + 2) v := rfl
@@ -260,96 +252,6 @@ private theorem base_botFiller_ge (q : Bool) :
     k + 2 * w.length ≤ (base (botFiller (k := k) w q)).val := by
   simp [botFiller, fillerBase, BaseVar.toVar]
 
-theorem lowerVar_base_eq {s s' : Bool} {j j' : ℕ} (h : 0 < j ∧ j ≤ w.length)
-    (h' : 0 < j' ∧ j' ≤ w.length)
-    (he : base (lowerVar c X Y w s j) = base (lowerVar c X Y w s' j')) :
-    s = s' ∧ j = j' := by
-  have := congrArg BaseVar.ofVar he
-  rw [ofVar_base_lowerVar h, ofVar_base_lowerVar h'] at this
-  simp only [BaseVar.pos.injEq, Fin.mk.injEq] at this
-  exact ⟨this.1, by omega⟩
-
-theorem lowerVar_ne_lift {s : Bool} {j : ℕ} (h : 0 < j ∧ j ≤ w.length) (u : Var (2 * k)) :
-    lowerVar c X Y w s j ≠ lift u := by
-  intro he
-  have := congrArg (BaseVar.ofVar ∘ base) he
-  simp [ofVar_base_lowerVar h] at this
-
-theorem lowerVar_eq_lift {s : Bool} {j : ℕ} (hj : j ≤ w.length) {u : Var (2 * k)}
-    (h : lowerVar c X Y w s j = lift u) : j = 0 ∧ u = lowerRoot X Y s := by
-  by_cases h0 : 0 < j
-  · exact absurd h (lowerVar_ne_lift ⟨h0, hj⟩ u)
-  · obtain rfl : j = 0 := by omega
-    exact ⟨rfl, (lift_injective (by simpa using h)).symm⟩
-
-theorem flipV_lowerVar_eq_lift {s : Bool} {j : ℕ} (hj : j ≤ w.length) {u : Var (2 * k)}
-    (h : flipV (lowerVar c X Y w s j) = lift u) : j = 0 ∧ u = flipV (lowerRoot X Y s) := by
-  have h' : lowerVar c X Y w s j = lift (flipV u) := by rw [← flipV_lift, ← h, flipV_flipV]
-  obtain ⟨rfl, hu⟩ := lowerVar_eq_lift hj h'
-  exact ⟨rfl, by rw [← hu, flipV_flipV]⟩
-
-theorem lowerVar_eq_lowerVar {s s' : Bool} {j j' : ℕ} (hj : j ≤ w.length) (hj' : j' ≤ w.length)
-    (h : lowerVar c X Y w s j = lowerVar c X Y w s' j') :
-    j = j' ∧ lowerRoot X Y s = lowerRoot X Y s' := by
-  by_cases h0 : 0 < j <;> by_cases h0' : 0 < j'
-  · obtain ⟨rfl, rfl⟩ := lowerVar_base_eq ⟨h0, hj⟩ ⟨h0', hj'⟩ (congrArg base h)
-    exact ⟨rfl, rfl⟩
-  · obtain rfl : j' = 0 := by omega
-    rw [lowerVar_zero] at h; exact absurd h (lowerVar_ne_lift ⟨h0, hj⟩ _)
-  · obtain rfl : j = 0 := by omega
-    rw [lowerVar_zero] at h; exact absurd h.symm (lowerVar_ne_lift ⟨h0', hj'⟩ _)
-  · obtain rfl : j = 0 := by omega
-    obtain rfl : j' = 0 := by omega
-    exact ⟨rfl, lift_injective (by simpa using h)⟩
-
-theorem lowerVar_eq_flipV_lowerVar {s s' : Bool} {j j' : ℕ} (hj : j ≤ w.length) (hj' : j' ≤ w.length)
-    (h : lowerVar c X Y w s j = flipV (lowerVar c X Y w s' j')) :
-    j = 0 ∧ j' = 0 ∧ lowerRoot X Y s = flipV (lowerRoot X Y s') := by
-  by_cases h0 : 0 < j <;> by_cases h0' : 0 < j'
-  · obtain ⟨rfl, rfl⟩ := lowerVar_base_eq ⟨h0, hj⟩ ⟨h0', hj'⟩ (by rw [h, base_flipV])
-    have hs := congrArg sign h
-    rw [sign_flipV] at hs
-    cases hc : sign (lowerVar c X Y w s j) <;> simp [hc] at hs
-  · obtain rfl : j' = 0 := by omega
-    rw [lowerVar_zero, flipV_lift] at h; exact absurd h (lowerVar_ne_lift ⟨h0, hj⟩ _)
-  · obtain rfl : j = 0 := by omega
-    rw [lowerVar_zero] at h
-    exact absurd (flipV_lowerVar_eq_lift hj' h.symm).1 (by omega)
-  · obtain rfl : j = 0 := by omega
-    obtain rfl : j' = 0 := by omega
-    exact ⟨rfl, rfl, lift_injective (by simpa using h)⟩
-
-theorem botFiller_ne_lift (q : Bool) (u : Var (2 * k)) : botFiller w q ≠ lift u := by
-  intro he
-  have := congrArg (BaseVar.ofVar ∘ base) he
-  simp at this
-
-theorem botFiller_ne_lowerVar (q : Bool) {s : Bool} {j : ℕ} (hj : j ≤ w.length) :
-    botFiller w q ≠ lowerVar c X Y w s j := by
-  intro he
-  have h1 := base_botFiller_ge (k := k) (w := w) q
-  have h2 := base_lowerVar_lt (c := c) (X := X) (Y := Y) (s := s) hj
-  have := congrArg (fun z => (base z).val) he
-  omega
-
-theorem botFiller_ne_flipV_lowerVar (q : Bool) {s : Bool} {j : ℕ} (hj : j ≤ w.length) :
-    botFiller w q ≠ flipV (lowerVar c X Y w s j) := by
-  intro he
-  have h1 := base_botFiller_ge (k := k) (w := w) q
-  have h2 := base_lowerVar_lt (c := c) (X := X) (Y := Y) (s := s) hj
-  have := congrArg (fun z => (base z).val) he
-  rw [base_flipV] at this
-  omega
-
-theorem botFiller_ne_flipV_botFiller (q q' : Bool) :
-    botFiller (k := k) w q ≠ flipV (botFiller w q') := by
-  intro he
-  have hb := congrArg (BaseVar.ofVar ∘ base) he
-  have hs := congrArg sign he
-  simp only [Function.comp_apply, base_flipV, ofVar_base_botFiller, BaseVar.fill.injEq,
-    sign_botFiller, sign_flipV] at hb hs
-  subst hb; cases q <;> simp at hs
-
 end Positions
 
 section Literals
@@ -421,107 +323,22 @@ theorem mem_extension {l : Lit n (2 * (k + (2 * w.length + 2)))} :
   simp only [lowerVar]
   ac_rfl
 
-theorem lift_mem {l : Lit n (2 * k)} (hl : l ∈ signed c ϕ) :
-    l.rename lift ∈ fourSpineExtension c ϕ X Y w :=
-  mem_extension.mpr (Or.inl (List.mem_map_of_mem hl))
-
 private theorem half_mem {l : Lit n (2 * (k + (2 * w.length + 2)))} (hl : LowerHalf c X Y w l) :
     l ∈ fourSpineExtension c ϕ X Y w :=
   mem_extension.mpr (Or.inr (Or.inl hl))
-
-private theorem flip_half_mem {l : Lit n (2 * (k + (2 * w.length + 2)))} (hl : LowerHalf c X Y w l) :
-    dualFlip l ∈ fourSpineExtension c ϕ X Y w :=
-  mem_extension.mpr (Or.inr (Or.inr (by rwa [dualFlip_dualFlip])))
 
 theorem link_mem (s : Bool) {j : ℕ} (hj : j < w.length) :
     Lit.fLe (linkChildren c X Y w s j w[j]) (lowerVar c X Y w s j) ∈
       fourSpineExtension c ϕ X Y w :=
   half_mem (Or.inl ⟨s, j, hj, rfl⟩)
 
-theorem flip_link_mem (s : Bool) {j : ℕ} (hj : j < w.length) :
-    Lit.leF (flipV (lowerVar c X Y w s j)) (flipV ∘ linkChildren c X Y w s j w[j]) ∈
-      fourSpineExtension c ϕ X Y w :=
-  flip_half_mem (Or.inl ⟨s, j, hj, rfl⟩)
-
 theorem top_mem : Lit.eqTop (lowerVar c X Y w false w.length) ∈ fourSpineExtension c ϕ X Y w :=
   half_mem (Or.inr (Or.inl rfl))
-
-theorem bot_mem :
-    Lit.eqBot (flipV (lowerVar c X Y w false w.length)) ∈ fourSpineExtension c ϕ X Y w :=
-  flip_half_mem (l := .eqTop _) (Or.inr (Or.inl rfl))
 
 theorem end_mem :
     Lit.fLe (endChildren c X Y w) (lowerVar c X Y w true w.length) ∈
       fourSpineExtension c ϕ X Y w :=
   half_mem (Or.inr (Or.inr (Or.inl rfl)))
-
-theorem flip_end_mem :
-    Lit.leF (flipV (lowerVar c X Y w true w.length)) (flipV ∘ endChildren c X Y w) ∈
-      fourSpineExtension c ϕ X Y w :=
-  flip_half_mem (l := .fLe _ _) (Or.inr (Or.inr (Or.inl rfl)))
-
-theorem botFiller_mem (q : Bool) : Lit.eqBot (botFiller w q) ∈ fourSpineExtension c ϕ X Y w :=
-  half_mem (Or.inr (Or.inr (Or.inr ⟨q, rfl⟩)))
-
-/-- Lower constructor literals: lifted, a link of a lower spine, or the terminal bound of `W_m`. -/
-theorem mem_fLe {a : Fin n → Var (2 * (k + (2 * w.length + 2)))}
-    {u : Var (2 * (k + (2 * w.length + 2)))}
-    (h : Lit.fLe a u ∈ fourSpineExtension c ϕ X Y w) :
-    (∃ a' u', Lit.fLe a' u' ∈ signed c ϕ ∧ a = lift ∘ a' ∧ u = lift u') ∨
-      (∃ s j, ∃ hj : j < w.length, a = linkChildren c X Y w s j w[j] ∧ u = lowerVar c X Y w s j) ∨
-      (a = endChildren c X Y w ∧ u = lowerVar c X Y w true w.length) := by
-  rcases mem_extension.mp h with h | h | h
-  · exact Or.inl (fLe_mem_rename h)
-  · rcases h with ⟨s, j, hj, he⟩ | he | he | ⟨q, he⟩ <;>
-      simp only [Lit.fLe.injEq, reduceCtorEq] at he
-    · exact Or.inr (Or.inl ⟨s, j, hj, he⟩)
-    · exact Or.inr (Or.inr he)
-  · rcases h with ⟨s, j, hj, he⟩ | he | he | ⟨q, he⟩ <;> simp [dualFlip] at he
-
-/-- Upper constructor literals: sign dual of `mem_fLe`. -/
-theorem mem_leF {v : Var (2 * (k + (2 * w.length + 2)))}
-    {b : Fin n → Var (2 * (k + (2 * w.length + 2)))}
-    (h : Lit.leF v b ∈ fourSpineExtension c ϕ X Y w) :
-    (∃ v' b', Lit.leF v' b' ∈ signed c ϕ ∧ v = lift v' ∧ b = lift ∘ b') ∨
-      (∃ s j, ∃ hj : j < w.length,
-        b = flipV ∘ linkChildren c X Y w s j w[j] ∧ v = flipV (lowerVar c X Y w s j)) ∨
-      (b = flipV ∘ endChildren c X Y w ∧ v = flipV (lowerVar c X Y w true w.length)) := by
-  have hf : Lit.fLe (flipV ∘ b) (flipV v) ∈ fourSpineExtension c ϕ X Y w :=
-    signed_flipClosed c _ (.leF v b) h
-  rcases mem_fLe hf with ⟨a', u', hl', ha, hu⟩ | ⟨s, j, hj, ha, hu⟩ | ⟨ha, hu⟩
-  · refine Or.inl ⟨flipV u', flipV ∘ a', signed_flipClosed c ϕ (.fLe a' u') hl', ?_, ?_⟩
-    · exact (eq_flipV_of_flipV_eq hu).trans (flipV_lift u')
-    · funext i; exact (eq_flipV_of_flipV_eq (congrFun ha i)).trans (flipV_lift (a' i))
-  · exact Or.inr (Or.inl ⟨s, j, hj, funext fun i => eq_flipV_of_flipV_eq (congrFun ha i),
-      eq_flipV_of_flipV_eq hu⟩)
-  · exact Or.inr (Or.inr ⟨funext fun i => eq_flipV_of_flipV_eq (congrFun ha i),
-      eq_flipV_of_flipV_eq hu⟩)
-
-theorem mem_eqTop {u : Var (2 * (k + (2 * w.length + 2)))}
-    (h : Lit.eqTop u ∈ fourSpineExtension c ϕ X Y w) :
-    (∃ u', Lit.eqTop u' ∈ signed c ϕ ∧ u = lift u') ∨ u = lowerVar c X Y w false w.length ∨
-      ∃ q, u = flipV (botFiller w q) := by
-  rcases mem_extension.mp h with h | h | h
-  · exact Or.inl (eqTop_mem_rename h)
-  · rcases h with ⟨s, j, hj, he⟩ | he | he | ⟨q, he⟩ <;>
-      simp only [Lit.eqTop.injEq, reduceCtorEq] at he
-    exact Or.inr (Or.inl he)
-  · rcases h with ⟨s, j, hj, he⟩ | he | he | ⟨q, he⟩ <;>
-      simp only [dualFlip, Lit.eqBot.injEq, reduceCtorEq] at he
-    exact Or.inr (Or.inr ⟨q, eq_flipV_of_flipV_eq he⟩)
-
-/-- Bottom literals: sign dual of `mem_eqTop`. -/
-theorem mem_eqBot {v : Var (2 * (k + (2 * w.length + 2)))}
-    (h : Lit.eqBot v ∈ fourSpineExtension c ϕ X Y w) :
-    (∃ v', Lit.eqBot v' ∈ signed c ϕ ∧ v = lift v') ∨ v = flipV (lowerVar c X Y w false w.length) ∨
-      ∃ q, v = botFiller w q := by
-  have hf : Lit.eqTop (flipV v) ∈ fourSpineExtension c ϕ X Y w :=
-    signed_flipClosed c _ (.eqBot v) h
-  rcases mem_eqTop hf with ⟨u', hu', hu⟩ | hu | ⟨q, hu⟩
-  · exact Or.inl ⟨flipV u', signed_flipClosed c ϕ (.eqTop u') hu',
-      (eq_flipV_of_flipV_eq hu).trans (flipV_lift u')⟩
-  · exact Or.inr (Or.inl (eq_flipV_of_flipV_eq hu))
-  · exact Or.inr (Or.inr ⟨q, flipV_injective hu⟩)
 
 end Literals
 
@@ -529,40 +346,39 @@ section Ranked
 
 variable (c : Fin n → Bool) (X Y : Var (2 * k)) (w : List (Fin n))
 
-/-- Sources: fresh lower spine positions and bottom fillers. -/
-def Source (z : Var (2 * (k + (2 * w.length + 2)))) : Prop :=
-  (∃ s j, 0 < j ∧ j ≤ w.length ∧ z = lowerVar c X Y w s j) ∨ ∃ q, z = botFiller w q
+/-- The fresh coordinate's lower sign is determined by its position.
+Old coordinates belong to neither class. -/
+private def sourceSign : BaseVar k w.length → Option Bool
+  | .old _ => none
+  | .pos s j => some (spineSign c X Y w s (j.val + 1))
+  | .fill q => some q
 
-/-- Sinks: the sign duals of sources, fresh upper spine positions and top fillers. -/
+def Source (z : Var (2 * (k + (2 * w.length + 2)))) : Prop :=
+  sourceSign c X Y w (BaseVar.ofVar (base z)) = some (sign z)
+
 def Sink (z : Var (2 * (k + (2 * w.length + 2)))) : Prop := Source c X Y w (flipV z)
 
 variable {c X Y w}
 
 private theorem not_source_lift (u : Var (2 * k)) : ¬ Source c X Y w (lift u) := by
-  rintro (⟨s, j, h0, hj, he⟩ | ⟨q, he⟩)
-  · exact lowerVar_ne_lift ⟨h0, hj⟩ u he.symm
-  · exact botFiller_ne_lift q u he.symm
+  simp [Source, sourceSign]
+
+private theorem source_not_sink {z} (h : Source c X Y w z) : ¬ Sink c X Y w z := by
+  simp [Source, Sink] at h ⊢
+  simp [h]
+
+private theorem source_lowerVar {s : Bool} {j : ℕ} (h : 0 < j ∧ j ≤ w.length) :
+    Source c X Y w (lowerVar c X Y w s j) := by
+  simp [Source, ofVar_base_lowerVar h, sourceSign, Nat.sub_add_cancel h.1]
+
+private theorem source_botFiller (q : Bool) : Source c X Y w (botFiller w q) := by
+  simp [Source, sourceSign]
 
 private theorem not_source_flipV_lowerVar {s : Bool} {j : ℕ} (hj : j ≤ w.length) :
     ¬ Source c X Y w (flipV (lowerVar c X Y w s j)) := by
-  rintro (⟨s', j', h0, hj', he⟩ | ⟨q, he⟩)
-  · exact absurd (lowerVar_eq_flipV_lowerVar hj' hj he.symm).1 (by omega)
-  · exact botFiller_ne_flipV_lowerVar q hj he.symm
-
-private theorem not_source_flipV_botFiller (q : Bool) :
-    ¬ Source c X Y w (flipV (botFiller w q)) := by
-  rintro (⟨s, j, h0, hj, he⟩ | ⟨q', he⟩)
-  · have he' := congrArg flipV he
-    rw [flipV_flipV] at he'
-    exact botFiller_ne_flipV_lowerVar q hj he'
-  · exact botFiller_ne_flipV_botFiller q' q he.symm
-
-theorem source_lowerVar {s : Bool} {j : ℕ} (h : 0 < j ∧ j ≤ w.length) :
-    Source c X Y w (lowerVar c X Y w s j) :=
-  Or.inl ⟨s, j, h.1, h.2, rfl⟩
-
-theorem source_botFiller (q : Bool) : Source c X Y w (botFiller w q) :=
-  Or.inr ⟨q, rfl⟩
+  cases j with
+  | zero => rw [lowerVar_zero, flipV_lift]; exact not_source_lift _
+  | succ j => exact source_not_sink (source_lowerVar ⟨by omega, hj⟩)
 
 private theorem lowerHalf_fresh {a : Fin n → Var (2 * (k + (2 * w.length + 2)))}
     {u : Var (2 * (k + (2 * w.length + 2)))} (h : LowerHalf c X Y w (.fLe a u)) :
@@ -629,12 +445,8 @@ theorem extension_ranked (ϕ : ConstraintSystem n k) :
   injective := lift_injective
   not_source_old := not_source_lift
   not_sink_old u := by simpa [Sink] using not_source_lift (flipV u)
-  source_not_sink := by
-    rintro z (⟨s, j, h0, hj, rfl⟩ | ⟨q, rfl⟩)
-    · exact not_source_flipV_lowerVar hj
-    · exact not_source_flipV_botFiller q
+  source_not_sink := source_not_sink
   variable_cases := variable_cases
-  old_mem := fun _ hl => lift_mem hl
   lower := by
     intro a u h
     rcases mem_extension.mp h with h | h | h
@@ -650,22 +462,6 @@ theorem extension_ranked (ϕ : ConstraintSystem n k) :
       refine Or.inr ⟨fun i => ?_, by simpa using hn⟩
       obtain ⟨hs, hr⟩ := hk i
       exact ⟨by simpa [Sink] using hs, by simpa using hr⟩
-
-variable {ϕ : ConstraintSystem n k}
-
-/-- A derivation into a source is an identity. -/
-theorem derives_into_source {a b : Var (2 * (k + (2 * w.length + 2)))}
-    (h : Derives (fourSpineExtension c ϕ X Y w) a b) (hb : Source c X Y w b) : a = b :=
-  (extension_ranked c X Y w ϕ).derives_into_source h hb
-
-/-- A derivation out of a sink is an identity. -/
-theorem derives_out_of_sink {a b : Var (2 * (k + (2 * w.length + 2)))}
-    (h : Derives (fourSpineExtension c ϕ X Y w) a b) (ha : Sink c X Y w a) : b = a :=
-  (extension_ranked c X Y w ϕ).derives_out_of_sink h ha
-
-theorem derives_lift {u v : Var (2 * k)} (h : Derives (signed c ϕ) u v) :
-    Derives (fourSpineExtension c ϕ X Y w) (lift u) (lift v) :=
-  ((extension_ranked c X Y w ϕ).derives_original u v).mpr h
 
 end Ranked
 

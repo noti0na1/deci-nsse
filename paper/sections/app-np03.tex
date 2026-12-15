@@ -26,7 +26,7 @@ are required to be nonempty.
 A cap automaton is \emph{complete} if every word has a run from an initial
 state, whether or not that run accepts. NP03's Definition~3 calls it
 \emph{restricted} when the following four conditions hold.
-\begin{enumerate}[nosep]
+\begin{enumerate}
 \item \emph{Strictly epsilon free:} there is one initial state and no
 epsilon transition.
 \item \emph{Gap universal:} if $q\xrightarrow{i}q'$ with $q\notin F$
@@ -154,7 +154,7 @@ The lower bounds give
  f(\Top,b)\le Y.
 \]
 They imply that every label of $Y$ is either $\Top$, or $f$ at a
-path of the form $1^j$. Here is a direct verification.
+path of the form $1^j$. We verify this as follows.
 From $f(\Top,c)\le c$, $c$ is either $\Top$ or
 $f(\Top,c')$ with $c\le c'$. In the latter case,
 substitution gives $f(\Top,c')\le c'$. Repeating this argument

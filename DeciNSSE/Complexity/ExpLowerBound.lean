@@ -1,6 +1,5 @@
 import DeciNSSE.Complexity.ExpLowerBound.Rejection
 import DeciNSSE.Complexity.ExpLowerBound.Counter
-import DeciNSSE.Countermodels
 import DeciNSSE.Solver
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
@@ -13,10 +12,9 @@ accepts exactly the binary words without the prefix `Counter.word k`, of length
 constructor of arity `n ≥ 2`, has `9 * k + 31` variables and at most `81 * k + 247`
 literals, and has finite solutions.
 
-Its holes and unsafe words are exactly the binary words extending `Counter.word k`,
+Its unsafe words are exactly the binary words extending `Counter.word k`,
 all on the right side. Hence entailment fails over finite, regular, and arbitrary
-trees, and every counterexample word—whether a side-reader hole, a word passing
-`refutesB`, or the word of a refutation accepted by the packed checker—has length at
+trees. Every word passing `refutesB` or the packed checker has length at
 least `2 * (k + 1) * 2 ^ k`, attained by `Counter.word k`. With `K = 9 * k + 31`
 variables, the shortest witnesses have length at least `2 ^ ((K - 22) / 9)`.
 
@@ -24,8 +22,7 @@ variables, the shortest witnesses have length at least `2 ^ ((K - 22) / 9)`.
 
 - `counterSystem`, `counterSystem_length_le`, `satisfiableFin_counterSystem`,
   `two_pow_le_length_word`
-- `counterSystem_hole_iff`, `counterSystem_unsafe_iff`
-- `counterSystem_hole_length`, `counterSystem_shortest_hole`, `counterSystem_shortest_refutesB`
+- `counterSystem_unsafe_iff`, `counterSystem_shortest_refutesB`
 - `counterSystem_checkRefutationPacked_length`, `counterSystem_result`
 - `not_entails_counterSystem`, `not_entailsReg_counterSystem`, `not_entailsFin_counterSystem`
 -/
@@ -60,38 +57,12 @@ theorem two_pow_le_length_word :
 theorem satisfiableFin_counterSystem : SatisfiableFin (fun _ => false) (counterSystem n k) :=
   satisfiableFin _
 
-/-- The left side has no hole, and the holes of the right side are exactly the binary
-words that extend `Counter.word k`. -/
-theorem counterSystem_hole_iff (θ : Side) (w : List (Fin n)) :
-    LabelReader.SideHole (fun _ => false) (counterSystem n k) xVar yVar θ w ↔
-      θ = .right ∧ ∃ v, w = (word k ++ v).map (Fin.castLE hn) :=
-  sideHole_iff hn nfa_final (word_ne_nil k) nfa_accepts_iff θ w
-
 /-- The unsafe words are exactly the binary words that extend `Counter.word k`, all on the
 right side. -/
 theorem counterSystem_unsafe_iff (θ : Side) (w : List (Fin n)) :
     Unsafe (fun _ => false) (counterSystem n k) xVar yVar θ w ↔
       θ = .right ∧ ∃ v, w = (word k ++ v).map (Fin.castLE hn) :=
   unsafe_iff hn nfa_final (word_ne_nil k) nfa_accepts_iff θ w
-
-include hn in
-/-- Every hole of a side reader has length at least `2 * (k + 1) * 2 ^ k`. -/
-theorem counterSystem_hole_length {θ : Side} {w : List (Fin n)}
-    (hw : LabelReader.SideHole (fun _ => false) (counterSystem n k) xVar yVar θ w) :
-    2 * (k + 1) * 2 ^ k ≤ w.length := by
-  obtain ⟨-, v, rfl⟩ := (counterSystem_hole_iff hn k θ w).mp hw
-  simp [length_word]
-
-include hn in
-/-- The shortest holes of the side readers have length `2 * (k + 1) * 2 ^ k`. -/
-theorem counterSystem_shortest_hole :
-    IsLeast {ℓ | ∃ θ w,
-      LabelReader.SideHole (fun _ => false) (counterSystem n k) xVar yVar θ w ∧
-        w.length = ℓ} (2 * (k + 1) * 2 ^ k) := by
-  refine ⟨⟨.right, (word k).map (Fin.castLE hn),
-    (counterSystem_hole_iff hn k _ _).mpr ⟨rfl, [], by simp⟩, by simp [length_word]⟩, ?_⟩
-  rintro ℓ ⟨θ, w, hw, rfl⟩
-  exact counterSystem_hole_length hn k hw
 
 include hn in
 /-- The shortest words passing the Boolean certificate check have length `2 * (k + 1) * 2 ^ k`. -/

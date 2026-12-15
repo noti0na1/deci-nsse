@@ -2,13 +2,13 @@ import DeciNSSE.Constraints.SignDuality
 
 /-! # Sign coherence of path bounds
 
-Closure preserves variable signs in a sign-coherent system. Upper and lower
+Closure preserves variable signs in a sign-coherent system. Upper
 path judgments change sign by exactly the accumulated path polarity.
 
 ## Main declarations
 
 - `Signs.derives_sign`: closure preserves signs.
-- `Signs.upperAt_sign`, `Signs.lowerAt_sign`: path judgments shift the sign by the
+- `Signs.upperAt_sign`: path judgments shift the sign by the
   polarity of the path.
 -/
 
@@ -37,15 +37,6 @@ theorem upperAt_sign (hψ : SignCoherent c ψ) {π : List (Fin n)} {u v : Var (2
   | nil hd => simp [derives_sign hψ hd]
   | cons hd hl _ ih =>
     rw [ih, hψ.1 _ _ hl, ← derives_sign hψ hd, polarity_cons, Bool.xor_assoc]
-
-/-- A lower path judgment shifts the sign by the polarity of the path. -/
-theorem lowerAt_sign (hψ : SignCoherent c ψ) {π : List (Fin n)} {u v : Var (2 * k)}
-    (h : LowerAt ψ π u v) : sign v = Bool.xor (sign u) (polarity c π) := by
-  induction h with
-  | nil hd => simp [derives_sign hψ hd]
-  | cons hl hd _ ih =>
-    rw [polarity_cons, ← derives_sign hψ hd, ← Bool.xor_false (sign _), ← Bool.xor_self (c _),
-      ← Bool.xor_assoc, ← hψ.2 _ _ hl, ih, Bool.xor_assoc, Bool.xor_comm (polarity c _)]
 
 end Coherent
 

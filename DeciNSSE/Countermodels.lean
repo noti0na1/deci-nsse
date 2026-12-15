@@ -1,24 +1,16 @@
-import DeciNSSE.Reader.Bridge
+import DeciNSSE.UpperBound.Decision
 import DeciNSSE.Transfer.Finite
 
 /-! # Computable countermodel extraction
 
-A side and a word determine a regular assignment. Satisfiability and a hole
-check certify that it refutes the query. Under finite satisfiability, bounded
+A side and a word determine a regular assignment. Satisfiability and the
+path check certify that it refutes the query. Under finite satisfiability, bounded
 truncation of the same assignment gives a finite countermodel.
-
-The Boolean check `refutesB` is the semantic entry point for refutations. The
-certificate checker `Certificates.checkRefutation` is `refutesB` by definition, and
-the packed checker `Checker.checkRefutationPacked` is proved equal to it.
 
 ## Main declarations
 
 - `extractRegular`, `extractRegular_of_unsafe`, `extractRegular_spec`: the regular
-  countermodel of an unsafe word, or of a hole of a side reader.
-- `refutesB`: satisfiability and a hole of the reader of one side.
-- `refutesB_iff_unsafe`, `refutesB_correct`, `not_entails_iff_refutesB`: `refutesB`
-  holds exactly for unsafe words, so it refutes entailment, and every failure of
-  entailment has a word passing it.
+  countermodel of an unsafe word, or of a passing side and word.
 - `extractFinite`, `extractFinite_of_unsafe`, `extractFinite_spec`: the finite
   countermodel under finite satisfiability.
 -/
@@ -40,45 +32,15 @@ theorem extractRegular_of_unsafe {c : Fin n → Bool} {ϕ : ConstraintSystem n k
         (extractRegular c ϕ x y θ w y).unfold :=
   RegularTransfer.countermodel_not_le hu
 
-/-- In a satisfiable system, a hole of the side reader certifies the regular countermodel. -/
+/-- In a satisfiable system, a passing path certifies the regular countermodel. -/
 theorem extractRegular_spec {c : Fin n → Bool} {ϕ : ConstraintSystem n k}
     {x y : Var k} {θ : Side} {w : List (Fin n)} (hs : satB c ϕ = true)
-    (hw : LabelReader.SideHole c ϕ x y θ w) :
+    (hw : UpperBound.sideB c ϕ x y θ w = true) :
     Sat c (TreeGraph.unfold ∘ extractRegular c ϕ x y θ w) ϕ ∧
       ¬ Tree.Le c (extractRegular c ϕ x y θ w x).unfold
         (extractRegular c ϕ x y θ w y).unfold :=
   extractRegular_of_unsafe
-    ((LabelReader.hole_iff_unsafe ((satB_iff c ϕ).mp hs) θ w).mp hw)
-
-/-- Check satisfiability and whether the supplied word is a hole of its side. -/
-def refutesB (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
-    (θ : Side) (w : List (Fin n)) : Bool :=
-  satB c ϕ && decide (LabelReader.SideHole c ϕ x y θ w)
-
-/-- The Boolean certificate holds exactly for unsafe words. -/
-theorem refutesB_iff_unsafe (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k)
-    (θ : Side) (w : List (Fin n)) :
-    refutesB c ϕ x y θ w = true ↔ Unsafe c ϕ x y θ w := by
-  simp only [refutesB, Bool.and_eq_true, decide_eq_true_eq]
-  constructor
-  · rintro ⟨hs, hw⟩
-    exact (LabelReader.hole_iff_unsafe ((satB_iff c ϕ).mp hs) θ w).mp hw
-  · intro hu
-    have hs : ∃ ρ, Sat c ρ ϕ := ⟨_, (extractRegular_of_unsafe hu).1⟩
-    exact ⟨(satB_iff c ϕ).mpr hs,
-      (LabelReader.hole_iff_unsafe hs θ w).mpr hu⟩
-
-/-- A successful Boolean certificate refutes unrestricted entailment. -/
-theorem refutesB_correct {c : Fin n → Bool} {ϕ : ConstraintSystem n k} {x y : Var k}
-    {θ : Side} {w : List (Fin n)} (h : refutesB c ϕ x y θ w = true) :
-    ¬ Entails c ϕ x y := by
-  obtain ⟨hs, hn⟩ := extractRegular_of_unsafe ((refutesB_iff_unsafe c ϕ x y θ w).mp h)
-  exact fun he => hn (he _ hs)
-
-/-- Every failure of entailment has a side and a word passing the Boolean check. -/
-theorem not_entails_iff_refutesB (c : Fin n → Bool) (ϕ : ConstraintSystem n k) (x y : Var k) :
-    ¬ Entails c ϕ x y ↔ ∃ θ w, refutesB c ϕ x y θ w = true := by
-  simp only [refutesB_iff_unsafe, entails_iff_not_sideUnsafe, not_forall, not_not]
+    ((UpperBound.sideB_iff ((satB_iff c ϕ).mp hs) θ).mp hw)
 
 /-- The finite assignment determined by a side and a word: the regular assignment,
 truncated at the depth bound of its four-spine extension. -/
@@ -101,16 +63,16 @@ theorem extractFinite_of_unsafe {c : Fin n → Bool} {ϕ : ConstraintSystem n k}
         (extractFinite c ϕ x y θ w y).toTree :=
   FiniteTransfer.countermodel_spec hs hu
 
-/-- In a finitely satisfiable system, a hole of the side reader certifies the finite
+/-- In a finitely satisfiable system, a passing path certifies the finite
 countermodel. -/
 theorem extractFinite_spec {c : Fin n → Bool} {ϕ : ConstraintSystem n k}
     {x y : Var k} {θ : Side} {w : List (Fin n)} (hs : SatisfiableFin c ϕ)
-    (hw : LabelReader.SideHole c ϕ x y θ w) :
+    (hw : UpperBound.sideB c ϕ x y θ w = true) :
     Sat c (FiniteTree.toTree ∘ extractFinite c ϕ x y θ w) ϕ ∧
       ¬ Tree.Le c (extractFinite c ϕ x y θ w x).toTree
         (extractFinite c ϕ x y θ w y).toTree := by
   obtain ⟨σ, hσ⟩ := hs
   exact extractFinite_of_unsafe ⟨σ, hσ⟩
-    ((LabelReader.hole_iff_unsafe ⟨_, hσ⟩ θ w).mp hw)
+    ((UpperBound.sideB_iff ⟨_, hσ⟩ θ).mp hw)
 
 end DeciNSSE

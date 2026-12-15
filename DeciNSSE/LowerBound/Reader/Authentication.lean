@@ -92,8 +92,7 @@ private theorem clear_fields [DecidableEq D] (I : Square D) (e : D ≃ Fin t)
     (tokenReader I e).Hole w ↔ ∀ A B : FieldCut ps,
       IsComparison w A.pos B.pos → ¬ FieldCut.related (2 * I.p) A B := by
   dsimp only
-  rw [StoppingTable.Hole, Reader.isHole_iff, StoppingTable.toReader]
-  dsimp only
+  rw [StoppingTable.Hole]
   have target := (final_iff I e _).mpr final
   constructor
   · rintro ⟨_, clear⟩ A B h rel

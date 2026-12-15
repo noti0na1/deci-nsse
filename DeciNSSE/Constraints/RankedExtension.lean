@@ -26,18 +26,6 @@ theorem leF_mem_rename {c : Var K} {b : Fin n → Var K} (h : Lit.leF c b ∈ ϕ
   cases l <;> simp only [Lit.rename, Lit.leF.injEq, reduceCtorEq] at he
   exact ⟨_, _, hl, he.1.symm, he.2.symm⟩
 
-theorem eqBot_mem_rename {c : Var K} (h : Lit.eqBot c ∈ ϕ.map (Lit.rename r)) :
-    ∃ c', Lit.eqBot c' ∈ ϕ ∧ c = r c' := by
-  obtain ⟨l, hl, he⟩ := List.mem_map.mp h
-  cases l <;> simp only [Lit.rename, Lit.eqBot.injEq, reduceCtorEq] at he
-  exact ⟨_, hl, he.symm⟩
-
-theorem eqTop_mem_rename {c : Var K} (h : Lit.eqTop c ∈ ϕ.map (Lit.rename r)) :
-    ∃ c', Lit.eqTop c' ∈ ϕ ∧ c = r c' := by
-  obtain ⟨l, hl, he⟩ := List.mem_map.mp h
-  cases l <;> simp only [Lit.rename, Lit.eqTop.injEq, reduceCtorEq] at he
-  exact ⟨_, hl, he.symm⟩
-
 end Rename
 
 namespace Ranked
@@ -55,7 +43,6 @@ structure Extension (ι : Var k → Var K) (ϕ : ConstraintSystem n k) (ψ : Con
   not_sink_old : ∀ u, ¬ Sink (ι u)
   source_not_sink : ∀ {z}, Source z → ¬ Sink z
   variable_cases : ∀ z, (∃ u, z = ι u) ∨ Source z ∨ Sink z
-  old_mem : ∀ l ∈ ϕ, l.rename ι ∈ ψ
   lower : ∀ a c, Lit.fLe a c ∈ ψ →
     (∃ a' c', Lit.fLe a' c' ∈ ϕ ∧ a = ι ∘ a' ∧ c = ι c') ∨
     ((∀ i, Source (a i) ∧ rank c < rank (a i)) ∧ ¬ Sink c)
@@ -133,11 +120,6 @@ theorem Extension.derives_reflect (e : Extension ι ϕ ψ Source Sink rank)
       · exact False.elim (e.not_sink_old v (hb ▸ (ht i).1))
     · exact False.elim (e.not_source_old u (ha ▸ (hs i).1))
 
-/-- The closure between old variables is unchanged by the extension. -/
-theorem Extension.derives_original (e : Extension ι ϕ ψ Source Sink rank) (u v : Var k) :
-    Derives ψ (ι u) (ι v) ↔ Derives ϕ u v :=
-  ⟨fun h => e.derives_reflect h u v rfl rfl, fun h => h.map _ e.old_mem⟩
-
 /-- A lower path ending at a source stays among sources, strictly increasing
 the rank whenever the path is nonempty. This also excludes old endpoints. -/
 theorem Extension.lowerAt_source (e : Extension ι ϕ ψ Source Sink rank)
@@ -182,11 +164,11 @@ theorem Extension.lowerAt_reflect (e : Extension ι ϕ ψ Source Sink rank)
   induction h with
   | nil hd =>
     rintro u v rfl rfl
-    exact .nil ((e.derives_original _ _).mp hd)
+    exact .nil (e.derives_reflect hd _ _ rfl rfl)
   | @cons c z b a π i hl hd hp ih =>
     rintro u v rfl rfl
     rcases e.lower _ _ hl with ⟨c', z', hl', rfl, rfl⟩ | ⟨hc, _⟩
-    · exact LowerAt.cons hl' ((e.derives_original _ _).mp hd) (ih _ _ rfl rfl)
+    · exact LowerAt.cons hl' (e.derives_reflect hd _ _ rfl rfl) (ih _ _ rfl rfl)
     · exact False.elim (e.not_source_old u (e.lowerAt_source hp (hc i).1).1)
 
 /-- Upper paths between original variables cannot use a fresh constructor edge. -/
@@ -196,22 +178,12 @@ theorem Extension.upperAt_reflect (e : Extension ι ϕ ψ Source Sink rank)
   induction h with
   | nil hd =>
     rintro u v rfl rfl
-    exact .nil ((e.derives_original _ _).mp hd)
+    exact .nil (e.derives_reflect hd _ _ rfl rfl)
   | @cons a z c b π i hd hl hp ih =>
     rintro u v rfl rfl
     rcases e.upper _ _ hl with ⟨z', c', hl', rfl, rfl⟩ | ⟨hc, _⟩
-    · exact UpperAt.cons ((e.derives_original _ _).mp hd) hl' (ih _ _ rfl rfl)
+    · exact UpperAt.cons (e.derives_reflect hd _ _ rfl rfl) hl' (ih _ _ rfl rfl)
     · exact False.elim (e.not_sink_old v (e.upperAt_sink hp (hc i).1).1)
-
-theorem Extension.lowerAt_original (e : Extension ι ϕ ψ Source Sink rank)
-    (π : List (Fin n)) (u v : Var k) :
-    LowerAt ψ π (ι u) (ι v) ↔ LowerAt ϕ π u v :=
-  ⟨fun h => e.lowerAt_reflect h u v rfl rfl, fun h => h.map _ e.old_mem⟩
-
-theorem Extension.upperAt_original (e : Extension ι ϕ ψ Source Sink rank)
-    (π : List (Fin n)) (u v : Var k) :
-    UpperAt ψ π (ι u) (ι v) ↔ UpperAt ϕ π u v :=
-  ⟨fun h => e.upperAt_reflect h u v rfl rfl, fun h => h.map _ e.old_mem⟩
 
 /-- Both witnesses of a nonempty lower/upper cycle must be original variables. -/
 theorem Extension.cycle_original (e : Extension ι ϕ ψ Source Sink rank)
@@ -238,8 +210,8 @@ theorem Extension.cycle_reflect (e : Extension ι ϕ ψ Source Sink rank)
     (hd : Derives ψ a b) (hu : UpperAt ψ π b b) :
     ∃ u v, LowerAt ϕ π u u ∧ Derives ϕ u v ∧ UpperAt ϕ π v v := by
   obtain ⟨⟨u, rfl⟩, ⟨v, rfl⟩⟩ := e.cycle_original hn hl hd hu
-  exact ⟨u, v, (e.lowerAt_original ..).mp hl, (e.derives_original ..).mp hd,
-    (e.upperAt_original ..).mp hu⟩
+  exact ⟨u, v, e.lowerAt_reflect hl _ _ rfl rfl, e.derives_reflect hd _ _ rfl rfl,
+    e.upperAt_reflect hu _ _ rfl rfl⟩
 
 end Ranked
 

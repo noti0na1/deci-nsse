@@ -32,13 +32,6 @@ def flipV (z : Var (2 * k)) : Var (2 * k) := sv (base z) (!(sign z))
   obtain ⟨u, p, rfl⟩ := sv_cases z
   simp
 
-theorem flipV_involutive : Function.Involutive (@flipV k) := flipV_flipV
-
-theorem flipV_injective : Function.Injective (@flipV k) := flipV_involutive.injective
-
-theorem eq_flipV_of_flipV_eq {a b : Var (2 * k)} (h : flipV a = b) : a = flipV b :=
-  flipV_involutive.eq_iff.mp h
-
 @[simp] theorem sign_flipV (z : Var (2 * k)) : sign (flipV z) = !(sign z) := by
   simp [flipV]
 

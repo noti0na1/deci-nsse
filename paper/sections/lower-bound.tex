@@ -1,0 +1,204 @@
+% Shared by the main paper and the standalone lower-bound note.
+\newcommand{\bits}[1]{\mathrm{bin}(#1)}
+\newcommand{\markat}{\mathtt{@}}
+\newcommand{\stopchar}{\mathtt{\#}}
+\newcommand{\sepchar}{\mathtt{!}}
+
+\ifdefined\standaloneLower
+\proofstep{One true literal per clause}
+\else
+\subsection{One true literal per clause}\label{sec:lookups}
+\fi
+In Succinct 3SAT a bounded-fan-in Boolean circuit $C$ takes an $m$-bit
+clause number $i$ and a two-bit choice $j\in\{1,2,3\}$. It outputs an
+$n$-bit variable address $a_{ij}$ and the value $b_{ij}$ that makes
+literal $j$ of clause $i$ true. With $M=2^m$ and $N=2^n$, the question is
+\begin{equation}\label{eq:succinct}
+  \exists\sigma:\{0,\ldots,N-1\}\to\{0,1\}\quad
+  \forall i<M\quad\exists j\in\{1,2,3\}\quad
+  \sigma(a_{ij})=b_{ij}.
+\end{equation}
+\ifdefined\standaloneLower
+This is the standard NEXPTIME-complete problem.\footnote{See
+\source{https://arxiv.org/pdf/1111.1261\#page=5}{Williams, \emph{A Casual Tour Around a Circuit Complexity Bound}, Theorem 2.2},
+and \source{https://chevalvi.gitlabpages.inria.fr/chevalvi/files/CKR-snp18-long.pdf\#page=22}{Cheval, Kremer and Rakotonirina, \emph{DEEPSEC}, Definition 11}
+for the decoder convention. Complementing the sign bit gives the required truth value.}
+\else
+Succinct 3SAT is NEXPTIME-complete under polynomial-time many-one reductions
+\cite[Theorem~2.2]{Williams11Tour}. We use the clause decoder of
+\cite[Definition~11, full version]{ChevalKremerRakotonirina18}, complementing
+the sign bit to obtain $b_{ij}$. Equivalently, in a fixed-width binary
+encoding of the list of clauses, the decoder obtains the bits of a literal
+by querying the bit circuit at its consecutive offsets. These offsets are
+computed from $i,j$ and the field widths by polynomial-size binary arithmetic.
+Unneeded clause slots can be filled with tautologies.
+
+\proofstep{A word for an assignment}
+\fi
+The word contains a single assignment table $T$ with one lookup $P_i$
+for each clause.
+Use fixed-width binary fields, least significant bit first, and write
+$E(a,b)=\markat\,\bits a\,b$ for a table entry. The format is
+\begin{equation}\label{eq:lookup-word}
+\begin{aligned}
+ T &= E(0,\sigma(0))\,E(1,\sigma(1))\cdots E(N-1,\sigma(N-1)),\\
+ W &= H_0 P_0\stopchar\ H_1 P_1\stopchar\ \cdots\ H_{M-1}P_{M-1}\stopchar\ \sepchar\ T\stopchar .
+\end{aligned}
+\end{equation}
+The header $H_i$ gives $i$, a choice $j_i$ and the values of the gates of
+$C$ on $(i,j_i)$ in circuit order. For $C(i,j_i)=(a,b)$ require $P_i$
+to begin with $E(a,b)$. Its remaining symbols are arbitrary over
+$\Delta=\{\markat,0,1\}$. The only further requirement is that
+\emph{each $P_i$ be a suffix of $T$}.
+
+\proofstep{Local checks}
+All conditions except the suffix tests can be checked by a family of small
+deterministic finite automata. A parser checks field widths, markers,
+choices, nonempty lists and delimiters. The first $\stopchar$ after
+$\sepchar$ ends the word. Two kinds of checks suffice beyond this syntax.
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item In the list of clause numbers and separately in the table addresses,
+require the numbers to start at zero, advance by one and reach all ones
+exactly at the end. One automaton per bit checks that it flips iff all
+lower bits of the preceding number were one. A flag detects the last
+address and forbids wraparound.
+\item One automaton per gate checks its truth table in every header.
+One per output bit checks the corresponding bit of the first entry of
+$P_i$. Each remembers only a constant number of bits at specified positions.
+\end{itemize}
+For $L=m+n+|C|+1$, there are $O(L)$ automata with $O(L)$ states each.
+They count positions in fixed fields and skip the remaining lookup data
+up to $\stopchar$. We run them all on the same word.
+\ifdefined\standaloneLower\else
+The counter tests force exactly $M$ headers and $N$ table entries.
+For each gate the circuit fixes the positions of its inputs in the
+header. The automaton remembers their bits until it reaches the gate's
+output. Induction in circuit order now forces the true evaluation.
+Each automaton keeps its parsing position and a constant number of flags,
+so we can enumerate all states and transitions in polynomial time.
+\fi
+
+\proofstep{Why the lookups suffice}
+The marker $\markat$ occurs in $T$ only at entry starts, and each address
+occurs once. A suffix beginning with $E(a,b)$ therefore exists exactly when
+$\sigma(a)=b$. Thus a passing word gives one true literal per clause.
+Conversely, given a satisfying assignment, choose one true literal per
+clause, write its circuit trace and use the entire suffix from its entry
+in $T$. Only the witness can be exponentially long.
+
+\ifdefined\standaloneLower
+\proofstep{Example}
+For one-bit addresses, $T=\mathtt{@01@10}$ stores $x_0=1$ and $x_1=0$.
+A lookup for $x_1=0$ can use $\mathtt{@10}$. A false claim $x_0=0$ might
+try $\mathtt{@00@10}$. Immediately before the common tail $\mathtt{@10\#}$,
+the lookup has $0$ and the table has $1$.
+
+\newpage
+{\LARGE\bfseries\color{ink} Compiling the checks into flat constraints\par}
+\else
+\subsection{Compiling the checks into flat constraints}\label{sec:lower-graph}
+
+The two rows of \eqref{eq:criterion} serve different purposes. The first
+runs the local checks in parallel. The second marks positions in the
+lookups and prevents a word from continuing past its end. Three extra
+variables enforce the suffix tests across the two rows.
+\fi
+
+\proofstep{Signed edges}
+A signed node $z^s$ has opposite $\opp{z^s}=z^{1-s}$, with opposite label.
+An active node $z^s$ has a nonempty set of successors in
+each direction $d$, all of sign $s\oplus c(d)$, where $c(d)$ is the
+variance bit. Realize a tuple of chosen successors $v_d^{s\oplus c(d)}$ by
+\[
+ z\le f((v_d)_d)\quad(s=0),\qquad
+ f((v_d)_d)\le z\quad(s=1).
+\]
+Use one default tuple and vary one coordinate at a time to realize all
+edges. Passive nodes have no edges. Give each control state a fresh
+variable with only its designated sign active. Thus no variable has both
+kinds of constructor bound and the closure preorder is the identity.
+Setting every active sign to $-1$ satisfies all constructor constraints
+with one-node trees. Constants use separate variables.
+
+For the query $x\le y$, let $A_i,B_i$ be the sets reached after $i$ letters
+from $x^0,y^1$ respectively, and $r_i$ the remaining suffix. By the path
+criterion\ifdefined\standaloneLower\else~\eqref{eq:criterion}\fi,
+a left witness is exactly a word satisfying three conditions.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item Neither row ever reaches a sign forced to $-1$ by a constant.
+\item The final $A$-row has no active node.
+\item $A_e\cap\opp{A_i\cup B_i}=\varnothing$ whenever $r_e\pre r_i$.
+\end{enumerate}
+Here $\pre$ means prefix. The right side swaps the two rows.
+
+\proofstep{Parallel checks}
+Encode the five tokens by distinct three-bit strings and double every bit,
+using two child positions. Every token has even variance parity. At token
+boundaries controls in $A$ have sign $0$ and those in $B$ have sign $1$.
+Use separate intermediate controls for each code prefix, with signs
+updated by the directions read. While decoding, invalid codes and unused
+directions lead to active traps, one fresh variable per sign, which stay
+active forever.
+
+From $x^0$ take the union of the first transitions of all the automata.
+Thus the $A$-row runs them all on the same input in disjoint controls.
+Each stays active until the end delimiter, then goes to a private passive
+node on success or a trap on failure. Syntax errors also trap. Consequently
+the final $A$-row has no active node only if all checks have succeeded
+at some prefix.
+\ifdefined\standaloneLower\else
+Indeed, before the end delimiter the parser alone supplies an active node,
+even partway through a code. At the delimiter, any failed check leaves an
+active trap. When all checks succeed, only passive nodes remain, and one
+more letter empties $A$. This is how the construction takes the intersection
+of the checks while using only the sum of their state counts.
+\fi
+
+From $y^1$ run the parser, keeping it active even at the end. From there
+every next direction leads to a sign forced to $-1$, using $u=\bot$ for
+sign $0$ and $v=\top$ for sign $1$. No proper extension can pass.
+The $B$-row stays active through the last cut, excluding the right side.
+Thus the first two tests select exactly the words passing all local checks.
+
+\proofstep{Three shared variables}
+Add passive tags $t_a$ for $a\in\Delta$. Emit a tag by adding it as an
+extra successor on the last direction of a token. It disappears one step later.
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item In $B$, immediately after each symbol $a$ of a lookup $P_i$, emit $t_a^1$.
+\item In $A$, just after $\sepchar$, emit every $t_a^0$. After each symbol
+$b$ of $T$, emit all $t_a^0$ with $a\ne b$. Use the syntax parser for this.
+\end{itemize}
+Only the tags occur with both signs. Their cuts lie at token boundaries,
+where the fixed-width encoding reflects prefix comparisons.
+\ifdefined\standaloneLower
+The remaining table suffix ends in $\stopchar$, which must match the
+first $\stopchar$ in the lookup suffix. Thus a comparison means the two
+remaining data strings are equal.
+\else
+Take a cut $i$ after a symbol in a lookup and a cut $e$ at the start of
+the table or after a table symbol. Write $U,V\in\Delta^*$ for the data
+remaining in that lookup and in the table, respectively. For some
+continuation $Z$ after the lookup, the comparison reduces to
+\[
+ r_e\pre r_i
+ \quad\Longleftrightarrow\quad
+ V\stopchar\pre U\stopchar Z
+ \quad\Longleftrightarrow\quad V=U .
+\]
+The last equivalence uses $\stopchar\notin\Delta$. At such a comparison
+the tags conflict precisely when the preceding symbols differ, counting
+the start of the table as a fresh symbol.
+
+\fi
+If $P_i$ is a suffix of $T$, their preceding symbols agree at every such
+comparison. Otherwise cut just before their longest common suffix, possibly
+empty. The lookup has a preceding symbol there since it is not a suffix.
+The table has either a different preceding symbol or its start there.
+Thus a tag conflict detects every false lookup.
+
+\ifdefined\standaloneLower
+For fixed arity each control has bounded outdegree except the initial
+branch of size $O(L)$. We can write all $O(L^2)$ variables and literals
+in polynomial time. By the path criterion, the query fails in each tree
+class exactly when the decoded formula is satisfiable.\hfill$\square$
+\fi

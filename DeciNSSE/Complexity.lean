@@ -1,5 +1,6 @@
 import DeciNSSE.Main
 import DeciNSSE.LowerBound.Reduction
+import DeciNSSE.LowerBound.Succinct
 import DeciNSSE.Complexity.ArityOne
 import DeciNSSE.Complexity.ExpLowerBound
 
@@ -10,21 +11,16 @@ complexity classes themselves (space-bounded machines and Turing machines) are
 not formalized. The parameter `k` of `ConstraintSystem n k` is the number of variables,
 which is at most the input size.
 
-* **Singly exponential witnesses and decisions.** A side reader with a hole has
-  one of length at most `2 ^ (512 * (k + 1) ^ 4)`, independently of arity and
-  variance (`UpperBound.sideHole_iff_bounded`, `decideEntails`, `decideEntailsReg`,
-  `decideEntailsFin`).
-* **Tiling reduction (NEXPTIME-hardness).** For every arity `n ≥ 2` and every
-  variance, the emitted system is finitely satisfiable and entails its query in
-  each tree domain iff the torus has no tiling with the given initial word
-  (`LowerBound.torusSystem_correct`, `LowerBound.initialWordSystem_correct`,
-  `LowerBound.initialWordSystem_size`).
-* **Arity one.** A reader over a one-letter alphabet with a hole has one of
-  length at most `Fintype.card Q - 1` (`Complexity.ArityOne.exists_hole_length_le`,
-  `Complexity.ArityOne.decideEntails` and its variants).
-* **Long witnesses.** For a covariant constructor of any arity `n ≥ 2` and any `k`,
-  `Complexity.ExpLowerBound.counterSystem n k` has `9 * k + 31` variables, a finite
-  solution, and shortest counterexample word of length exactly `2 * (k + 1) * 2 ^ k`
-  (`Complexity.ExpLowerBound.counterSystem_shortest_hole`,
-  `Complexity.ExpLowerBound.counterSystem_result`).
+* `UpperBound.not_entails_iff_bounded` and its regular and finite counterparts
+  bound counterexample length by `2 ^ (8 * (k + 1) ^ 4)` for every variance.
+* `ArityOne.firstEndpoint_spec` needs only the first cut where X can reach
+  top, strictly before `2 ^ (2 * k)`.
+* `LowerBound.Succinct.sat_iff_certificate` checks the assignment-table part
+  of the paper's lower bound. The circuit checks and compilation into
+  constraints are proved on paper.
+* `LowerBound.initialWordSystem_correct` and `initialWordSystem_size` give
+  an independent mechanized reduction from exponential torus tiling.
+* `ExpLowerBound.counterSystem_shortest_refutesB` gives a finitely satisfiable
+  family on `9 * k + 31` variables with shortest refutation length
+  `2 * (k + 1) * 2 ^ k`, for covariant constructors of arity at least two.
 -/
