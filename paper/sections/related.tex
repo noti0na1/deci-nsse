@@ -18,29 +18,28 @@ decidable \cite{KuncakRinard03}.
 
 \subparagraph*{Path languages.}
 Niehren and Priesnitz \cite[Theorem~14]{NiehrenPriesnitz99} proved
-PSPACE-completeness for product constraints without explicit constants,
-over finite and possibly infinite trees. The values of variables can
-still contain $\Bot$ and $\Top$. Their syntax uses product equations
-and variable inequalities. Naming products and using the translation
-in \cref{prop:flattening} converts between the two presentations without
-introducing constants. Their later work
-\cite{NiehrenPriesnitz01,NiehrenPriesnitz03} reduces the problem with
-constants to universality of cap automata. A cap allows a run to repeat
-a segment and stop partway through a repetition. This is the same
-periodicity test that appears here as a prefix comparison between
-suffixes. Priesnitz \cite[Theorem~11.1]{Priesnitz04} studies a decidable
-fragment where the regular languages in the cap expressions contain
-no set $uv^*$ with $v\ne\eps$. A subsequent PSPACE claim for finite
-and regular trees was withdrawn \cite{Schubert21}.
+PSPACE-completeness for product constraints without explicit constants
+over finite and possibly infinite trees, where variable values may still
+contain $\Bot$ and $\Top$. Their syntax uses product equations and
+variable inequalities; naming products and applying \cref{prop:flattening}
+converts between the two presentations without introducing constants.
+Their later work \cite{NiehrenPriesnitz01,NiehrenPriesnitz03} reduces
+entailment with constants to universality of cap automata, where a cap
+allows a run to repeat a segment and stop partway through a
+repetition---the same periodicity test that appears here as a prefix
+comparison between suffixes. Priesnitz \cite[Theorem~11.1]{Priesnitz04}
+studies a decidable fragment whose regular languages in cap expressions
+contain no set $uv^*$ with $v\ne\eps$. A subsequent PSPACE claim for
+finite and regular trees was withdrawn \cite{Schubert21}.
 
-Our proof uses the upper and lower child bounds of
-\cite[Tables~1 and~2]{NiehrenPriesnitz03}. It constructs a solution
-from the demands of a single word and bounds the shortest such word.
-The converse construction in \cite[Proposition~16]{NiehrenPriesnitz03}
-attempts to encode a restricted cap automaton as a subtype query.
-\Cref{app:np03} shows how two runs can be combined incorrectly in this
-construction. The forward reduction of Theorem~2 is independent of that
-step.
+Our proof builds on the upper and lower child bounds of
+\cite[Tables~1 and~2]{NiehrenPriesnitz03}, constructing a solution from
+the demands of a single word and bounding the shortest such word. The
+converse construction in \cite[Proposition~16]{NiehrenPriesnitz03}
+attempts to encode a restricted cap automaton as a subtype query;
+\cref{app:np03} shows how two runs can be combined incorrectly in this
+construction. Their forward reduction \cite[Theorem~2]{NiehrenPriesnitz03}
+is independent of that step.
 
 \subparagraph*{Other decision procedures.}
 Of the two developments announced in October 2026

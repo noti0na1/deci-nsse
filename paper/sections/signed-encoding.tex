@@ -43,15 +43,15 @@ at some prefix.
 
 From $y^1$ run the parser, keeping it active even at the end. From there
 every next direction leads to a sign forced to $-1$, using $u=\bot$ for
-sign $0$ and $v=\top$ for sign $1$. No proper extension can pass.
-The $B$-row stays active through the last cut, excluding the right side.
+sign $0$ and $v=\top$ for sign $1$. No proper extension can pass on either side, and up to the end the
+parser stays active, ruling out the right side.
 Thus the first two tests select exactly the words passing all local checks.
 
 \proofstep{Three shared variables}
 Add passive tags $t_a$ for $a\in\Delta$. Emit a tag by adding it as an
 extra successor on the last direction of a token. It disappears one step later.
 \begin{itemize}\setlength{\itemsep}{1pt}
-\item In $B$, immediately after each symbol $a$ of a lookup $P_i$, emit $t_a^1$.
+\item In $B$, immediately after each symbol $a$ of a lookup $P_k$, emit $t_a^1$.
 \item In $A$, just after $\sepchar$, emit every $t_a^0$. After each symbol
 $b$ of $T$, emit all $t_a^0$ with $a\ne b$. Use the syntax parser for this.
 \end{itemize}

@@ -64,7 +64,8 @@ open scoped List
 
 variable {α : Type*}
 
-/-- A suffix comparison `(s, e)` of `u`: `s < e ≤ |u|` and `u[e:] <+: u[s:]`. -/
+/-- A suffix comparison `(s, e)` of `u`: `s < e ≤ |u|` and `u[e:] <+: u[s:]`
+(when `e < |u|`, `u[e:]` is a border of `u[s:]`). -/
 def IsComparison (u : List α) (s e : ℕ) : Prop :=
   s < e ∧ e ≤ u.length ∧ u.drop e <+: u.drop s
 

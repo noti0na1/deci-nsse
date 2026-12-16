@@ -9,31 +9,32 @@ computable decision procedures over **arbitrary, regular, and finite trees,
 including arity zero**.
 
 The paper [*Non-Structural Subtype Entailment Is Decidable and coNEXPTIME-Complete*](paper/main.pdf)
-proves both bounds for the covariant binary product in the main text.
-[Appendix B](paper/sections/app-general.tex) treats arbitrary arity and
-variance using the signed variables of the Lean development. The LaTeX
-sources are in [paper](paper).
+proves both bounds for the covariant binary product in the main text, while
+[Appendix B](paper/sections/app-general.tex) extends the proof to arbitrary
+arity and variance using the signed variables of the Lean development. The
+LaTeX sources live in [paper](paper), alongside standalone
+[upper-bound](output/pdf/upper-bound.pdf) and
+[lower-bound](output/pdf/lower-bound.pdf) notes.
 
-The input specifies an arity `n`, a variance map `c : Fin n → Bool`, a finite
-constraint system, and a queried variable inequality. Here `false` means
-covariant and `true` means contravariant. Binary covariant products and arrows
-are named special cases in [Instances.lean](DeciNSSE/Instances.lean).
+The input specifies an arity `n`, a variance map `c : Fin n → Bool` (`false`
+for covariant, `true` for contravariant), a finite constraint system, and a
+queried variable inequality. Binary covariant products and arrows are provided
+as named special cases in [Instances.lean](DeciNSSE/Instances.lean).
 
 Entailment asks whether the queried inequality holds in every solution, a
-problem motivated by constraint simplification in type inference.
+question motivated by constraint simplification in type inference.
 [Problem 16 of the TLCA open problem list](https://tlca.di.unito.it/opltlca/opltlcasu23.html)
 asks whether entailment is decidable for bottom, top, and one binary
-constructor without fixing the constructor's variance. Our theorem covers every
-finite arity, every variance, and all three tree domains, settling that
-question under each reading. The proof works directly over paths in `Fin n` and
-establishes a singly exponential witness-length bound in the number of variables.
-Together with the Succinct 3SAT reduction, this gives coNEXPTIME-completeness
-for every fixed arity `n ≥ 2` and every variance. Although the resulting
-exhaustive searches establish decidability in principle, their worst-case
-bounds are far too large for practical type inference. The
-[Lean solver](#lean-solver) `nsse` instead searches for compact certificates
-and verifies them with proved checkers, ensuring that every answer it prints is
-sound.
+constructor without fixing its variance. Our theorem covers every finite arity,
+every variance, and all three tree domains, settling that question under each
+reading. Working directly over paths in `Fin n`, we establish a singly
+exponential witness-length bound in the number of variables; together with a
+reduction from Succinct 3SAT, this yields coNEXPTIME-completeness for every
+fixed arity `n ≥ 2` and every variance. Although exhaustive search up to the
+worst-case bound suffices for decidability in principle, it is far too slow for
+practical type inference. The [Lean solver](#lean-solver) `nsse` instead
+searches for compact certificates and verifies them with proved checkers, so
+every answer it prints is machine-checked for soundness.
 
 ## Contents
 
@@ -71,9 +72,10 @@ force it in every solution. Deciding entailment therefore enables constraint
 simplification without changing the solution set. This motivation is developed
 in [Niehren and Priesnitz (1999)](https://www.ps.uni-saarland.de/Publications/documents/SubTypeEntailment_99.pdf).
 
-**Satisfiability** asks whether at least one solution exists. **Entailment**
+**Satisfiability** asks whether at least one solution exists; **entailment**
 asks whether every solution satisfies a proposed inequality. Finding a single
-solution does not by itself settle entailment.
+solution does not settle entailment, and the constraint language has no literal
+for `x ≰ y`.
 
 ### Trees and non-structural subtyping
 
@@ -110,10 +112,10 @@ x = ⊥     x = ⊤     x ≤ f(a)     f(a) ≤ x
 
 Here `a : Fin n → Var k` selects the child variables from the `k` variables.
 A solution `ρ : Var k → Tree n` satisfies every literal under `Tree.Le c`.
-The queried inequality `x ≤ y` is not an additional primitive literal.
-Nested type expressions reduce to this flat form by naming each compound
-subterm with a fresh variable; this standard preprocessing is not part of the
-formal development.
+The queried inequality `x ≤ y` is not a primitive constraint literal. Nested
+type expressions reduce to this flat form in polynomial time by naming each
+compound subterm with a fresh variable ([Appendix A](paper/sections/app-flattening.tex));
+this preprocessing is proved on paper rather than inside the Lean development.
 
 The judgment `ϕ ⊨ x ≤ y` means that every solution `ρ` satisfies
 `Tree.Le c (ρ x) (ρ y)`. The constraint system is finite even though its
@@ -173,8 +175,8 @@ def decideEntails {n k : ℕ} (c : Fin n → Bool)
     (ϕ : ConstraintSystem n k) (x y : Var k) : Decidable (Entails c ϕ x y)
 ```
 
-The other two have the same arguments. None requires satisfiability, positive
-arity, or an inhabited path alphabet. Each has a correctness lemma; for example,
+The other two take the same arguments, and none requires satisfiability or
+positive arity. Each has a correctness lemma; for example,
 
 ```lean
 theorem decideEntails_correct {n k : ℕ} (c : Fin n → Bool)
@@ -199,10 +201,11 @@ It is exact for semantic unsafety (`refutesB_iff_unsafe`), and every failed
 entailment admits such a certificate (`not_entails_iff_refutesB`).
 
 Given a passing path and satisfiability, the [extractors](DeciNSSE/Countermodels.lean)
-compute countermodels. `extractRegular_spec` certifies the unfolded assignment
-of `extractRegular c ϕ x y θ w : Var k → TreeGraph n`. Under finite
-satisfiability, `extractFinite_spec` certifies the corresponding finite
-assignment. `extractFinite_toTree` proves that truncation preserves the trees.
+construct countermodels: `extractRegular_spec` certifies the unfolded
+assignment of `extractRegular c ϕ x y θ w : Var k → TreeGraph n`, and under
+finite satisfiability `extractFinite_spec` certifies the corresponding finite
+assignment (`extractFinite_toTree` shows that its finite trees agree
+identically with the unfoldings of `extractRegular`).
 
 The exact transfer theorems are
 
@@ -232,87 +235,102 @@ correctness theorem named by appending `_correct`, of the form of
 
 | Interface | Declarations | Scope | Defined in |
 | --- | --- | --- | --- |
-| Main deciders | `decideEntails`, `decideEntailsReg`, `decideEntailsFin` | All arities, variances and tree classes. Uses `UpperBound.bound k`. | [Main](DeciNSSE/Main.lean) |
+| Main deciders | `decideEntails`, `decideEntailsReg`, `decideEntailsFin` | All arities, variances, and tree classes. Uses `UpperBound.bound k`. | [Main](DeciNSSE/Main.lean) |
 | Arity-one deciders | `Complexity.ArityOne.decideEntails`, `Complexity.ArityOne.decideEntailsReg`, `Complexity.ArityOne.decideEntailsFin` | Arity one only (`c : Fin 1 → Bool`), in all three domains. Only the first possible endpoint per side needs testing. | [Complexity/ArityOne](DeciNSSE/Complexity/ArityOne.lean) |
 | Certifying solver | `solve`, `solveWithFuel`, with `solve_correct` and `solveWithFuel_correct` | Every arity and variance; arbitrary trees (and hence regular trees by `entailsReg_iff_entails`). Returns checked evidence and a countermodel. | [Solver](DeciNSSE/Solver.lean) |
 
-The main deciders use the [bounded path search](DeciNSSE/UpperBound.lean).
-Both the general and unary deciders are explicit definitions. Use `letI`
-to select one locally or pass it to `@decide`. For practical queries
-import `DeciNSSE.Solver` alone.
-Neither the solver nor the standalone checker imports the tiling reduction.
+The main deciders run the [bounded path search](DeciNSSE/UpperBound.lean).
+Both the general and unary deciders are explicit definitions (use `letI` to
+select one locally, or pass it directly to `@decide`). For practical queries,
+import `DeciNSSE.Solver` alone; neither the solver nor the standalone checker
+imports the tiling reduction.
 
 ## Proof of the upper bound
 
-For a flat system on `k` variables, a certificate consists of a **side and a
-word**. First check satisfiability with `satB` (arbitrary or regular trees)
-or `satFinB` (finite trees). If the check fails, entailment holds vacuously.
-Otherwise the word passes the side test exactly when some solution
-witnesses failure on that side and word. Search both sides through length
-`UpperBound.bound k`, including the empty word.
+For a flat system on `k` variables, a refutation certificate consists of a
+**side and a word** (an *unsafe* path in the terminology of Niehren and
+Priesnitz). We first test satisfiability with `satB` (arbitrary or regular
+trees) or `satFinB` (finite trees); if the system is unsatisfiable, entailment
+holds vacuously. Otherwise, a word passes the side test iff some solution
+violates the query on that side and word, so searching both sides up to length
+`UpperBound.bound k` (including the empty word) decides entailment.
 
 ### Testing a path
 
-Give each variable two opposite signs. Reverse the label order on
-contravariant steps. On the left side take `(X,Y) = (x⁺,y⁺)`, and on the
-right take `(y⁻,x⁻)`. Either way we seek a word `w` on which `X` reaches
-top and `Y` does not. A leaf keeps its signed label on all extensions.
+Assign each variable two opposite signs, reversing the label order at
+contravariant steps. Taking `(X, Y) = (x⁺, y⁺)` on the left side and
+`(y⁻, x⁻)` on the right, both sides reduce to seeking a word `w` along which
+`X` reaches top while `Y` does not. Once a tree reaches a leaf, its signed
+label persists along every extension.
 
-At cut `i`, follow the prefix of `w` through the saturated constraints.
-Write `rᵢ` for the remaining suffix. The two rows `Aᵢ` and `Bᵢ` reached
-from `X` and the opposite of `Y` require top and at least the constructor
-label, respectively, on `rᵢ`. Let `P(v)` collect the forced top constants
-and all `Aⱼ` for which `rⱼ` is a prefix of `v`.
+At each cut `i` of `w` (with remaining suffix `rᵢ`), propagate `X` and the
+opposite of `Y` along the prefix of `w` through the saturated constraints to
+obtain two rows `Aᵢ` and `Bᵢ`: variables in `Aᵢ` must reach top along `rᵢ`,
+while those in `Bᵢ` must reach at least the constructor label. Let `P(v)`
+collect the forced top constants together with all `Aⱼ` whose suffix `rⱼ` is a
+prefix of `v` (when `i < j` and `rⱼ` is nonempty, `rⱼ ⪯ rᵢ` says that `rⱼ` is
+a *border* of `rᵢ`). A word `w` of length `m` passes iff:
 
-1. At the final cut `m`, no member of `Aₘ` may have a constructor upper bound.
-2. At each cut `i`, `P(rᵢ)` must contain no opposite of a sign in `Aᵢ ∪ Bᵢ`.
+1. **Root:** at the final cut `m`, no sign in `Aₘ` has a constructor upper bound.
+2. **Constants and comparisons:** at every cut `i`, `P(rᵢ)` contains no opposite
+   of a sign in `Aᵢ ∪ Bᵢ`.
 
-For example, with `x ≤ f(y,y)` and two covariant children, the left side
-forces top on `y` along the suffix after the first letter. The word `00`
-fails because `0` is a prefix of `00`. The word `01` passes because `1`
-is not a prefix of `01`.
+For example, for `x ≤ f(y, y)` with two covariant children, the left side
+forces top on `y` along the suffix obtained by dropping the first letter: `00`
+fails because `0` is a prefix of `00`, whereas `01` passes because `1` is not
+a prefix of `01`.
 
-[Seeds](DeciNSSE/UpperBound/Seeds.lean) proves this formulation equivalent to
-the individual constant and suffix tests (`checks_iff_seeds`). One recursion
-propagates the top demands backwards. Any new conflict would already have
-occurred one letter closer to the root (`Forward.avoids`). This proves
+[Seeds](DeciNSSE/UpperBound/Seeds.lean) shows this compact formulation
+equivalent to the individual constant and suffix-comparison tests
+(`checks_iff_seeds`). A recursion on word length propagates top demands
+backward to parent nodes, and any conflict created during propagation would
+already appear one step closer to the root (`Forward.avoids`), establishing
 both consistency and exclusion of `Y`. The resulting
 [countermodel](DeciNSSE/UpperBound/Countermodel.lean) is
-[regular](DeciNSSE/UpperBound/Regular.lean). If the system is finitely
+[regular](DeciNSSE/UpperBound/Regular.lean); when the system is finitely
 satisfiable, [finite completion](DeciNSSE/UpperBound/Finite.lean) preserves
-the witness through depth `m = |w|` and gives depth at most `m + 4*k² + 1`.
+the witness through depth `m = |w|` and produces finite trees of depth at most
+`m + 4*k² + 1`.
 
 ### Shortening a witness
 
-Extend a passing word while neither row meets a forced bottom. The first
-row is empty beyond the old endpoint. Every comparison that still matters
-already held on the old word. There are two possibilities.
+Starting from a passing word `w`, extend it one letter at a time while neither
+row hits a forced bottom. Beyond `|w|` the first row is empty (by the root
+test), so every comparison that still matters already held on `w`. Two cases
+arise:
 
-* **Extension stops.** Start a strict prefix chain of suffixes at the
-  empty suffix. For a step from `S` to a longer suffix beginning with `Sa`,
-  appending `a` to the whole word would force a bottom. The signed
-  variable responsible at the start of `S` cannot occur in either row
-  at the start of any longer suffix in the chain. Otherwise `Sa` would
-  already force a bottom inside the word. This bounds the
-  [height](DeciNSSE/UpperBound/PathCriterion.lean) by `2*k`. Split at each occurrence
-  of the final letter `c` as `X₀ c X₁ c … Xₕ c` and recurse on the block list
-  `X₁, …, Xₕ`. A chain there expands to one here with room for `c` below it.
-  Shorten shared suffixes of the surviving blocks together. This
-  [induction](DeciNSSE/Shortening.lean) preserves prefix products
-  and ensures every new comparison comes from an old one.
-* **Extension continues.** Repeat a segment between equal prefix products.
-  Keep the letter just before the earliest onset of the period, if any,
-  and shorten the prefix before it. That letter still breaks the period.
-  Truncate once all comparisons involving nonempty first rows are decided.
-  The [periodic argument](DeciNSSE/UpperBound/Periodic.lean)
-  gives length at most `N² + 3N` for `N` possible products.
+* **Extension stops at a maximal passing word.** Consider a strict prefix chain
+  of suffixes (nested borders) starting at the empty suffix. For each step from
+  `S` to a longer suffix beginning with `Sa`, appending `a` to the whole word
+  would force a bottom; the signed variable responsible at the cut before `S`
+  cannot appear in the rows before any longer suffix in the chain, since `Sa`
+  would then already force a bottom inside the word. This bounds the
+  [height](DeciNSSE/UpperBound/PathCriterion.lean) by `2 * k`. Applying a
+  *block encoding* at the final letter `c`—splitting `w = X₀ c X₁ c … Xₕ c` and
+  recursing on the block word `[X₁] … [Xₕ]`—drops the height by at least one,
+  since any nonempty suffix chain of blocks expands to a chain strictly
+  extending `c`. Shortening shared suffixes of the surviving blocks together
+  via a reversal trie ([Shortening.lean](DeciNSSE/Shortening.lean)) preserves
+  prefix products and lifts every comparison in the shortened word back to the
+  original.
+* **Extension continues indefinitely.** Two prefix products past `w` agree, and
+  repeating the intervening factor yields an *ultimately periodic* infinite
+  word of period `p ≤ N`. Keeping the letter immediately before the earliest
+  onset of period `p` (if any) and shortening the prefix before it below length
+  `N` preserves the mismatch that breaks the period, keeping all distinct
+  equal-suffix pairs inside the unchanged periodic tail. Once the upper row
+  vanishes (by cut `B = a + Np`), truncating at `B + a + p` ensures every
+  relevant comparison covers a full period inside the tail and extends to
+  equality of infinite suffixes
+  ([Periodic.lean](DeciNSSE/UpperBound/Periodic.lean)), giving length at most
+  `N² + 3N`.
 
-The products are relations on `2*k` signs, so `N ≤ 2^((2*k)^2)`.
-At height `d` the shortening bound is `(2*(N+1))^(d*(d+1)/2)`.
-[WitnessBound](DeciNSSE/UpperBound/WitnessBound.lean) gives a uniform bound
-for both cases. [Decision](DeciNSSE/UpperBound/Decision.lean) proves the
-three bounded characterizations and verifies the executable path check.
-To replay the upper bound and its dependencies in a fresh kernel, run
+Because prefix products are relations on `2 * k` signs, `N ≤ 2^((2*k)^2)`, and
+at height `d` the shortening bound is `(2*(N+1))^(d*(d+1)/2)`.
+[WitnessBound](DeciNSSE/UpperBound/WitnessBound.lean) unifies both cases into
+`2^(8*(k+1)^4)`, and [Decision](DeciNSSE/UpperBound/Decision.lean) derives the
+three bounded characterizations and verifies the executable path check. To
+replay the upper bound and its dependencies in a fresh kernel, run:
 
 ```sh
 lake build DeciNSSE.UpperBound
@@ -322,99 +340,103 @@ lake env leanchecker --fresh DeciNSSE.UpperBound
 ## Proof of the lower bound
 
 We reduce the NEXPTIME-complete problem **Succinct 3SAT** to
-**non-entailment**. A small circuit describes exponentially many clauses.
-Given a clause and a literal position, it returns the variable and the bit
-that makes the literal true.
+**non-entailment**. A small Boolean circuit describes exponentially many
+clauses: given a clause index and a literal position, it outputs the variable
+address and the truth bit that makes that literal true.
 
-A counterexample path chooses one literal per clause and ends with an
-assignment table `T`. Small automata check the clause and address sequences,
-verify each circuit evaluation and require a lookup starting with the
-resulting variable and bit. The [path test](#testing-a-path) forces
-**each lookup to be a suffix of the same table**.
+A counterexample path selects one literal per clause and ends with a single
+assignment table `T`. Small deterministic automata check the clause and
+address counters, verify each circuit evaluation, and require each clause
+lookup to begin with the resulting variable and bit. The
+[path test](#testing-a-path) then forces **every lookup to be a suffix of the
+same table `T`**.
 
-For example, `T = @01@10` stores `x₀ = 1` and `x₁ = 0`. A lookup for
-`x₁ = 0` can copy `@10`. A false claim `x₀ = 0` might try `@00@10`.
-The delimiter `#` follows each lookup and the table, so the path test
-compares the cuts before the shared tail `@10#`. Three shared variables,
-one per symbol in `@01`, turn the preceding mismatch (`0` versus `1`) into
-a conflict of opposite signs. Every false lookup has such a mismatch just
-before its longest common suffix with `T`, counting the table start as a
-distinct symbol.
+For example, `T = @01@10` encodes `x₀ = 1` and `x₁ = 0`. A valid lookup for
+`x₁ = 0` copies `@10`, whereas a false claim `x₀ = 0` might try `@00@10`.
+Because the delimiter `#` terminates each lookup and the table, the path test
+aligns the cuts immediately before their longest common suffix `@10#`. Three
+shared passive tag variables—one per symbol in `{@, 0, 1}`—turn the preceding
+mismatch (`0` vs. `1`) into a conflict of opposite signs. Every false lookup
+exposes such a mismatch immediately before its longest common suffix with `T`
+(treating the start of `T` as a distinct symbol).
 
-Thus every passing path gives one true literal per clause under the same
-assignment. Conversely, a satisfying assignment supplies all the required
-copies. Compiling the checks into flat constraints takes polynomial time
-even though the path can be exponentially long.
+Thus every passing path certifies one true literal per clause under a single
+consistent assignment, while any satisfying assignment supplies all required
+suffix copies. Compiling the automata and tag checks into flat constraints
+takes polynomial time even though the witness path can be exponentially long.
 
 ## Complexity and scope of the algorithm
 
-The exported procedures are computable definitions with compiled code. They
-implement finite searches justified by explicit bounds; a classical choice of
-a `Decidable` instance alone would not supply an executable algorithm.
-Classical reasoning is used in the proofs of the bounds and correctness.
+The exported procedures are computable definitions with compiled code: they
+implement finite searches backed by explicit bounds (whereas a classical
+`Decidable` instance alone would not provide an executable algorithm), while
+using classical reasoning only inside the soundness and bound proofs.
 
-The main deciders search by increasing path length, starting at the empty
-path. This establishes computability. The [solver](#lean-solver) normally
-finds a certificate well before the exhaustive bound.
+The main deciders search by increasing path length starting from the empty
+word, establishing decidability and computability; in practice, the
+[solver](#lean-solver) typically finds a compact certificate long before the
+worst-case bound.
 
-[Complexity.lean](DeciNSSE/Complexity.lean) collects the combinatorial content
-of the complexity bounds; the complexity classes themselves (such as Turing
-machines and polynomial-time verification) are not formalized.
+[Complexity.lean](DeciNSSE/Complexity.lean) packages the combinatorial core of
+the complexity bounds; complexity classes themselves (such as Turing machines
+and polynomial-time verification) are proved on paper rather than formalized.
 
-* **Singly exponential witnesses (coNEXPTIME upper bound).** The theorems
-  `UpperBound.not_entails_iff_bounded`, `UpperBound.not_entailsReg_iff_bounded`
-  and `UpperBound.not_entailsFin_iff_bounded` characterize non-entailment by
-  satisfiability in the chosen domain and a certificate of length at most
-  `2 ^ (8 * (k + 1) ^ 4)`. Guess a side and a word of length `m` within
-  this bound. Compute the rows by successive relational images, then check
-  all suffix pairs in `O((m+1)^3)` letter comparisons. Verification is
-  polynomial in the explicit input and word lengths.
-* **Succinct 3SAT (coNEXPTIME lower bound).** The [reduction](#proof-of-the-lower-bound)
-  maps a satisfiable formula to a failed entailment and an unsatisfiable
-  formula to a valid entailment, even for systems with a finite solution.
+* **Singly exponential witnesses (coNEXPTIME upper bound).**
+  `UpperBound.not_entails_iff_bounded`,
+  `UpperBound.not_entailsReg_iff_bounded`, and
+  `UpperBound.not_entailsFin_iff_bounded` characterize non-entailment by
+  satisfiability in the chosen domain together with a witness word of length
+  at most `2 ^ (8 * (k + 1) ^ 4)`. Nondeterministically guessing a side and a
+  word of length `m` within this bound, updating the rows iteratively by
+  relational image, and checking all suffix comparisons in `O((m + 1)^3)`
+  letter operations runs in time polynomial in the input size and `m`.
+* **Succinct 3SAT (coNEXPTIME lower bound).** The
+  [reduction](#proof-of-the-lower-bound) maps a satisfiable formula to a
+  failed entailment and an unsatisfiable formula to a valid entailment, even
+  for systems with a finite solution.
   [Succinct.lean](DeciNSSE/LowerBound/Succinct.lean) proves the lookup
   equivalence (`LowerBound.Succinct.sat_iff_certificate`) given the decoded
-  literals and the local checks. The construction of the automata and
-  their translation to constraints are proved in [Section 4](paper/sections/lower-bound.tex)
-  for products and extended in [Appendix B](paper/sections/app-general.tex).
-* **Independent Lean reduction from torus tiling.** For every arity `n ≥ 2` and
-  every variance, the reduction from torus tiling produces a finitely
-  satisfiable system. When the initial word fits on row zero, the system entails
-  its query over arbitrary, regular, and finite trees iff the torus has no tiling
-  extending that word (`LowerBound.torusSystem_correct`). For `t` tiles, unary
-  exponent `p`, and a word of length `r` fitting row zero, setting
-  `m = 65536 * (p + 1) ^ 2 * (t ^ 3 + 6) ^ 3 * (r + 1)` yields at most
+  literals and local checks; the automata and their compilation into flat
+  constraints are proved in [Section 4](paper/sections/lower-bound.tex) for
+  products and extended in [Appendix B](paper/sections/app-general.tex).
+* **Independent Lean reduction from torus tiling.** For every arity `n ≥ 2`
+  and every variance, the torus-tiling reduction produces a finitely
+  satisfiable system that entails its query over arbitrary, regular, and
+  finite trees iff the torus has no tiling extending the given initial word
+  on row zero (`LowerBound.torusSystem_correct`). For `t` tiles, unary
+  exponent `p`, and an initial word of length `r` fitting on row zero,
+  setting `m = 65536 * (p + 1) ^ 2 * (t ^ 3 + 6) ^ 3 * (r + 1)` gives at most
   `18 * m + 8` variables and `128 * (n + 1) * (m + 1) ^ 2` literals
-  (`LowerBound.torusSystem_size`). The initial-word family takes `p = r + 1`
+  (`LowerBound.torusSystem_size`). The initial-word family sets `p = r + 1`
   (`LowerBound.initialWordSystem_correct`, `LowerBound.initialWordSystem_size`).
   Its NEXPTIME-hardness for a fixed domino system is cited from Tobies,
   *Complexity Results and Practical Algorithms for Logics in Knowledge
-  Representation* (2001), Corollary 5.14. Neither the hardness of the torus
-  problem nor the polynomial running time of the reduction is formalized.
-  [LowerBound/Source.lean](DeciNSSE/LowerBound/Source.lean),
-  [LowerBound/Reduction.lean](DeciNSSE/LowerBound/Reduction.lean)
-* **Arity one.** Every pair of cuts in order is a suffix comparison, so
-  truncating to the first endpoint allowed by the upper row preserves a
-  witness. That row alone has at most `2^(2*k)` values. The specialized
-  [unary procedures](DeciNSSE/Complexity/ArityOne.lean) scan for the first
+  Representation* (2001), Corollary 5.14; neither the hardness of torus
+  tiling nor the polynomial running time of the reduction is formalized.
+  ([LowerBound/Source.lean](DeciNSSE/LowerBound/Source.lean),
+  [LowerBound/Reduction.lean](DeciNSSE/LowerBound/Reduction.lean))
+* **Arity one.** Every pair of cuts in order forms a suffix comparison, so
+  truncating to the first endpoint permitted by the upper row preserves any
+  witness; that row takes at most `2^(2*k)` values. The specialized
+  [unary procedures](DeciNSSE/Complexity/ArityOne.lean) scan for this first
   endpoint and test at most one word per side (`firstEndpoint_spec`).
-* **Long witnesses.** For a covariant constructor of any arity `n ≥ 2` and any `k`,
-  the system `Complexity.ExpLowerBound.counterSystem n k` has `9 * k + 31`
-  variables, a finite solution, and no entailment in any domain, and its shortest
-  counterexample word has length exactly `2 * (k + 1) * 2 ^ k` among words
-  accepted by `refutesB`
-  (`Complexity.ExpLowerBound.counterSystem_shortest_refutesB`). Every answer of
-  the Lean solver on it is a refutation at least that long
+* **Long witnesses.** For a covariant constructor of any arity `n ≥ 2` and
+  any `k`, the system `Complexity.ExpLowerBound.counterSystem n k` has
+  `9 * k + 31` variables, admits a finite solution, fails entailment in every
+  domain, and has shortest `refutesB`-accepted witness of length exactly
+  `2 * (k + 1) * 2 ^ k`
+  (`Complexity.ExpLowerBound.counterSystem_shortest_refutesB`). Every answer
+  returned by the Lean solver on it is a refutation of at least that length
   (`Complexity.ExpLowerBound.counterSystem_result`).
-  [Complexity/ExpLowerBound.lean](DeciNSSE/Complexity/ExpLowerBound.lean)
+  ([Complexity/ExpLowerBound.lean](DeciNSSE/Complexity/ExpLowerBound.lean))
 
-Together the bounds show that **non-entailment is NEXPTIME-complete
+Together, these bounds establish that **non-entailment is NEXPTIME-complete
 and entailment is coNEXPTIME-complete** under polynomial-time many-one
-reductions for every arity `n ≥ 2` and every variance. This holds over
-arbitrary, regular, and finite trees.
+reductions for every fixed arity `n ≥ 2` and every variance, over arbitrary,
+regular, and finite trees.
 
-The theorem covers one constructor with any finite arity and any variance map.
-It does not cover arbitrary signatures with multiple constructors.
+The theorem covers a single constructor of any finite arity and variance; it
+does not cover signatures with multiple constructors.
 
 ## Lean solver
 
@@ -429,8 +451,8 @@ theorem solve_correct :
   (solve c ϕ x y).answer = true ↔ Entails c ϕ x y
 ```
 
-and `solveWithFuel_correct`, the same statement for every search budget,
-terminal window, and countermodel setting.
+and `solveWithFuel_correct`, which proves the same equivalence for every search
+budget, lookahead window, and countermodel setting.
 
 ```sh
 lake build nsse nsse-check
@@ -472,11 +494,12 @@ entail the query), `used_fallback`, and a `certificate`:
 | `refutation` | false | A side, `"left"` or `"right"`, and a word passing the path test. |
 | `complete` | true | No certificate: the fallback decider answered. |
 
-A negative answer also has a `countermodel`: an array indexed by variables,
-each entry a graph with a `root` and `nodes`. Nodes are `["B"]`, `["T"]`, or
-`["F", child0, …]`, with indices local to the graph. Its unfolding satisfies
-every constraint and violates the query. Elapsed time is written to standard
-error; malformed input or invalid arguments exit with status 2.
+A negative answer also includes a `countermodel`: an array indexed by
+variables, where each entry is a graph with a `root` and `nodes` (`["B"]`,
+`["T"]`, or `["F", child0, …]`, with indices local to the graph). Its
+unfolding satisfies every constraint and violates the query. Elapsed time is
+written to standard error; malformed input or invalid arguments exit with
+status 2.
 
 Options may appear before or after `problem.json`:
 
@@ -504,39 +527,41 @@ Options may appear before or after `problem.json`:
 `sh examples/check.sh` solves all nine examples (including full regular
 countermodel extraction on negative instances), checks the answers, and
 verifies each certificate with `nsse-check`. [SolverExamples](Tests/SolverExamples.lean)
-also tests forged certificates, nonempty periods, pruning and zero-fuel fallback.
+also tests forged certificates, nonempty periods, pruning, and zero-fuel fallback.
 
 ### How it works
 
-The solver works directly on signed paths. At each cut it stores two bit
-masks, `A` for top demands and `C = A ∪ B` for all demands. Both advance by
-taking images under the same precomputed relation for the next letter.
-A forced bottom in `C` or an opposite pair across `A` and `C` at the same
-cut rules out the entire branch. A constructor upper bound merely rules
-out stopping at the current cut.
+The solver operates directly on signed paths. At each cut it maintains two bit
+masks—`A` for top demands and `C = A ∪ B` for all demands—advancing both by
+relational image under the precomputed relation for the next letter. A forced
+bottom in `C` or an opposite pair across `A` and `C` at the same cut rules out
+the entire branch, whereas a constructor upper bound only prevents stopping at
+the current cut.
 
-[Search](DeciNSSE/Solver/Search.lean) alternates three strategies on both sides.
+[Search](DeciNSSE/Solver/Search.lean) alternates three strategies on both sides:
 
-1. Breadth-first search tries a representative word per distinct pair of rows.
-2. Iterative deepening retains the word and a mask of still-matching periods.
-   This distinguishes paths such as `00` and `01` with identical final rows.
-3. The prover tries to cover all paths by a finite set of cut histories.
-   When a word escapes the cover, it either refutes the query or reveals
-   a periodic conflict. The prover adds the corresponding lassos and
-   tries again. It starts at window zero and uses the requested lookahead
-   only after refinement.
+1. Breadth-first search explores one representative word per distinct pair of rows.
+2. Iterative deepening retains the word and a bit mask of active periods,
+   distinguishing paths such as `00` and `01` that share identical final rows.
+3. The prover attempts to cover all paths by a finite set of cut histories.
+   Whenever a word escapes the cover, it either refutes the query or exposes a
+   periodic conflict; the prover adds the corresponding lassos and retries,
+   starting at window zero and applying the requested lookahead only after
+   refinement.
 
-The [packed checker](DeciNSSE/Checker/PackedCheck.lean) verifies every
-candidate. `Checker.passes_iff` and `Checker.checkPathPacked_iff` connect
-its single scan of the prefix rows to the path criterion.
-Search and verification share the [cover transition](DeciNSSE/Certificates/CoverAutomaton.lean).
-The checker recomputes each listed state independently of the search hash sets.
+Every candidate is verified by the
+[packed checker](DeciNSSE/Checker/PackedCheck.lean), where `Checker.passes_iff`
+and `Checker.checkPathPacked_iff` connect its single prefix scan to the path
+criterion. Search and verification share the
+[cover transition](DeciNSSE/Certificates/CoverAutomaton.lean), and the checker
+recomputes each listed state independently of the search hash sets.
 
 If the search budget expires or a proposed certificate fails validation,
-`Solver.fallback` searches by increasing length through `UpperBound.bound k`.
-It prunes a prefix only when both sides are blocked and returns a passing
-word as soon as it finds one. The fallback can still exhaust memory
-or run for a very long time. Fuel limits search turns, not total time.
+`Solver.fallback` enumerates words by increasing length up to
+`UpperBound.bound k`, pruning a prefix only when both sides are blocked and
+returning a passing word as soon as one is found. Note that fuel limits search
+turns rather than wall-clock time, so the fallback can still run for a long
+time or exhaust memory.
 
 Countermodel extraction ([Solver/Graph.lean](DeciNSSE/Solver/Graph.lean),
 [Solver/Extraction.lean](DeciNSSE/Solver/Extraction.lean)) compacts the typed
@@ -546,11 +571,11 @@ equivalence to `extractRegular` (`Solver.extractReachable_unfold`).
 
 ### Checking certificates
 
-`nsse-check problem.json certificate.json` checks a certificate produced by
-`nsse` or by another tool. The second file is either a complete `nsse` result
-or a bare certificate. A positive fallback answer
-(`{"kind":"complete"}`) has no separate certificate. A negative fallback answer
-includes a checkable refutation. Examples of the three checkable forms follow.
+`nsse-check problem.json certificate.json` verifies a certificate produced by
+`nsse` or by another tool; the second file may be either a complete `nsse`
+output or a bare certificate. A positive fallback answer (`{"kind":"complete"}`)
+carries no separate certificate, whereas a negative fallback answer includes a
+checkable refutation. The three checkable certificate forms are:
 
 ```json
 {"kind":"unsat"}
@@ -560,21 +585,20 @@ includes a checkable refutation. Examples of the three checkable forms follow.
  "right":{"window":0,"lassos":[],"state_witnesses":[[],[0],[1]]}}
 ```
 
-The last object illustrates the schema; a real cover lists the witness words of
-a closed covering automaton for the particular problem. Success prints
-`VERIFIED` to stdout and exits with status 0; rejection prints a reason to
-stderr and exits with status 1; file or usage errors print diagnostics to
-stderr and exit with status 2.
+The last object illustrates the schema; an actual cover lists the witness words
+of a closed covering automaton for the given problem. Success prints `VERIFIED`
+to stdout (exit status 0); rejection prints a reason to stderr (exit status 1);
+file or usage errors print diagnostics to stderr (exit status 2).
 
-Words are arrays of letters smaller than the arity. A cover has a
+Words are arrays of letters smaller than the arity. A cover specifies a
 natural-number `window`, a list `lassos` of objects `{"stem": u, "period": v}`
-with nonempty `v`, and a list `state_witnesses` of words. Lean computes every
-cover state from its witness word. A lasso requires a conflict between
-the cuts after `u` and `u ++ v`. The checker verifies initial membership,
-coverage of every listed state, and closure under all child positions.
-A local conflict, a constructor bound, a pending suffix comparison or a
-completed lasso rules out a witness at that state. A blocked prefix stays
-fixed because none of its extensions can pass.
+with nonempty `v`, and a list `state_witnesses` of words from which Lean
+recomputes every cover state. Each lasso requires a conflict between the cuts
+after `u` and `u ++ v`. The checker verifies initial membership, coverage of
+every listed state, and closure under all child positions; at each state, a
+witness is ruled out by a local conflict, a constructor upper bound, a pending
+suffix comparison, or a completed lasso, while a blocked prefix stays fixed
+because no extension can pass.
 
 `Certificates.checkEntailment_sound` and `Certificates.checkRefutation_sound` in
 [Certificates.lean](DeciNSSE/Certificates.lean) prove `Entails` or its negation
@@ -638,10 +662,10 @@ serialization. `solve_correct`, `solveWithFuel_correct`, and
   extension*, extends the arbitrary-tree result to an explicit top for the
   same product; contravariant arguments, and hence arrows, are not covered.
 
-The main deciders and the practical solver use the same path criterion.
-The countermodel extractor uses the spine construction to materialize
-graphs after a refutation. The automata used to prove the
-independent tiling lower bound are confined to that reduction.
+In our development, the main deciders and the certifying solver share the same
+path criterion, countermodel extraction materializes regular graphs via the
+spine construction after a refutation, and the automata used for the
+independent tiling lower bound are confined strictly to that reduction.
 
 ## Building and checking
 
@@ -728,9 +752,9 @@ proof starts in `Main`, and the executable search starts in `Solver`.
 
 | Module | Namespace | Purpose |
 | --- | --- | --- |
-| [Data](DeciNSSE/Data): Words, Delimited, Saturation, Periodic | top level, `Words`, `Saturation` | Word operations, marker alignment, finite-set saturation and periodic streams |
-| [Shortening](DeciNSSE/Shortening.lean) and [Shortening/](DeciNSSE/Shortening) | `Shortening` | Suffix dictionaries, prefix products and the induction on suffix height |
-| [UpperBound](DeciNSSE/UpperBound.lean) and [UpperBound/](DeciNSSE/UpperBound) | `UpperBound` | Path criterion, countermodels, witness bound and bounded search |
+| [Data](DeciNSSE/Data): Words, Delimited, Saturation, Periodic | top level, `Words`, `Saturation` | Word operations, marker alignment, finite-set saturation, and ultimately periodic streams |
+| [Shortening](DeciNSSE/Shortening.lean) and [Shortening/](DeciNSSE/Shortening) | `Shortening` | Suffix dictionaries, prefix products, and the induction on suffix height |
+| [UpperBound](DeciNSSE/UpperBound.lean) and [UpperBound/](DeciNSSE/UpperBound) | `UpperBound` | Path criterion, countermodels, witness bound, and bounded search |
 | [Semantics](DeciNSSE/Semantics): Label, Tree, Finite, Regular, Order, Normalization, Safety, Characterization | top level, `Label`, `Tree`, `FiniteTree`, `TreeGraph`, `Safety`, `Characterization` | Labels, trees, finite terms, regular graphs, variance order, normalization, safety witnesses, and fixed-point/domain characterizations |
 | [Constraints](DeciNSSE/Constraints): Basic, Closure, PathBounds, Signed, SignDuality, Signs, Safety, RankedExtension, Expressibility | top level, `Covariant`, `Closure`, `PathBounds`, `SignDuality`, `Signs`, `Ranked`, `Characterization` | Flat syntax, satisfaction, entailment, closure, path bounds, signed translation, sign duality, ranked extensions, and flat expressibility |
 | [Satisfiability](DeciNSSE/Satisfiability): LeastShape, BoundSets, ShapeGraph, Cycle, Finite, Decide, VarianceShape, Variance | top level, `PathDecision`, `FiniteSat`, `SignDuality` | Least shapes, bound sets, shape and variance graphs, label/cycle clashes, and finite/arbitrary satisfiability tests |
@@ -742,7 +766,7 @@ proof starts in `Main`, and the executable search starts in `Solver`.
 | [Main](DeciNSSE/Main.lean) | top level | The three main decision procedures (`decideEntails`, `decideEntailsReg`, `decideEntailsFin`) |
 | [Countermodels](DeciNSSE/Countermodels.lean) | top level | Computable regular and finite countermodels |
 | [Certificates](DeciNSSE/Certificates.lean) and [Certificates/CoverAutomaton](DeciNSSE/Certificates/CoverAutomaton.lean) | `Certificates` | Certificate formats, covering automata with lassos, specification checkers, and soundness proofs |
-| [Checker](DeciNSSE/Checker): BitSet, Closure, Rows, Path, PackedCheck | `Checker`, `Checker.BitSet` | Packed closure, signed relation images, cut comparisons and verified checkers |
+| [Checker](DeciNSSE/Checker): BitSet, Closure, Rows, Path, PackedCheck | `Checker`, `Checker.BitSet` | Packed closure, signed relation images, cut comparisons, and verified checkers |
 | [Solver](DeciNSSE/Solver.lean) and [Solver/](DeciNSSE/Solver): Search, Graph, Extraction | top level, `Solver`, `Solver.Search`, `Solver.Graph` | Certifying solver, search heuristics, typed-state graph compaction, and reachable regular countermodel extraction |
 | [CLI](DeciNSSE/CLI): Json, CheckMain, SolveMain | `CLI.Json`, `CLI.CheckMain`, `CLI.SolveMain` | JSON serialization/parsing and the `nsse-check` and `nsse` executables |
 | [Tests](Tests.lean) and [Tests/](Tests): PathExamples, ShorteningExamples, SolverExamples, TilingExamples, RejectionExamples, UnaryExamples | `UpperBound.Examples`, `Shortening.Examples`, `Solver.Examples`, `LowerBound.Examples`, `Complexity.ExpLowerBound.Rejection`, `Complexity.ArityOne` | Checks for path certificates, shortening, tiling, rejection systems, and arity one |
@@ -751,10 +775,12 @@ The root module `DeciNSSE.lean` imports the proof library and the solver. Every
 module under `DeciNSSE/` is reachable from `import DeciNSSE` except the CLI
 front ends under `DeciNSSE/CLI/`, which Lake's executable targets `nsse-check`
 and `nsse` build. The folder [examples](examples) holds the solver examples and
-`check.sh`. The folder [paper](paper) holds the LaTeX sources of the paper and
-the compiled [main.pdf](paper/main.pdf). Run `make -C paper` for all three PDFs.
-Use `make -C paper upper` for the [upper bound](output/pdf/upper-bound.pdf)
-or `make -C paper lower` for the [lower bound](output/pdf/lower-bound.pdf).
+`check.sh`. The folder [paper](paper) holds the LaTeX sources of the paper and the
+compiled [main.pdf](paper/main.pdf). Run `make -C paper` to build all three
+PDFs: [main.pdf](paper/main.pdf) and the standalone
+[upper-bound](output/pdf/upper-bound.pdf) and
+[lower-bound](output/pdf/lower-bound.pdf) notes (or build a single note with
+`make -C paper upper` or `make -C paper lower`).
 
 ## License
 

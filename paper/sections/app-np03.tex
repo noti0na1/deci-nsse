@@ -1,15 +1,16 @@
 \section{A Counterexample to Proposition 16 of Niehren and Priesnitz}
 \label{app:np03}
 
-The direction of the reduction matters. Starting with a subtype query,
+The direction of the reduction matters. Starting from a subtype query,
 Niehren and Priesnitz construct two automata whose universality tests
-entailment. Going back, their Proposition~16 claims that a construction
-$J$ recovers the language of a given restricted automaton $P$ as the
-language of the left automaton of $J(P)$. We give a counterexample in
-which every state has a successor on each letter. On input $1$, two
-different runs reach $A$ and $B$. The back-translation pairs the first
-run's left coordinate with the second run's right coordinate. This
-allows the reconstructed automaton to accept $11$, which $P$ rejects.
+entailment. In the converse direction, their Proposition~16 claims that
+a construction $J$ recovers the language of a given restricted automaton
+$P$ as the language of the left automaton of $J(P)$. We exhibit a
+counterexample in which every state has a successor on each letter: on
+input $1$, two distinct runs reach $A$ and $B$, and the back-translation
+pairs the first run's left coordinate with the second run's right
+coordinate, allowing the reconstructed automaton to accept $11$ even
+though $P$ rejects it.
 
 We use the numbering and double underlines of the authors' manuscript
 of 12 February 2003 \cite{NiehrenPriesnitz03}, abbreviated NP03. Our
@@ -154,22 +155,22 @@ has a lower constructor bound. Consequently
 \]
 
 Case~(3d) of the proof of Proposition~16 writes the entry state as
-$(l_{q_i},r_{q_i})$. This assumes both coordinates followed the same
-run. The state $(l_A,r_B)$ shows exactly where the assumption fails.
-Only the run through $A$ can continue to $C$, but the P-edge returns
-to $B$. Shuffledness tests endpoints reached on the same word and
-does not apply to $B$ and $C$, reached at different cuts.
+$(l_{q_i},r_{q_i})$, implicitly assuming that both coordinates followed
+the same run. The state $(l_A,r_B)$ pinpoints where this assumption
+fails: only the run through $A$ can continue to $C$, yet the P-edge
+returns to $B$, and shuffledness constrains endpoints reached on the
+same word rather than $B$ and $C$, which are reached at different cuts.
 
 \subsection{Consequences}
 
-The construction in the proof of NP03's Theorem~4 sends a nonuniversal
-automaton to a valid judgment. It therefore cannot establish that
-reduction. The converse direction of Theorem~1 and the use of that
-direction in Corollary~1 also require a different argument. The
-corresponding statements in \cite{Priesnitz04} are Proposition~9.1,
-Theorems~9.1 and~5.1, and Corollary~5.1. This example refutes the
-language identity and the proposed construction. It leaves open the
-possibility of a different reduction.
+The construction in the proof of NP03's Theorem~4 maps a nonuniversal
+automaton to a valid entailment judgment and therefore cannot establish
+that reduction; the converse direction of Theorem~1 and its use in
+Corollary~1 likewise require a different argument. The corresponding
+statements in \cite{Priesnitz04} are Proposition~9.1, Theorems~9.1
+and~5.1, and Corollary~5.1. This counterexample refutes the stated
+language identity and proposed construction while leaving open the
+existence of an alternative reduction.
 
 The forward direction (NP03, Theorem~2) precedes the back-translation
 and suffices for the application to word equations in Corollary~2.

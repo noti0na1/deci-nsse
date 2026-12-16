@@ -1,67 +1,97 @@
 \subsection{Finite trees}\label{sec:finite-completion}
-The regular solution may have infinite branches. Simply cutting all
-trees at the same depth can violate a literal, because its two sides
-relate positions one level apart. We need to know when a constructor
-is forced to remain and when we may replace it by a leaf.
+The regular solution of \cref{sec:countermodel} may have infinite
+branches. Simply truncating all trees at a uniform depth can violate a
+constructor literal, since its two sides compare positions one level
+apart. We therefore identify which $f$-nodes must remain constructors
+and replace the rest by leaves.
 
-Start from all pairs $(z,z)$ and follow an upper edge $U_a$ on the first
-coordinate and a lower edge $L_a$ on the second, with the same letter $a$.
-A reachable cycle gives arbitrarily long paths from some $(z,z)$. At each
-proper prefix the first coordinate has an upper bound and the second a
-lower bound. Thus the label of $z$ there is both at most and at least $f$,
-precluding a finite solution.
+Form the directed \emph{pair graph} on $V\times V$ with an edge
+$(p,q)\xrightarrow{a}(p',q')$ whenever $p\,U_a\,p'$ and $q\,L_a\,q'$ for
+the same letter $a\in\{0,1\}$. A cycle reachable from a diagonal vertex
+$(z,z)$ yields arbitrarily long words $w_n$ with $\{z\}U_{w_n}$ and
+$\{z\}L_{w_n}$ both nonempty. At every proper prefix $u\prec w_n$ in any solution $\sigma$, some
+$p\in\{z\}U_u$ lies in $D_U$ (giving $h_z(u)\le h_p(\eps)\le f$) and
+some $q\in\{z\}L_u$ lies in $D_L$ (giving $h_z(u)\ge h_q(\eps)\ge f$),
+so $h_z(u)=f$ and $w_n\in\dom(\sigma(z))$ for arbitrarily large $n$;
+hence no finite solution exists.
 
-Otherwise we make the solution finite while preserving all labels through
-depth $m=|w|$. A path of length $d$ through the bounds can propagate
-a choice at depth $m+d$ back into this protected part of the tree.
-At $u$, let $v$ be the prefix of length $\max(0,|u|-m)$.
-Call $\Top$ blocked for $z$ if $\{z\}U_v\ne\varnothing$, and $\Bot$ blocked
-if $\{z\}L_v\ne\varnothing$. Replace an $f$ by $\Top$ if $\Top$ is
-unblocked, otherwise by $\Bot$ if $\Bot$ is unblocked. Keep $f$ when
-both are blocked.
+Otherwise, starting from the regular countermodel $\sigma$ on $w$ (of
+length $m=|w|$), we make every tree finite while keeping all labels
+through depth $m$ unchanged. For each word $u$, let $v_u$ be its prefix
+of length $\max(0,|u|-m)$ (a path of length $|u|-m$ through the bounds
+could propagate a leaf at $u$ back into the protected depth-$m$ region).
+For $z$ at $u$, call $\Top$ \emph{blocked} if $\{z\}U_{v_u}\ne\varnothing$
+and $\Bot$ \emph{blocked} if $\{z\}L_{v_u}\ne\varnothing$. When
+$|u|\le m$, we have $v_u=\eps$ and $z\in\{z\}U_\eps\cap\{z\}L_\eps$, so
+both leaves are blocked. Now keep every old leaf unchanged, and replace
+each old $f$ by $\Top$ if $\Top$ is unblocked, otherwise by $\Bot$ if
+$\Bot$ is unblocked, keeping $f$ only when both are blocked.
 
-To check an upper edge $p\,U_a\,q$, consider $p$ at $au$ and $q$ at $u$.
-If $\Top$ is blocked for $q$, it is blocked for $p$ by prepending the edge.
-If $\Bot$ is blocked for $p$, it is blocked for $q$ by cancellation
-\eqref{eq:cancellation}. Indeed, a lower path from $p$ starting with $a$
-can continue from $q$ after that first step. Within depth $m$ both labels
-are blocked anyway. Thus when both old labels were $f$, the new label on
-the left is at most the new label on the right. For a lower edge the two
-implications reverse, giving the opposite inequality. Comparisons involving
-an old leaf persist. Trim below the first leaves. Every common node
-of the trees compared by a literal still satisfies \eqref{eq:order},
-and the witness is unchanged.
+To verify an upper literal $p\le f(q_0,q_1)$, compare the modified
+labels of $p$ at $au$ and $q=q_a$ at $u$ (note $p\,U_a\,q$). If
+$|u|<m$, then $|u|,|au|\le m$, so neither label changes. If $|u|\ge m$,
+then $v_{au}=a\,v_u$, and: (i)~if $\Top$ is blocked for $q$ at $u$, then
+$\{p\}U_{a\,v_u}\supseteq\{q\}U_{v_u}\ne\varnothing$, blocking $\Top$
+for $p$ at $au$; (ii)~if $\Bot$ is blocked for $p$ at $au$, then some
+$r$ has $p\,L_a\,r$ and $\{r\}L_{v_u}\ne\varnothing$, so cancellation
+\eqref{eq:cancellation} gives $r\mathrel E q$ and hence
+$\{q\}L_{v_u}\supseteq\{r\}L_{v_u}\ne\varnothing$, blocking $\Bot$ for
+$q$ at $u$. Thus when both old labels were $f$, the new label on the
+left is at most that on the right: a new $\Top$ on the left leaves
+$\Top$ unblocked on the right (giving $\Top$), and a kept $f$ on the
+left blocks $\Bot$ on the right (ruling out $\Bot$). Whenever either old
+label was a leaf, the old inequality persists since old leaves stay
+fixed. Lower literals hold dually, with the two implications reversed.
+Trimming each variable's modified map below its first leaves defines
+trees $\sigma'(z)$. All labels through depth $m$ stay unchanged,
+preserving constants, root conditions and the witness on $w$, and every
+common node of trees compared by a literal satisfies \eqref{eq:order}.
 
-A remaining $f$ beyond depth $m+k^2$ would yield a path in the pair graph
-long enough to repeat a vertex. The depth is therefore at most $m+k^2+1$.
-Use $m=0$ for satisfiability alone. This completes \cref{thm:short}.
+At any word $u$ of length $m+k^2$, we have $|v_u|=k^2$. If some $z$ kept
+$f$ at $u$, both $\{z\}U_{v_u}$ and $\{z\}L_{v_u}$ would be nonempty,
+giving a $k^2$-edge path ($k^2+1$ vertices) from $(z,z)$ in the
+$k^2$-vertex pair graph and hence a cycle. Thus every remaining $f$-node
+has depth below $m+k^2$, so every trimmed tree $\sigma'(z)$ has depth at
+most $m+k^2$. Applying this with $m=0$ to the constant-only regular solution gives a
+finite solution for satisfiability alone. This completes the proof of
+\cref{thm:short}.
 
 \subsection{Decision and transfer between tree classes}\label{sec:decision}
 
 \begin{theorem}[Decision procedure]\label{thm:correct}
-For each tree class, non-entailment is equivalent to satisfiability in that
-class and a word of length at most $2^{8(k+1)^4}$ passing
-\eqref{eq:criterion} for the query or its dual. In particular,
+For each tree class $\Cls$, $\phi\not\entails_{\Cls} x\le y$ holds iff
+$\phi$ is satisfiable in $\Cls$ and some word of length at most
+$2^{8(k+1)^4}$ passes \eqref{eq:criterion} for $x\le y$ or its dual. In
+particular,
 \begin{equation}\label{eq:transfer}
  \phi\entails_{\mathrm{reg}}x\le y\iff\phi\entails x\le y,\qquad
  \phi\entails_{\mathrm{fin}}x\le y\iff\lnot\Sat_{\mathrm{fin}}(\phi)\ \lor\ \phi\entails x\le y .
 \end{equation}
 \end{theorem}
 \begin{proof}
-If the constant check fails, or the pair graph has a reachable cycle in the
-finite case, the system is unsatisfiable. Otherwise start the construction
-with $P_\top(v)=F_\top$ and $P_\bot(v)=F_\bot$ to obtain a solution.
-By \cref{thm:short} a failing query has a short witness, which passes
-\eqref{eq:criterion} on the corresponding side. Conversely, a passing
-word yields a countermodel on that same word in every class where the system
-is satisfiable. This also proves \eqref{eq:transfer}.
+If the constant test fails, or (in the finite case) the pair graph has a
+cycle reachable from the diagonal, then $\phi$ is unsatisfiable in
+$\Cls$. Otherwise, running \cref{sec:countermodel} with
+$P_\top(v)=F_\top$ and $P_\bot(v)=F_\bot$ (plus
+\cref{sec:finite-completion} with $m=0$ in the finite case) yields a
+solution in $\Cls$. If $\phi\not\entails_{\Cls}x\le y$, then $\phi$ is
+satisfiable in $\Cls$ and \cref{thm:short} gives a witness of length at
+most $2^{8(k+1)^4}$, passing \eqref{eq:criterion} on the corresponding
+side. Conversely, whenever $\phi$ is satisfiable in $\Cls$, any word
+passing \eqref{eq:criterion} yields a countermodel in $\Cls$ on that
+same word. Since the constant test characterizes satisfiability over
+both arbitrary and regular trees, \eqref{eq:transfer} follows
+immediately.
 \end{proof}
 
-Thus one can decide entailment by enumerating the bounded words, including
-$\eps$, on both sides. The finite satisfiability check matters. For
-$\phi=\{x\le f(x,x),\ f(x,x)\le x\}$ and fresh $y$, finite entailment of
-$x\le y$ holds vacuously. The infinite full binary tree for $x$ and $\Bot$
-for $y$ give a regular countermodel.
+Entailment is thus decidable by checking satisfiability in the chosen
+class and enumerating all words of length at most $2^{8(k+1)^4}$
+(including $\eps$) against \eqref{eq:criterion} on both sides. The
+finite-satisfiability guard in \eqref{eq:transfer} cannot be omitted:
+for $\phi=\{x\le f(x,x),\ f(x,x)\le x\}$ and a fresh variable $y$, we
+have $\phi\entails_{\mathrm{fin}}x\le y$ vacuously (no finite solution
+exists), whereas assigning the infinite full binary tree to $x$ and
+$\Bot$ to $y$ gives a regular countermodel.
 
 \begin{theorem}[Upper bound]\label{thm:complexity}
 Over each tree class, non-entailment for a flat system on $k$ variables
@@ -70,14 +100,20 @@ $2^{O(k^4)}\cdot\operatorname{poly}(\insize\phi)$, where $\insize\phi$
 counts the variables, literals and query.
 \end{theorem}
 \begin{proof}
-Saturation adds at most $k^2$ pairs and each round scans polynomially many
-pairs of edges and variables. The finite test uses reachability and cycle
-detection on $k^2$ vertices. Guess the certificate of \cref{thm:correct}.
-For a guessed word of length $m$, update the two rows at each cut by
-taking relational images under the next letter. Check the root and
-constant tests and test $A_j\cap B_i$ whenever $r_j\pre r_i$.
-Each prefix test compares at most $m$ letters, so verification takes
-$(m+1)^3\cdot\operatorname{poly}(\insize\phi)$ time. Substituting $m\le 2^{8(k+1)^4}$
-gives the bound. For nested binary terms, \cref{prop:flattening} gives
-$k=O(\insize\phi)$ after flattening, which suffices for NEXPTIME membership.
+Computing $E$ by saturation adds at most $k^2$ pairs, each round
+scanning polynomially many pairs of edges and variables; forming
+$U_a,L_a,F_\top,F_\bot,D_U,D_L$, testing constants, and (in the finite
+case) checking cycle reachability on the $k^2$-vertex pair graph all
+take $\operatorname{poly}(\insize\phi)$ time. To decide non-entailment
+nondeterministically, verify satisfiability in the chosen class, then
+guess a side and a word $w$ of length $m\le 2^{8(k+1)^4}$ as in
+\cref{thm:correct}. Update both rows iteratively at each cut by taking
+relational images under the next letter, check the root and constant
+tests, and check $A_j\cap B_i=\varnothing$ whenever $r_j\pre r_i$. There
+are $(m+1)^2$ pairs of cuts and each prefix test compares at most $m$
+letters, so verification takes $(m+1)^3\cdot\operatorname{poly}(\insize\phi)$
+time. Substituting $m\le 2^{8(k+1)^4}$ gives the stated bound. For
+nested binary terms, \cref{prop:flattening} yields $k=O(\insize\phi)$
+variables, giving nondeterministic time $2^{O(\insize\phi^4)}$ and thus
+NEXPTIME membership for non-entailment (coNEXPTIME for entailment).
 \end{proof}

@@ -1,10 +1,10 @@
 import DeciNSSE.Data.Delimited
 import DeciNSSE.Shortening.Products
 
-/-! # Factoring at the last letter lowers the height of suffix chains
+/-! # Block encoding at the last letter lowers the height of suffix (border) chains
 
-Keep the initial block separate. The other blocks are letters for the induction,
-with no change in the set of possible weights. -/
+Keep the initial block separate. The remaining blocks form the block encoding
+for the induction, with no change in the set of possible weights. -/
 
 namespace DeciNSSE.Shortening
 
@@ -13,7 +13,8 @@ open scoped List
 
 variable {Γ M : Type*}
 
-/-- Count strict steps in a chain that may start at the empty suffix. -/
+/-- Count strict steps in a prefix chain of suffixes (for nonempty `w`, one plus
+the maximum number of nontrivial borders of any suffix of `w`). -/
 def HeightLE (w : List Γ) (d : ℕ) : Prop :=
   ∀ (n : ℕ) (s : ℕ → List Γ), (∀ i ≤ n, s i <:+ w) →
     (∀ i < n, s i <+: s (i + 1) ∧ s i ≠ s (i + 1)) → n ≤ d

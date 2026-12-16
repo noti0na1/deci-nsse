@@ -7,22 +7,24 @@ many-one reductions over arbitrary, regular and finite trees, even for
 flat systems with a finite solution.
 \end{theorem}
 
-The upper bound had to avoid introducing comparisons when shortening
-a witness. Now we deliberately create a comparison whenever two parts
-of a proposed witness disagree. We specify a word that certifies
-a satisfying assignment, then construct constraints whose counterexample
-paths are exactly the encodings of such words. The key difficulty is
-consistency. Different clauses can refer to the same variable, and its
-value must agree across exponentially many occurrences. A single suffix
-of the word stores the entire assignment.
+Whereas the upper bound had to avoid introducing suffix comparisons when
+shortening a witness, we now turn the same mechanism to our advantage,
+deliberately creating a conflicting comparison whenever two parts of a
+proposed witness disagree. We specify a word certifying a satisfying
+assignment and then construct a flat constraint system whose passing
+paths are precisely the encodings of such words. The main challenge is
+consistency: exponentially many clauses may refer to the same variable,
+whose value must agree across all occurrences. Storing the entire
+assignment in a single suffix of the word solves this cleanly.
 
 \input{sections/lower-bound}
 
 \begin{example}[A false lookup]\label{ex:lookup}
-With one-bit addresses the table $T=\mathtt{@01@10}$ stores $x_0=1$
-and $x_1=0$. A lookup for $x_1=0$ can use $\mathtt{@10}$.
-Suppose instead that a clause claims $x_0=0$ using $P=\mathtt{@00@10}$.
-The vertical line marks the two cuts just before the common tail.
+With one-bit addresses, the table $T=\mathtt{@01@10}$ stores $x_0=1$
+and $x_1=0$. A valid lookup for $x_1=0$ uses $\mathtt{@10}$. Suppose
+instead that a clause falsely claims $x_0=0$ using $P=\mathtt{@00@10}$.
+The vertical line marks the cuts immediately before their longest common
+suffix:
 \[
 \begin{array}{r@{\quad}r|l@{\qquad}l}
 \text{lookup} & \mathtt{@0}\mathbf{0} & \mathtt{@10\#}\cdots
@@ -31,48 +33,52 @@ The vertical line marks the two cuts just before the common tail.
     & t_0\in A_e
 \end{array}
 \]
-The later suffix $r_e$ is a prefix of $r_i$. Thus $t_0$ belongs to
-$A_e\cap B_i$ and \eqref{eq:criterion} fails. A lookup longer than $T$
-with $T$ as a suffix also fails, since the cut at the start of $T$
-carries all three tags.
+Here the later suffix $r_e$ is a prefix of $r_i$, so $t_0\in A_e\cap B_i$
+and \eqref{eq:criterion} fails. A lookup longer than $T$ having $T$ as a
+suffix also fails, because the cut at the start of $T$ carries all three
+tags.
 \end{example}
 
 \begin{proof}[Proof of \cref{thm:hardness}]
-Given $C$, construct the system $\phi_C$ and query $x\le y$ above.
-Each token has a three-bit code, so decoding adds only a constant
-number of states per control. Every control has bounded outdegree except
-$x$, which has $O(L)$ successors. The construction with a default pair uses
-at most one literal per edge plus one per active node. We can therefore
-write the $O(L^2)$ variables and literals in polynomial time.
+Given a circuit $C$, construct the system $\phi_C$ and query $x\le y$ as
+above. Since each token uses a three-bit code, decoding adds only a
+constant number of intermediate states per control. Every control has
+bounded outdegree except $x$, which has $O(L)$ successors. For an active
+node with $d_0$ successors on $0$ and $d_1$ on $1$, the default-pair
+construction uses $d_0+d_1-1$ literals (fewer than one per edge), so all
+$O(L^2)$ variables and literals can be constructed in polynomial time.
 
-If the formula is satisfiable, encode the word of \eqref{eq:lookup-word}
-using the table of a satisfying assignment and the suffixes for the
-chosen literals. All local checks succeed, and no two tags conflict.
-The encoded word passes \eqref{eq:criterion} on the left. Since $\phi_C$
-has a finite solution, the countermodel construction of \cref{sec:upper-bound}
-works in every tree class.
+If the formula \eqref{eq:succinct} is satisfiable, encode the word $W$
+of \eqref{eq:lookup-word} using the table of a satisfying assignment and
+the corresponding table suffixes for the chosen true literals. All local
+checks succeed and no tag conflict arises, so the encoded word passes
+\eqref{eq:criterion} on the left. Since $\phi_C$ admits a finite
+solution, the countermodel constructions of \cref{sec:upper-bound}
+refute $x\le y$ in every tree class.
 
-Conversely, a countermodel in any class gives a passing path. The parser
-from $y$ excludes the right side and all extensions past the end
-delimiter. The checks from $x$ force a complete encoded word with
-correct headers and table addresses. The absence of a tag conflict
-forces every lookup to be a suffix of that table. Its assignment
-therefore satisfies \eqref{eq:succinct}.
+Conversely, any countermodel in any tree class yields a passing path.
+The syntax parser from $y$ excludes all right witnesses and all proper
+extensions past the end delimiter; the checks from $x$ force a complete
+encoded word with valid headers, circuit evaluations and table
+addresses; and the absence of tag conflicts forces every lookup to be a
+suffix of the table. The assignment stored in that table therefore
+satisfies \eqref{eq:succinct}.
 \end{proof}
 
-Together with \cref{thm:complexity} this proves coNEXPTIME-completeness
-of entailment in all three classes. Flattening (\cref{prop:flattening})
-extends the result to arbitrary terms, proving \cref{thm:main}.
+Together with \cref{thm:complexity}, this establishes
+coNEXPTIME-completeness of entailment in all three tree classes.
+Flattening (\cref{prop:flattening}) extends the result to arbitrary
+terms, completing the proof of \cref{thm:main}.
 
 \subparagraph*{Earlier bounds.}
 Henglein and Rehof proved PSPACE-hardness for a signature with products
 and functions and conjectured PSPACE-completeness for both finite and
-infinite trees \cite[Theorems~1 and~2, Conjecture~1]{HengleinRehof98}.
-See also \cite{Rehof98thesis}. Already for products
-alone, PSPACE membership would imply
-$\mathrm{PSPACE}=\mathrm{NEXPTIME}$. Our proof uses constants to rule out
-extensions after the end delimiter. For the binary covariant constructor
-without constant literals, entailment is PSPACE-complete over finite
-and possibly infinite trees \cite[Theorem~14]{NiehrenPriesnitz99}.
-Here the restriction is on the literals. The trees themselves may still
-contain both constants.
+infinite trees \cite[Theorems~1 and~2, Conjecture~1]{HengleinRehof98};
+see also \cite{Rehof98thesis}. Already for products alone, PSPACE
+membership would imply $\mathrm{PSPACE}=\mathrm{NEXPTIME}$. Note that
+our proof uses constants to forbid extensions past the end delimiter;
+for the binary covariant constructor without constant literals,
+entailment is PSPACE-complete over finite and possibly infinite trees
+\cite[Theorem~14]{NiehrenPriesnitz99}. Here the restriction applies only
+to the constraint literals, while the trees in a solution may still
+contain $\Bot$ and $\Top$.

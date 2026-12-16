@@ -1,22 +1,25 @@
-A type inference engine can discard a subtype constraint if every solution
-of the remaining constraints satisfies it. This entailment problem becomes
-non-structural when a least type and a greatest type allow trees of
-different shapes to be compared. For a covariant binary product with
+A type inference engine can discard a subtype constraint whenever every
+solution of the remaining constraints satisfies it. This entailment
+problem becomes non-structural when least and greatest types allow trees
+of different shapes to be compared. For a covariant binary product with
 bottom and top, we prove that entailment is decidable and
-coNEXPTIME-complete over arbitrary, regular and finite trees.
+coNEXPTIME-complete over arbitrary, regular and finite trees; the same
+bounds extend to any single constructor of finite arity and arbitrary
+variance.
 
-Both bounds turn on one question about a path. At each cut, some
-variables must reach top along the remaining suffix and others must
-avoid it. Once a path reaches top, every extension does too. Thus a
-requirement at one cut can conflict with a prohibition at another when
-one suffix is a prefix of the other. We prove that the path tests suffice
-by constructing a regular countermodel, and a finite one whenever the
-constraints have a finite solution.
+Both bounds hinge on one question about a path. At each cut, some
+variables must reach top along the remaining suffix while others must
+avoid it. Because a top leaf persists along every extension of a word, a
+requirement at one cut conflicts with a prohibition at another whenever
+one suffix is a prefix of the other. We prove that this path criterion
+suffices by constructing a regular countermodel, and a finite one
+whenever the constraints admit a finite solution.
 
-Deleting a loop can create a new suffix comparison. We show how to
-shorten a witness without introducing any such comparison, obtaining
-a length bound of $2^{O(k^4)}$ for $k$ variables. Conversely, a reduction
-from Succinct 3SAT uses these comparisons to make exponentially many
-clauses agree on one assignment. Lean~4 checks the decision procedures,
-the length bound, the assignment lookup argument and, independently,
-the correctness and polynomial output size of a reduction from torus tiling.
+Although deleting a loop in a witness path can create a new suffix
+comparison, we show how to shorten any witness without introducing new
+comparisons, obtaining a length bound of $2^{O(k^4)}$ for $k$ variables.
+Conversely, a reduction from Succinct 3SAT exploits these comparisons to
+force exponentially many clauses to agree on a single assignment. Lean~4
+checks the decision procedures, the length bound, the assignment lookup
+argument and, independently, the correctness and polynomial output size
+of a reduction from torus tiling.

@@ -89,7 +89,7 @@ theorem equalSuffix_periodicFrom {W : ℕ → α} {n d s e : ℕ}
     _ = W (k + (n + 1) * (e - s)) := hper _ hb
     _ = W k := periodicFrom_mul hp hk _
 
-/-- Every eventually `d`-periodic stream has a least preperiod `A ≤ n`, which precedes
+/-- Every ultimately `d`-periodic stream has a least preperiod `A ≤ n`, which precedes
 every equal-suffix pair and mismatches at `A - 1` when `A ≠ 0`. -/
 theorem exists_leastPreperiod {W : ℕ → α} {n d : ℕ}
     (h : PeriodicFrom W n d) :
@@ -118,7 +118,7 @@ theorem mismatch_excludes_equalSuffix {W : ℕ → α} {A d s e : ℕ}
   by_contra hn
   exact hm (by omega) (equalSuffix_periodicFrom hper hse heq (A - 1) (by omega))
 
-/-- Extend a finite comparison on an eventually `d`-periodic stream (up to length `n + J + d`)
+/-- Extend a finite comparison on an ultimately `d`-periodic stream (up to length `n + J + d`)
 to equality of infinite suffixes by strong induction. -/
 theorem finite_comparison_extends (W : ℕ → α) {n J d s e : ℕ}
     (hd : 0 < d) (hse : s < e) (he : e ≤ J)

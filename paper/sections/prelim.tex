@@ -10,7 +10,9 @@ A \emph{cut} $0\le j\le\len w$ separates the first $j$ letters from the
 remaining suffix $\wsuf wj$. For example, $\wsuf{010}{1}=10$.
 For $0<p\le\len w$, the word has \emph{period} $p$ iff $\wsuf wp\pre w$
 \cite{Lothaire02}. Thus two cuts $i<j$ have
-$\wsuf wj\pre\wsuf wi$ exactly when the suffix at $i$ has period $j-i$.
+$\wsuf wj\pre\wsuf wi$ exactly when the suffix at $i$ has period $j-i$;
+equivalently, when $\wsuf wj\ne\eps$, the suffix $\wsuf wj$ is a
+\emph{border} of $\wsuf wi$ (both a proper prefix and a proper suffix).
 
 \subparagraph*{Trees and non-structural subtyping.}
 Types are trees over the signature $\BFT$, where $f$ is a covariant binary product and $\Bot,\Top$
@@ -35,13 +37,13 @@ greatest fixed point (coinductive interpretation) of these rules, as required fo
 trees \cite{AmadioCardelli93,BrandtHenglein98}. Because of $\Bot$ and $\Top$, the order
 relates trees of different shapes, such as $\Bot\le f(\Top,\Bot)$.
 
-The common domain in \eqref{eq:order} depends on the two trees.
-To test paths before choosing the trees, we need a label at every word.
-Follow $w$ from the root of $t$, stopping early at a leaf. Write
-$\lab t(w)$ for the label reached, that is, the label at the longest
-prefix of $w$ in $\dom(t)$. Thus
-$\lab t(w)=\Top$ iff some prefix of $w$ is a $\Top$-leaf of $t$ (corresponding to the
-predicate $\mathit{pref}^{\Top}_{w}$ of \cite{NiehrenPriesnitz03}).
+The common domain in \eqref{eq:order} depends on the two trees. To test
+paths before choosing trees, we assign a label at every word: follow $w$
+from the root of $t$, stopping if a leaf is reached, and write
+$\lab t(w)$ for the resulting label---that is, the label at the longest
+prefix of $w$ in $\dom(t)$. Thus $\lab t(w)=\Top$ iff some prefix of $w$
+is a $\Top$-leaf of $t$ (corresponding to the predicate
+$\mathit{pref}^{\Top}_{w}$ of \cite{NiehrenPriesnitz03}).
 
 \begin{lemma}[Labels along words]\label{lem:labels}
 For all trees $t,u$, we have $t\le u$ iff $\lab t(w)\le\lab u(w)$ for every word $w$.
@@ -69,11 +71,11 @@ We omit $\Cls$ for arbitrary trees and write $\mathrm{reg}$, $\mathrm{fin}$ for 
 classes. An unsatisfiable system entails every query. \emph{Non-structural subtype
 entailment} (\NSSE) is the problem of deciding \eqref{eq:entailment}.
 
-The grammar \eqref{eq:literals} even omits $u\le v$ as a premise.
-Two fresh variables suffice to express it. Require $f(u,b)\le z$
-and $z\le f(v,b)$, then compare the first children
-\cite[Sections~2.3--2.4]{NiehrenPriesnitz03}. Naming subterms in the
-same way reduces nested inputs to flat systems in polynomial time,
+The grammar \eqref{eq:literals} omits variable inequalities $u\le v$ as
+premises because two fresh variables suffice to express them: the pair
+$f(u,b)\le z$ and $z\le f(v,b)$ forces $f(u,b)\le f(v,b)$ and hence
+$u\le v$ \cite[Sections~2.3--2.4]{NiehrenPriesnitz03}. Naming subterms
+in the same way reduces nested terms to flat systems in polynomial time,
 preserving entailment in every tree class (\cref{prop:flattening}).
 
 \begin{example}[Running example]\label{ex:running}

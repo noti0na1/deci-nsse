@@ -1,184 +1,206 @@
 % The product proof and the general note share the word argument.
 \proofheading{3}{Shortening without new comparisons}\label{sec:shortening}
 \ifdefined\standaloneUpper\else
-Deleting a segment between equal pairs of rows preserves later rows
-but can change the third test in \eqref{eq:criterion}. Recall how
-$00101$ becomes $0101$. To prevent new comparisons we shorten blocks
-with a shared ending \emph{together}. The longest prefix chain of
-suffixes controls the depth of this recursion.
+Deleting a segment between cuts with equal rows preserves later rows,
+but can introduce a new suffix comparison and break the third test in
+\eqref{eq:criterion} (recall from \cref{sec:intro} how $00101$ becomes
+$0101$, making $01$ a prefix of the whole word). To avoid new
+comparisons, we decompose $w$ recursively into blocks and shorten blocks
+sharing an ending \emph{together}, with recursion depth bounded by the
+longest prefix chain of suffixes.
 \fi
-A \emph{comparison} means that the suffix at one cut is a prefix of the
-suffix at another. The \emph{height} of a word is the maximum number of
-nonempty suffixes in a strict prefix chain. Give each letter a weight in a
-monoid of size $N$ and put $L=2(N+1)$.
+A \emph{comparison} in $w$ is a pair of cuts $(i,j)$ with $r_j\pre r_i$.
+The \emph{height} of $w$ is the maximum number of nonempty suffixes in a
+strict prefix chain\ifdefined\standaloneUpper.\else\ (for $w\ne\eps$, one plus the maximum number of
+nontrivial borders of any suffix of $w$).\fi Fix a monoid of size $N$, give each letter a
+\emph{weight} in it, and set $L=2(N+1)$; a word's weight is the product
+of its letters' weights (the identity for $\eps$).
 \ifdefined\standaloneUpper\else
-The weight of a word is the product of its letters' weights in order,
-with the identity for $\eps$. In the application the weight of $u$
-will be $(U_u,L_u)$. We keep the statement general because the
-induction changes the alphabet while using the same monoid.
+In our application, $u$ has weight $(U_u,L_u)$; we keep the alphabet
+arbitrary because the induction replaces blocks by new symbols while
+using the same monoid.
 \fi
 
 \proofstep{Shortening lemma}
-From a word $w$ of height at most $d$ we can keep a subsequence $v$ with
+Every word $w$ of height at most $d$ has a subsequence $v$ with
 \[
  1+|\mathrm{alphabet}(v)|\le L^d,\qquad
- 1+|v|\le L^{d(d+1)/2}.
+ 1+|v|\le L^{d(d+1)/2},
 \]
-The final letter, if any, is retained. Match starts to starts and every
-other cut to the cut just after its retained letter in $w$. The products
-before and through each retained letter are preserved, and every comparison
-in $v$ holds at the matching cuts in $w$.
+retaining the final letter of $w$ (if any). Match cut $0$ of $v$ to cut
+$0$ of $w$, and each positive cut of $v$ to the cut immediately after
+the same retained letter in $w$. Prefix products immediately before and
+after each retained letter equal those in $w$, and every comparison in
+$v$ holds at the matching cuts in $w$.
 \ifdefined\standaloneUpper\else
-The alphabet bound counts distinct letters actually used. At the next
-level each such letter will stand for a whole block. Bounding their
-number lets us afford a single shortening for each distinct block.
+Here $\mathrm{alphabet}(v)$ counts distinct letters actually used: at
+the next level each such letter stands for a whole block, so this bound
+limits how many distinct blocks we must shorten together.
 \fi
 
 \proofstep{Induction on height}
-Only the empty word has height zero. Otherwise split at the final letter $c$
-wherever it occurs. The blocks $X_i$ avoid $c$ and may be empty. Set
-$X_0$ aside and treat each remaining block as one letter, using equal
-letters for equal blocks. This gives
+If $w=\eps$, take $v=\eps$ (covering $d=0$). Otherwise $d\ge 1$ and $w$
+ends in some letter $c$. Split $w$ at every $c$ into blocks $X_i$
+containing no $c$ (possibly empty), set $X_0$ aside, and treat each
+distinct block among $X_1,\dots,X_h$ as one symbol $[X]$, forming the
+\emph{block encoding} $b$:
 \[
  w=X_0\,c\,X_1\,c\cdots X_h\,c,\qquad b=[X_1]\cdots[X_h].
 \]
-The height drops by at least one. Expand each letter $[X]$ of a chain
-of nonempty suffixes of $b$ to $Xc$ and prepend $c$ to each expanded suffix. The resulting
-suffixes of $w$ still form a strict chain, with room for $c$ below them.
+Then $b$ has height at most $d-1$: expanding each $[X]$ in a strict
+prefix chain of nonempty suffixes of $b$ to $Xc$ and prepending $c$
+gives a strict chain of suffixes of $w$, all strictly extending $c$.
 
 \proofstep{Shorten the list of blocks}
-Give $[X]$ the product of $cX$. Apply induction to $b$ and keep the
-corresponding pieces in
+Give $[X]$ the weight of $cX$, apply induction to $b$, and let $w'$
+retain $X_0$, the corresponding pieces $cX_i$, and the final $c$ in
 \[
  X_0\ \underbrace{cX_1}_{[X_1]}\ \cdots\ \underbrace{cX_h}_{[X_h]}\ c .
 \]
-The product before each retained piece is unchanged, so this holds
-inside the piece too. The final $c$ also sees the original product.
+Multiplying on the left by $X_0$'s weight preserves prefix products
+before and after every letter in each retained $cX_i$, and (via $[X_h]$
+when $h\ge 1$) before the final $c$.
 
 \ifdefined\standaloneUpper\else
-For example, take $w=00\,1\,0\,1\,000\,1$ with all weights equal to
-the identity. Shortening $[0][000]$ to $[000]$ deletes $1\,0$ and
-gives $00\,1\,000\,1$. The cut after $00$ stays put. The cut after
-the next $1$ matches the cut after the \emph{second} $1$ in $w$,
+For example, take $w=00\,1\,0\,1\,000\,1$ with identity weights.
+Shortening $b=[0][000]$ to $[000]$ deletes $1\,0$ and leaves
+$w'=00\,1\,000\,1$. The cut after $00$ stays in place, while the cut
+after the next $1$ matches the cut after the \emph{second} $1$ in $w$,
 immediately before $000$.
 \fi
 
-Why put the marker on the left? A nonfinal cut lies in $X_0$ or just
-after a letter of some retained $cX_i$. Its suffix is $Rc$ followed by the
-expansion $[X]\mapsto Xc$ of the block suffix after that piece, where $R$
-is the remainder of the current block. At a matched cut the same description
-holds with the original block suffix, including any deleted pieces.
-Matching the first marker forces equal remainders. Matching subsequent
-markers gives a comparison of block suffixes, which lifts by induction.
-The final cut always has empty suffix.
+Why group $c$ on the left? Every nonfinal cut of $w'$ lies in $X_0$
+(including cut $0$) or after a letter of a retained $cX_i$. Its suffix
+is $Rc$ followed by the expansion $[X]\mapsto Xc$ of the associated
+block suffix\ifdefined\standaloneUpper\else\ (all of the shortened block
+word for cuts in $X_0$, or the suffix after $[X_i]$)\fi, where $R$ is
+the current block's remainder. With
+$c$ on the left, the matching cut in $w$ has the same $R$, followed by
+$c$ and the matching suffix of $b$. In any comparison of nonfinal cuts
+of $w'$, aligning the first $c$ forces equal remainders (blocks contain
+no $c$), and aligning later $c$'s compares block suffixes, lifting by
+induction. Final cuts have empty suffix.
 
 \trieillustration
 \proofstep{Shorten the blocks together}
-There are $t\le L^{d-1}$ distinct surviving blocks, including $X_0$.
+By induction, at most $L^{d-1}-1$ distinct symbols survive from $b$;
+with $X_0$, at most $t\le L^{d-1}$ distinct blocks survive in $w'$.
 \ifdefined\standaloneUpper\else
-Shortening them independently could make unequal remainders equal,
-invalidating the argument about the first marker. We therefore store
-each common suffix only once (\cref{fig:trie}).
+Shortening them independently could make unequal remainders coincide and
+break the first-marker argument; we therefore store each shared suffix
+once (\cref{fig:trie}).
 \fi
-Build the trie of their reversals and mark the root, block ends and branches.
-There are at most $t-1$ branches, hence fewer than $2t$ paths between
-successive marks. Read each path in the original direction, keep its last
-letter and shorten the rest to fewer than $N$ letters by deleting between
-equal prefix products. Do this once per path, shared by all its blocks.
+Build the trie of their reversals and mark the root, block ends, and
+branching nodes. With at most $t$ leaves there are at most $t-1$
+branching nodes, hence fewer than $2t$ segments between consecutive
+marks. Read each segment left to right, keep its last letter (nearest the
+root), and shorten the rest below length $N$ by deleting between equal
+prefix products, once per segment across all blocks, yielding $v$.
 
-Each fork is preserved because its outgoing letters in the trie were kept.
-Thus equal shortened remainders trace the same route from the root, with
-the same deletions, even if they end inside a path. They lift to equal old
-remainders. In particular distinct blocks remain distinct, so the preceding
-comparison argument still applies. Every local product equality survives multiplication
-on the left by any preceding product.
+Since every segment keeps its letter nearest the root, outgoing letters
+at every mark stay intact and distinct, so the shortened trie remains
+deterministic. Equal shortened remainders trace the same route from the
+root to the same node\ifdefined\standaloneUpper, lifting to equal original remainders.\else: if that node is a mark, each cut lies
+either at the start of a block ending there or immediately after the
+kept letter of a segment entering it (both matching that mark in the
+original trie); if it lies inside a segment, both cuts sit immediately
+after the next retained letter. Either way, equal shortened remainders
+lift to equal original remainders.\fi\ Distinct blocks stay distinct, so
+the comparison argument still applies, and local product equalities
+survive left-multiplication.
 
-All paths together use at most $2tN$ letters. Both the alphabet size plus
-one and each block length plus two are at most $2tN+2\le L^d$. Multiplying
-the latter bound by the number of block occurrences, at most
-$L^{(d-1)d/2}$ including $X_0$, bounds $1+|v|$ as claimed.
-
-For example, shortening $00$ to $0$ in $00101=00\,1\,0\,1$ would make
-the last $01$ a prefix of $0101$. The trie marks both $0$ and $00$,
-so they stay distinct.
+All segments use fewer than $2tN$ letters, so with $c$,
+$1+|\mathrm{alphabet}(v)|\le 2tN+2\le 2L^{d-1}(N+1)=L^d$. Each block has
+length at most $2tN$, so each of the at most $L^{(d-1)d/2}$ occurrences
+(pairing $X_0$ with the final $c$) adds at most $2tN+1$ letters, giving
+$1+|v|\le L^{(d-1)d/2}(2tN+2)\le L^{d(d+1)/2}$. For $00101=00\,1\,0\,1$
+($c=1$), shortening $00$ to $0$ would make $01$ a prefix of $0101$; the
+trie marks both $0$ and $00$, keeping them distinct.
 
 \proofheading{4}{Bounding the search}\label{sec:witness-bound}
 \ifdefined\standaloneUpper
-Use the relations $M_a$ as weights. Their products form a monoid with
-identity $E$ and size $N\le 2^{K^2}$.
+Use $M_a$ as weights; their products form a monoid with identity $E$ and
+size $N\le 2^{K^2}$. The shortening lemma preserves \eqref{eq:criterion}:
+rows depend on prefix products, final cuts match, and comparisons lift.
 \else
-Use $M_u=(U_u,L_u)$ with componentwise composition. These products form a
+Assign each letter $a\in\{0,1\}$ weight $M_a=(U_a,L_a)$, so $u$ has
+weight $M_u=(U_u,L_u)$ under componentwise composition; these form a
 monoid with identity $(E,E^{-1})$ and size $N\le 2^{2k^2}$.
-\fi
-The shortening lemma preserves \eqref{eq:criterion} because the rows depend
-only on prefix products and every surviving suffix comparison lifts.
-\ifdefined\standaloneUpper\else
-The last cut matches the last cut, so the root test is preserved too.
-What remains is to control the height. A passing word can have very
-large height, but one that cannot be extended has a much stronger
-property. Every attempted next letter exposes a conflict with a
-constant. We use these conflicts to count the steps of any chain.
+The shortening lemma preserves \eqref{eq:criterion}: rows depend only on
+prefix products, final cuts match (preserving the root test), and
+surviving comparisons lift.
+It remains to control the height. While an arbitrary passing word can
+have large height, one that cannot be extended further exposes a
+constant conflict on every attempted next letter, bounding any suffix
+chain.
 \fi
 
-Extend a passing word $w$ one letter at a time. Beyond the old end
-$A_i$ is empty by the root test. Any comparison $r_j\pre r_i$ with
-$A_j\ne\varnothing$ has $i\le j\le |w|$ and already held on $w$ by
-truncation. Thus an extension passes exactly when its new row $B_i$
-avoids \ifdefined\standaloneUpper$\opp F$.\else$F_\top$.\fi
+Extend a passing word $w$ one letter at a time. Beyond
+$|w|$, $A_i=\varnothing$ by the root test, so any comparison
+$r_j\pre r_i$ with $A_j\ne\varnothing$ has $i\le j\le|w|$ and already
+held on $w$ (drop appended letters). Thus an extension passes
+\eqref{eq:criterion} iff every new $B$-row avoids
+\ifdefined\standaloneUpper$\opp F$.\else$F_\top$. Either extension stops at a \emph{maximal} passing word, or it continues forever.\fi
 
 \proofstep{If extension stops}
-When no letter is possible, take a chain of suffixes of the final word $v$,
-$\eps=S_0\prec S_1\prec\cdots\prec S_d$. Write $v=u_j S_j$ and let
-$a_j$ follow $S_j$ in $S_{j+1}$ for $j<d$. Since $va_j$ fails at the new
-cut, factoring the second row at $u_j$ gives
+Suppose extension stops at a maximal passing word $v$ of height $d$, with chain
+$\eps=S_0\prec S_1\prec\cdots\prec S_d$. Write $v=u_j S_j$, and for
+$j<d$ let $a_j$ follow $S_j$ in $S_{j+1}$ ($S_j a_j\pre S_{j+1}$).
+Since $va_j=u_j S_j a_j$ fails at the new cut, factoring its $B$-row at
+$u_j$ yields
 \ifdefined\standaloneUpper
 \[
  p_j\in\{\bar Y\}M_{u_j},\qquad \{p_j\}M_{S_j a_j}\cap\opp F\ne\varnothing .
 \]
-For $i>j$, $p_j\notin\{\bar Y\}M_{u_i}$, since $u_i S_j a_j$ is a prefix of
-$v$ and would fail the same test. Thus all $p_j$ are distinct and $d\le K$.
+For $j<i<d$, $S_j a_j\pre S_i$ gives $u_i S_j a_j\pre v$, so
+$p_j\notin\{\bar Y\}M_{u_i}$ (or $v$ would fail at $u_i S_j a_j$); since
+$p_i\in\{\bar Y\}M_{u_i}$, all $p_j$ are distinct and $d\le K$.
 Shortening gives length at most $L^{K(K+1)/2}$.
 \else
 \[
  p_j\in\{y\}L_{u_j},\qquad \{p_j\}L_{S_j a_j}\cap F_\top\ne\varnothing .
 \]
-For $i>j$, $p_j\notin\{y\}L_{u_i}$, since $u_i S_j a_j$ is a prefix of
-$v$ and would fail the same test. Thus the $p_j$ are distinct variables
-and $d\le k$. Shortening gives length at most $L^{k(k+1)/2}$.
+For $j<i<d$, $S_j a_j\pre S_{j+1}\pre S_i$ gives $u_i S_j a_j\pre v$, so
+$p_j\notin\{y\}L_{u_i}$ (or $v$ would fail at $u_i S_j a_j$); since
+$p_i\in\{y\}L_{u_i}$, the $p_j$ are distinct variables and $d\le k$.
+Shortening gives length at most $L^{k(k+1)/2}$.
 \fi
 
 \proofstep{If extension continues}
-Two of the first $N+1$ prefix products past $w$ agree. Repeat the
-intervening letters forever, with period $p\le N$. All prefixes extending
-$w$ pass. Thus $A_i$ eventually vanishes, and equal infinite suffixes
-pass the comparison test for $i\le j$, by finite truncation.
+Two of the first $N+1$ cuts from $|w|$ onwards share a prefix product;
+repeating the intervening $p\le N$ letters forever gives an
+\ifdefined\standaloneUpper infinite\else\emph{ultimately periodic} infinite\fi\ word $\alpha$ whose prefixes extending $w$ all pass \eqref{eq:criterion}.
+Thus $A_i=\varnothing$ for $i>|w|$, and cuts $i\le j$ with
+$\alpha[i{:}]=\alpha[j{:}]$ pass the comparison test\ifdefined\standaloneUpper.\else\ (truncate past $w,j$).\fi
 \ifdefined\standaloneUpper\else
-In detail, repeating the segment repeats the products, so the constant
-tests continue to hold. Equal infinite suffixes give comparable
-suffixes in every sufficiently long finite prefix. Our goal is now to
-shorten the part before the period without creating any new equalities,
-then truncate late enough that every relevant comparison is explained
-by such an equality.
+We now shorten the non-periodic prefix of $\alpha$ while preserving this
+property, then truncate late enough that every relevant comparison
+forces equal infinite suffixes.
 \fi
 
-Let $a$ be the earliest onset of period $p$. Two distinct cuts with equal
-infinite suffixes lie at or after $a$. Indeed their displacement is a period
-from the earlier cut, so we can shift any test of $p$-periodicity forward
-into the tail. Keep the letter just before $a$, if any, and shorten the
-part before it by deleting between equal prefix products. Now $a\le N$.
-If $a>0$, the retained letter still differs from the one $p$ places later.
-Thus no new pair of equal infinite suffixes arises. All remaining cuts
-retain their products, including those in the tail.
+Let $a\ge 0$ be the earliest onset of period $p$
+($\alpha[n]=\alpha[n+p]$ for $n\ge a$), with \emph{tail} $\alpha[a{:}]$.
+Any distinct cuts $i<j$ with $\alpha[i{:}]=\alpha[j{:}]$ have $i\ge a$:
+with $s=j-i$, every $n\ge i$ obeys
+$\alpha[n]=\alpha[n+qs]=\alpha[n+qs+p]=\alpha[n+p]$ for $q\ge 0$ with
+$n+qs\ge a$, contradicting minimality of $a$ if $i<a$. If $a>0$, keep $\alpha[a-1]$
+and $\alpha[a{:}]$, and shorten the prefix before $\alpha[a-1]$ below
+length $N$ by deleting between equal prefix products. Every surviving cut retains its prefix product (preserving constants,
+$i=j$, and vanishing of $A_i$), the onset drops to $a'\le N$ (as
+$\alpha[a-1]\ne\alpha[a-1+p]$ persists if $a>0$), and distinct cuts with
+equal infinite suffixes still lie in the unchanged tail; write $a$ for
+$a'$.
 
-At cuts $a+jp$ each prefix product is obtained from the previous one
-by multiplying by the weight of the period. Some product among the first $N$ recurs arbitrarily late.
-Its $A$-row is empty, so $A_i$ is empty from $B=a+Np$ onwards.
-Truncate at $B+a+p$. A comparison with $A_j\ne\varnothing$ matches at
-least $a+p$ letters, including a full period with both sides in the tail.
-It therefore extends to equality of infinite suffixes. This gives a
-passing word of length at most $N^2+3N$.
+At cuts $a+jp$ ($0\le j\le N$), each product multiplies the previous one
+by the period weight, so two agree and the product at $B=a+Np$ recurs
+infinitely often\ifdefined\standaloneUpper; hence\else; since $A_i$ eventually vanishes,\fi\ $A_i=\varnothing$ for $i\ge B$. Truncate at
+$m=B+a+p$ (so $A_m=\varnothing$ and constants hold). Any comparison
+$r_j\pre r_i$ with $A_j\ne\varnothing$ has $j<B$ and $|r_j|>a+p$, so
+$\alpha[j+t]=\alpha[i+t]$ for $0\le t<a+p$; for $a\le t<a+p$, both sides
+lie in the tail, forcing $\alpha[i{:}]=\alpha[j{:}]$. This gives length
+$2a+(N+1)p\le N^2+3N$.
 
 \ifdefined\standaloneUpper\else
-Since $L=2(N+1)\le 2^{2k^2+2}$ and $N^2+3N\le4N^2$, both lengths
-are at most $2^{8(k+1)^4}$. Duality gives the same bound for right witnesses.
+Since $L=2(N+1)\le 2^{2k^2+2}$ and $N^2+3N\le 4N^2$, both bounds are at
+most $2^{8(k+1)^4}$. Duality gives the same bound for right witnesses.
 \fi

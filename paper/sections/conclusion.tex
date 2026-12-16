@@ -1,19 +1,21 @@
 \section{Conclusion and Open Questions}
 \label{sec:conclusion}
 
-Both halves of the coNEXPTIME-completeness proof hinge on the same
-comparison. Shortening must avoid creating a conflict between two
-suffixes. The reduction deliberately creates one whenever a clause
-disagrees with the assignment table.
+Both halves of our coNEXPTIME-completeness proof hinge on suffix
+comparisons: the upper bound shortens a witness without introducing any
+new comparison, whereas the lower bound deliberately creates a
+conflicting comparison whenever a clause disagrees with the assignment
+table.
 
-How long must the shortest counterexample be? The known bounds in
-terms of the number $k$ of variables range from $2^{\Omega(k)}$
-(\cref{sec:mechanization}) to $2^{O(k^4)}$ (\cref{thm:short}).
-The upper bound counts all pairs of path relations at each level.
-Can one exploit the fact that the query observes only two rows?
+How long can the shortest counterexample be? In terms of the number $k$
+of variables, the known bounds range from $2^{\Omega(k)}$
+(\cref{sec:mechanization}) to $2^{O(k^4)}$ (\cref{thm:short}). Our upper
+bound tracks all pairs of path relations at each level; can one tighten
+it by exploiting the fact that the query observes only two rows?
 
 A second question concerns automata with periodicity tests
-\cite[Section~10]{NiehrenPriesnitz03}. The shortening lemma works for
-any finite monoid. Our application also needs the first row to vanish
-after a passing path, making extension safe until a constant intervenes.
-Which other automata admit a comparable bound on suffix chains?
+\cite[Section~10]{NiehrenPriesnitz03}. The shortening lemma holds for
+any finite monoid, and our application further relies on the first row
+vanishing after a passing path, which keeps extension safe until a
+constant intervenes. Which other classes of automata admit a comparable
+bound on suffix chains?

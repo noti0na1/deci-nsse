@@ -20,9 +20,10 @@ We study one covariant binary product $f$, ordered componentwise.
 The question of decidability dates to 1996 and appears as Problem~16
 on the TLCA list \cite{Rehof06TLCA}. Even though the full first-order
 theory is undecidable \cite{SuAikenNiehrenPriesnitzTreinen02}, that
-result leaves open the implication between a conjunction of inequalities
-and one further inequality. This distinction persisted in the literature
-on type inference and unification \cite{DudenhefnerMartensRehof17,JiangCuiOliveira25}.
+result leaves open whether a conjunction of inequalities implies one
+further inequality. The decidability of entailment remained open in the
+literature on type inference and unification
+\cite{DudenhefnerMartensRehof17,JiangCuiOliveira25}.
 
 \begin{theorem}[Main theorem]\label{thm:main}
 For the signature $\BFT$ with $f$ a covariant binary product,
@@ -32,9 +33,9 @@ over arbitrary, regular and finite trees.
 
 Other decision procedures are documented in
 \cite{HengleinAnnouncement26,TLCAProduct26,Sato26}.
-Here we give a single test for a counterexample path that explains
-both the upper and the lower complexity bound. A negative answer has
-a witness of singly exponential length, and checking a given witness
+Here we give a single counterexample-path criterion that accounts for
+both the upper and lower complexity bounds: every negative instance has
+a witness of singly exponential length, and verifying a given witness
 takes polynomial time in its length and the input size.
 
 \subparagraph*{Why a path can be hard to shorten.}
@@ -48,12 +49,13 @@ For $w=00$, the forced suffix is $0$. It is a prefix of $00$, so
 the answer is no. For $w=01$, the forced suffix is $1$, and the
 answer is yes (\cref{fig:running-trees}). In general this separation
 is possible exactly when the suffix is not a prefix of $w$. In that
-case give $x$ and $y$ a single $\Top$-leaf at $w$ and at its suffix,
-respectively, and put $\Bot$ off the two paths.
+case, give $x$ and $y$ a single $\Top$-leaf at $w$ and at its suffix,
+respectively, and put $\Bot$ at every leaf off the two paths.
 
 Longer chains of bounds can relate the suffixes at any two cuts.
-We call it a \emph{comparison} when one remaining suffix is a prefix
-of the other. Niehren and Priesnitz used automata with repetition edges
+We call a pair of cuts a \emph{comparison} when one remaining suffix is
+a prefix of the other. Niehren and Priesnitz used automata with
+repetition edges
 to recognize safe paths \cite{NiehrenPriesnitz01,NiehrenPriesnitz03}.
 As they observed, the word equations behind these comparisons complicate
 pumping. Deleting a loop can preserve every state visited after the loop

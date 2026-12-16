@@ -20,7 +20,8 @@ contravariant. The function type constructor is the case $n=2$, $c=(1,0)$. A tre
 partial map $t:\Dir^*\rightharpoonup\BFT$ with a prefix-closed domain containing $\eps$ such
 that $wi\in\dom(t)$ iff $t(w)=f$, for all $i\in\Dir$. The \emph{polarity} of a word is the
 parity of its number of contravariant letters,
-$p(w)=c(w[0])\oplus\dots\oplus c(w[\len w-1])$, so $p(uv)=p(u)\oplus p(v)$. Subtyping
+$p(w)=c(w[0])\oplus\dots\oplus c(w[\len w-1])$ (with $p(\eps)=0$), so
+$p(uv)=p(u)\oplus p(v)$. Subtyping
 reverses the comparison of labels at words of odd polarity:
 \begin{equation}\label{eq:order-c}
  t\le_c u\quad\Longleftrightarrow\quad\text{for all }w\in\dom(t)\cap\dom(u):\
@@ -163,87 +164,97 @@ $P_\top$ and is unchanged. This gives a fixed regular solution.
 The same construction with the constants alone decides satisfiability.
 
 \proofstep{Finite completion}
-Use the pair graph of \cref{sec:finite-completion} on the $2k$ copies.
-A cycle still precludes a finite solution. When there is no reachable
-cycle, the two copies have opposite blocking conditions. When neither
-leaf is blocked at $u$, choose $\Top$ for $z^s$ if $s=p(u)$ and $\Bot$
-otherwise. This keeps the copies dual. To see that comparisons survive,
-consider $q\,U_a\,r$ at $au,u$. As in \cref{sec:finite-completion},
-a top block on the right implies one on the left, and a bottom block on
-the left implies one on the right. When both old labels are $f$, the
-only remaining choice that could reverse their order is a tie on both
-sides. The choices then agree because
+Form the pair graph of \cref{sec:finite-completion} on the $2k$ copies;
+a cycle reachable from the diagonal still precludes a finite solution.
+Otherwise, the two copies of each variable have opposite blocking
+conditions (since $q\,L_v\,r\iff\bar q\,U_v\,\bar r$). When neither leaf
+is blocked for $z^s$ at $u$, choose $\Top$ if $s=p(u)$ and $\Bot$
+otherwise, keeping the two copies dual. To verify an upper edge
+$q\,U_a\,r$ at $(au,u)$ when $|u|\ge m$, note that as in
+\cref{sec:finite-completion}, a $\Top$-block on the right implies one on
+the left, and a $\Bot$-block on the left implies one on the right. When
+both old labels are $f$, the only remaining case that could reverse
+their order is a new $\Top$ on the left with a new $\Bot$ on the right;
+then $\Top$ is unblocked on both sides and $\Bot$ is unblocked on both
+sides, so both sides are ties. In a tie, the two choices agree because
 $\operatorname{sg}(r)=\operatorname{sg}(q)\oplus c(a)$ and
 $p(au)=p(u)\oplus c(a)$. Lower edges follow by duality. Trimming
-preserves the paired domains and gives depth at most $m+(2k)^2+1$.
+preserves the paired domains and gives finite trees of depth at most
+$m+(2k)^2$.
 
 \proofstep{Length and time}
 Since $L_u$ is determined by $U_u$, there are at most $N=2^{(2k)^2}$
-products. The extra comparison \eqref{eq:fixed-comparison} is preserved
-by shortening. On extension every new $A$-row is empty, so the extra
-test also persists. The periodic argument of \cref{sec:witness-bound}
-applies to both comparisons since each needs a nonempty $A_j$.
-The stopping argument gives height at most $2k$, since the second row
-now ranges over both copies. Thus the two length
-bounds are $(2(N+1))^{k(2k+1)}$ and $N^2+3N$, both at most
-$2^{8(k+1)^4}$. Saturation and verification scan the explicit child
-positions and take polynomial time in the input and word lengths.
+monoid elements. The shortening lemma preserves \eqref{eq:fixed-comparison}
+alongside \eqref{eq:criterion}, and on extension every new $A$-row is
+empty, so \eqref{eq:fixed-comparison} persists as well. The periodic
+argument of \cref{sec:witness-bound} applies to both comparison tests
+since each requires a nonempty $A_j$, while the stopping argument now
+gives height at most $2k$ because the second row ranges over all $2k$
+copies. Thus the two length bounds are $(2(N+1))^{k(2k+1)}$ and
+$N^2+3N$, both at most $2^{8(k+1)^4}$. Saturation and verification scan
+the explicit child positions and run in polynomial time in the input and
+word lengths.
 
 \subsection{The reduction at arbitrary variance}\label{sec:variance-lower}
 
-Suppose $n\ge2$. Keep the word and local checks of \cref{sec:lookups}.
-Use two child positions as bits and double each bit of the three-bit
-code in \cref{sec:lower-graph}. Every token now has even polarity.
-Unused directions and invalid codes go to traps. Thus the two rows
-starting at $x^+$ and $y^+$ use positive copies at token boundaries.
+Suppose $n\ge2$. Keep the witness word and local checks of
+\cref{sec:lookups}, pick two child positions as bits, and double every
+bit of the three-bit token code of \cref{sec:lower-graph}. Every token
+then has even polarity, so the rows starting at $x^+$ and $y^+$ use
+positive copies at token boundaries; unused directions and invalid codes
+lead to active traps.
 
-Give each intermediate control a fresh variable. Its designated copy
+Assign each intermediate control a fresh variable whose designated copy
 has the polarity of the code prefix read so far. For an upper-row
 control $z^s$, realize successors $v_i^{s\oplus c(i)}$ by the literal
-$z\le f(\vec v)$ if $s=0$ and $f(\vec v)\le z$ if $s=1$. For a lower-row
-control exchange these literals. The table in \cref{sec:signed} shows
-that each row follows precisely the intended transitions. Vary one
+$z\le f(\vec v)$ if $s=0$ and $f(\vec v)\le z$ if $s=1$; for a lower-row
+control, exchange the two literals. By the table in \cref{sec:signed},
+each row follows precisely the intended transitions, varying one
 coordinate at a time as before. Use a separate trap variable for each
-row and polarity, routing each direction to the corresponding next
-polarity. From the final lower-row control, send each next direction
-$i$ to a fresh constant variable equal to $\Top$ for $c(i)=0$ and
-$\Bot$ for $c(i)=1$. Its reached copy is always $\Top$.
+row and polarity, routing every direction to the corresponding next
+polarity. From the final lower-row control (which has sign $0$), send
+each next direction $i$ to a fresh constant variable equal to $\Top$ for
+$c(i)=0$ and $\Bot$ for $c(i)=1$, so the reached copy is always forced
+to $\Top$.
 
 Every active variable has bounds of only one kind in the original system,
-so setting upper roots to $\Bot$ and lower roots to $\Top$ gives a finite
-solution. The closure in the doubled system is the identity. Only the
-designated copies are reached, with shared tags always positive.
-Thus \eqref{eq:fixed-comparison} is automatic, and the same tag
-intersections detect exactly the false lookups. The lower-row parser
-excludes right witnesses and proper extensions as before. For fixed $n$
-the extra controls and code expansion cost only a constant factor.
-This proves the claimed hardness.
+so setting upper roots to $\Bot$ and lower roots to $\Top$ gives a
+finite solution, and the closure preorder $E$ in the signed system is
+the identity. Only the designated copies are reached, with the shared
+tags always positive; thus \eqref{eq:fixed-comparison} holds
+automatically, and the same tag intersections detect exactly the false
+lookups. The lower-row parser excludes right witnesses and proper
+extensions as before. For fixed $n$, the extra controls and doubled
+codes add only a constant factor, establishing NEXPTIME-hardness.
 
 \subsection{Nested terms and small arities}\label{sec:general-upper}
 
-For $n\ge1$, use \cref{prop:flattening} with $n$ children.
-To express $u\le_c v$, add $f(\vec a)\le_c z$ and $z\le_c f(\vec b)$
-with fresh $z$. The tuples use a common fresh variable except at one
-position $i$, where the entries are $u,v$ in this order for $c(i)=0$
-and in reverse order for $c(i)=1$. The comparison of the two constructor
-terms is exactly $u\le_c v$, and the left term can serve as $z$.
-The translation preserves each tree class and takes polynomial time.
+For $n\ge1$, generalize \cref{prop:flattening} to $n$ children. To
+express $u\le_c v$, add $f(\vec a)\le_c z$ and $z\le_c f(\vec b)$ with
+fresh $z$, placing a common fresh variable at every position except one
+position $i$, where the entries are $u,v$ if $c(i)=0$ and $v,u$ if
+$c(i)=1$. Then $f(\vec a)\le_c f(\vec b)$ is equivalent to $u\le_c v$,
+and setting $z=f(\vec a)$ realizes any solution. This translation
+preserves all three tree classes and runs in polynomial time.
 
-At arity zero all three domains are the chain $\Bot<f<\Top$.
-Regard each inequality as an edge, add the chain order and bounds
-$\Bot\le z\le\Top$ for each variable, and take reachability. A solution
-exists iff no larger constant reaches a smaller one. Indeed, assign each
-variable the largest constant reaching it. To test non-entailment, try
-each strictly decreasing pair of values for the query terms and add the
-corresponding equalities. This takes polynomial time even for arbitrary
-inequalities.
+At arity zero, all three tree classes collapse to the three-element
+chain $\Bot<f<\Top$. Treat each inequality as a directed edge on
+$V\cup\{\Bot,f,\Top\}$, add the chain edges $\Bot\to f\to\Top$ and
+bounds $\Bot\to z\to\Top$ for each $z\in V$, and compute reachability.
+A solution exists iff no larger constant reaches a smaller one (if none
+does, assign each variable the largest constant reaching it). To test
+non-entailment, try each of the three strictly decreasing pairs of
+values for the query terms and check satisfiability with the
+corresponding equalities added. This runs in polynomial time even for
+arbitrary inequalities.
 
-For the unary case, previously decided in
+For the unary case ($n=1$), previously decided in
 \cite[Corollary~3]{NiehrenPriesnitz03}, every pair $i\le j$ satisfies
-$r_j\pre r_i$. Truncating a passing word to the first cut with
-$A_j\cap D_U=\varnothing$ preserves
-both comparison tests. This stopping condition depends only on $A_j$.
-The row sequence is deterministic, so its first stopping cut, if any,
-has index below $2^{2k}$. After testing satisfiability it suffices to
-check this one word per side. Recomputing rows for each pair of cuts
-uses polynomial space. This completes the proof of \cref{thm:general}.
+$r_j\pre r_i$. Truncating any passing word to the first cut $j_0$ with
+$A_{j_0}\cap D_U=\varnothing$ therefore preserves all constant and
+comparison tests. Because $A_{i+1}=A_i U_0$ evolves deterministically on
+subsets of the $2k$ copies, the first stopping cut (if any) has
+$j_0<2^{2k}$. After checking satisfiability, it suffices to test this
+single candidate word per side; recomputing rows on the fly for each
+pair of cuts uses polynomial space. This completes the proof of
+\cref{thm:general}.

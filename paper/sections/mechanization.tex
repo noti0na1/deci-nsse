@@ -2,44 +2,45 @@
 \label{sec:mechanization}
 
 Our development uses Lean~4 \cite{MouraUllrich21} and Mathlib
-\cite{Mathlib20}. \Cref{app:lean} lists the corresponding declarations.
+\cite{Mathlib20}; \cref{app:lean} lists the corresponding declarations.
 
 \subparagraph*{Decision procedures.}
-For flat systems and variable queries, Lean proves the correctness of
-computable decision procedures for arbitrary, regular and finite trees.
-It checks the path criterion, the regular countermodel construction,
-finite completion, the length bound $2^{8(k+1)^4}$ and the three bounded
+For flat systems and variable queries, Lean verifies computable decision
+procedures over arbitrary, regular and finite trees. It checks the path
+criterion, the regular countermodel construction, finite completion, the
+witness length bound $2^{8(k+1)^4}$ and the three bounded
 characterizations in \cref{thm:correct}. The certifying solver
-(\texttt{nsse}) checks the same path criterion. It uses bit vectors to
-compute the rows of upper and lower bounds at each cut.
-A conflict at a cut with itself, or with a constant, rules out the entire
-branch. For a negative answer the solver returns a checked path and,
-on request, a regular countermodel. A positive answer must exclude
-every path on both sides. The solver looks for a finite set of prefixes
-whose extensions are all accounted for by previously checked conflicts.
-If it cannot verify such a cover within its search budget, it falls back
-to the complete bounded search.
+(\texttt{nsse}) checks the same path criterion, using bit vectors to
+update the rows of upper and lower bounds at each cut. Any conflict at a
+cut---either $A_i\cap B_i\ne\varnothing$ or a constant clash---persists
+in all extensions and prunes the entire branch. For a negative answer,
+the solver returns a verified witness path and, on request, a regular
+countermodel. For a positive answer, it must rule out every path on both
+sides: it searches for a finite cover of prefixes whose extensions are
+all excluded by verified conflicts, falling back to the complete bounded
+search if it cannot verify a cover within its search budget.
 
 \subparagraph*{Lower bounds.}
-For the proof in \cref{sec:complexity}, Lean treats the clause decoder as
-a function. Given correct local checks, it proves that the word passes
-the suffix tests exactly when each lookup is a suffix of the assignment
-table, and that a certificate exists iff the decoded formula is satisfiable.
-The automata, their translation and the size analysis are proved on paper.
+For the reduction in \cref{sec:complexity}, Lean treats the clause
+decoder as an abstract function: given valid local checks, it proves
+that a word passes the suffix tests iff each lookup is a suffix of the
+assignment table, and that a certificate exists iff the decoded formula
+is satisfiable. The automata, their compilation into constraints and the
+size analysis are proved on paper.
 
 A separate mechanized reduction starts from the NEXPTIME-hard torus
 tiling problem of \cite[Corollary~5.14]{Tobies01}. Lean constructs a
 finitely satisfiable system of product constraints, bounds its output
-size by a polynomial and proves that the query fails in each tree
-class iff the torus admits the prescribed tiling.
-Lean also proves an exponential lower bound on witness length.
-For every $m$, there is a finitely satisfiable system
-with $9m+31$ variables whose shortest counterexample word has length
-$2(m+1)2^m$.
+size by a polynomial and proves that the query fails in each tree class
+iff the torus admits the prescribed tiling. Lean also proves an
+exponential lower bound on witness length: for every $m$, there is a
+finitely satisfiable system on $9m+31$ variables whose shortest
+counterexample word has length $2(m+1)2^m$.
 
 \subparagraph*{Scope.}
-The proofs depend only on \texttt{propext}, \texttt{Classical.choice} and
-\texttt{Quot.sound}. The development relates its finite terms and finite
-graphs to the finite and regular trees of \cref{sec:prelim}. The running
-times, the complexity classes, the hardness of the source problems and
-the flattening argument for nested terms are outside the formalization.
+The proofs depend only on \texttt{propext}, \texttt{Classical.choice}
+and \texttt{Quot.sound}. The development relates its finite terms and
+finite graphs to the finite and regular trees of \cref{sec:prelim}.
+Running-time analyses, complexity classes, the hardness of the source
+problems and the flattening of nested terms remain outside the
+formalization.

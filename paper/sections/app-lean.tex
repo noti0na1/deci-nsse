@@ -102,9 +102,9 @@ Certifying solver and checkers (\cref{sec:mechanization}) & \lean{solve}, \lean{
   bounds both the maximum block length and the number of distinct letters.
   The proof uses equality of products as a congruence. It uses height
   $2k$ and counts $2^{(2k)^2}$ relations on the doubled variable set.
-  The sharper intermediate estimates for products in
-  \cref{sec:witness-bound} are on paper. Both arguments give the same
-  stated witness bound.
+  The sharper intermediate estimates for binary products in
+  \cref{sec:witness-bound} are on paper only; both arguments yield the
+  same stated witness bound.
 \item \emph{Succinct 3SAT.} The theorem
   \lean{LowerBound.Succinct.sat_iff_certificate} quantifies over a function
   mapping a clause and one of its three slots to a variable address and a
@@ -114,8 +114,9 @@ Certifying solver and checkers (\cref{sec:mechanization}) & \lean{solve}, \lean{
   comparisons is equivalent to requiring every lookup to be a suffix of the
   table. The proof uses the positions of the cuts in the entire token word,
   including the headers. It covers the comparison at the start of the table.
-  The circuit evaluation checks, fixed-width encoding and construction of
-  the constraint system for this proof are outside this theorem.
+  The circuit evaluation checks, fixed-width encoding and compilation
+  into flat constraints are proved on paper rather than inside this
+  theorem.
 \item \emph{Independent hardness reduction.} The input is a domino system
   and an initial word $w$ for a torus of side $2^{\len w+1}$
   \cite[Corollary~5.14]{Tobies01}. A tiling respects horizontal and vertical
