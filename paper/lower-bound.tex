@@ -1,32 +1,704 @@
-% Standalone version of the lower bound. Build with make lower from paper/.
+% Standalone detailed guide to the lower bound. Build with `make lower` from paper/.
 \documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
-\usepackage[a4paper,left=25mm,right=25mm,top=23mm,bottom=23mm,headheight=15pt]{geometry}
-\usepackage{amsmath,amssymb,newpxtext,newpxmath,microtype}
-\usepackage{xcolor,fancyhdr}
+\usepackage[a4paper,left=23mm,right=23mm,top=22mm,bottom=22mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,newpxtext,newpxmath,microtype}
+\usepackage{xcolor,fancyhdr,booktabs,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
 \usepackage[unicode,hidelinks]{hyperref}
-\hypersetup{pdftitle={From Succinct 3SAT to non-structural subtype entailment}}
+\hypersetup{pdftitle={From Succinct 3SAT to Non-Structural Subtype Entailment: A Detailed Guide to the Lower Bound}}
+
+% Palette (matched to upper-bound.tex)
 \definecolor{ink}{HTML}{12344B}
+\definecolor{mid}{HTML}{4A6475}
 \definecolor{accent}{HTML}{006B65}
+\definecolor{rust}{HTML}{A83E1B}
+\definecolor{violet}{HTML}{5B3E96}
+\definecolor{mist}{HTML}{F2F6F9}
+\definecolor{lightsea}{HTML}{D8F0EA}
+\definecolor{peach}{HTML}{FCE5D8}
+\definecolor{lav}{HTML}{EBE5FA}
+\definecolor{rulecol}{HTML}{C6D5DD}
+
+% Running headers and spacing
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small\color{ink}\textsc{Non-structural subtype entailment}}
-\fancyhead[R]{\small\color{accent}\textsc{Lower bound}}
+\fancyhead[R]{\small\color{accent}\textsc{Lower bound guide}}
 \fancyfoot[C]{\small\color{ink}\thepage}
 \renewcommand{\headrulewidth}{0.35pt}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{4.2pt plus .6pt minus .5pt}
-\newcommand{\proofstep}[1]{\par\smallskip\textbf{\color{accent}#1.}\enspace\ignorespaces}
-\newcommand{\standaloneLower}{}
+\setlength{\parskip}{5pt plus 1pt minus 0.5pt}
+\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{4pt}\setlength{\belowdisplayshortskip}{5pt}
+\setlength{\emergencystretch}{2em}
+
+% Section formatting
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{16pt plus 3pt minus 2pt}{6pt}{\Large\bfseries\color{ink}}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}{11pt plus 2pt minus 1pt}{4pt}{\large\bfseries\color{accent}}}
+\makeatother
+
+% Callout boxes (TikZ-free framed blocks for clean page breaks)
+\newenvironment{callout}[2][accent]{%
+  \par\medskip\noindent
+  \begingroup\color{#1}\vrule width 2.2pt\endgroup\hspace{8pt}%
+  \begin{minipage}{\dimexpr\linewidth-11pt\relax}
+  {\bfseries\color{#1}#2.}\enspace\ignorespaces
+}{%
+  \end{minipage}\par\medskip
+}
+
+\newcommand{\proofstep}[1]{\par\smallskip\noindent\textbf{\color{accent}#1.}\enspace\ignorespaces}
+\newcommand{\eps}{\varepsilon}
 \newcommand{\pre}{\preceq}
 \newcommand{\opp}[1]{\overline{#1}}
+\newcommand{\signededge}[1]{\xrightarrow{#1}}
+\newcommand{\bits}[1]{\mathrm{bin}(#1)}
+\newcommand{\markat}{\mathtt{@}}
+\newcommand{\stopchar}{\mathtt{\#}}
+\newcommand{\sepchar}{\mathtt{!}}
+\newcommand{\word}[1]{\texttt{\bfseries #1}}
 \newcommand{\source}[2]{\href{#1}{\textcolor{accent}{#2}}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+
+% Shared TikZ styles
+\tikzset{
+  >=Stealth,
+  vtx/.style={circle,draw=ink,fill=white,line width=0.8pt,minimum size=6.6mm,inner sep=1pt,font=\small},
+  box/.style={rectangle,rounded corners=1.5pt,draw=ink,fill=white,line width=0.75pt,minimum height=6.6mm,inner sep=2.5pt,font=\footnotesize},
+  cell/.style={draw=rulecol,fill=white,rounded corners=1.2pt,minimum width=6.6mm,minimum height=6.6mm,font=\ttfamily\bfseries\small},
+  arr/.style={-{Stealth[length=2mm]},line width=0.9pt,ink},
+  lbl/.style={font=\footnotesize,text=mid},
+  key/.style={font=\scriptsize\sffamily\bfseries,text=mid}
+}
+
 \begin{document}
 \thispagestyle{plain}
-{\LARGE\bfseries\color{ink} From Succinct 3SAT to non-structural\\[3pt] subtype entailment\par}
-\proofstep{Theorem}
-For every fixed arity at least two and every variance, non-entailment is
-NEXPTIME-hard over arbitrary, regular and finite trees, even for finitely
-satisfiable flat systems. We use the path criterion of the upper bound.
 
-\input{sections/lower-bound}
+{\LARGE\bfseries\color{ink} From Succinct 3SAT to Non-Structural Subtype Entailment\par}
+\vspace{3pt}
+{\large\color{accent} A Detailed, Self-Contained Guide to the Lower Bound\par}
+\vspace{4pt}
+{\small\color{mid} Companion guide to \emph{Non-Structural Subtype Entailment Is Decidable and coNEXPTIME-Complete}. This document proves NEXPTIME-hardness of non-entailment for every fixed constructor of arity $n\ge 2$ and every variance, over arbitrary, regular, and finite trees.\par}
+\vspace{4pt}
+{\color{rulecol}\hrule height 0.6pt}
+\vspace{6pt}
+
+\begin{theorem}[Lower bound]\label{thm:lower}
+Fix constants $\bot,\top$ and a single constructor $f$ of any fixed arity $n\ge 2$ and any
+variance $c:\{0,\dots,n-1\}\to\{0,1\}$. Under polynomial-time many-one reductions,
+non-entailment $\phi\not\models x\le y$ is \textbf{NEXPTIME-hard} (and entailment is
+\textbf{coNEXPTIME-hard}) over arbitrary, regular, and finite trees, even when $\phi$ is
+a flat constraint system that admits a finite solution.
+\end{theorem}
+
+\begin{callout}[ink]{The core idea in one paragraph}
+In the upper-bound proof, suffix comparisons ($r_e\pre r_i$) were an obstacle: deleting a
+loop from a witness could accidentally create a new comparison and break the witness. Here
+we turn the exact same mechanism into a \emph{weapon}. Starting from a Succinct 3SAT
+circuit $C$, we design an exponentially long witness word $W$ that lists one satisfied
+literal per clause followed by a single assignment table $T$ at the end. Each clause copies
+the entire tail of $T$ starting from the entry it queries. Local finite automata verify the
+syntax, counters, and circuit evaluations, while just \textbf{three shared tag variables}
+trigger a suffix-comparison clash if and only if some copied tail disagrees with $T$.
+\end{callout}
+
+\section{Preliminaries: The Signed Path Criterion and Succinct 3SAT}
+
+\subsection{Recap of the signed path criterion}
+
+Fix $\Sigma=\{0,\dots,n-1\}$ ($n\ge 2$) and a variance map $c:\Sigma\to\{0,1\}$, where
+$c(d)=0$ marks a covariant child position and $c(d)=1$ marks a contravariant position.
+Extend $c$ to words in $\Sigma^*$ by addition modulo two ($c(\eps)=0$,
+$c(du)=c(d)\oplus c(u)$). A flat constraint system $\phi$ consists of literals of four
+forms: $z\le f(\vec v)$, $f(\vec v)\le z$, $z=\bot$, and $z=\top$.
+
+Give each variable $z$ two opposite \emph{signs} $z^0$ and $z^1$, exchanged by a bar
+($\opp{z^0}=z^1$, $\opp{z^1}=z^0$). Each constructor literal gives a signed root and one
+signed edge per direction $d\in\Sigma$:
+\[
+ \begin{array}{lll}
+  z\le f((v_d)_d) &: \quad \text{root } z^0, & \text{edges } z^0\signededge{d} v_d^{c(d)},\\[2pt]
+  f((v_d)_d)\le z &: \quad \text{root } z^1, & \text{edges } z^1\signededge{d} v_d^{1-c(d)}.
+ \end{array}
+\]
+Call a signed node $z^s$ \emph{active} if it is a constructor root (so it has at least one
+outgoing edge in every direction $d\in\Sigma$), and \emph{passive} if it has no outgoing
+edges. Constant literals force root values: $z=\top$ forces $z^0$ to $+1$ (and its opposite
+$z^1$ to $-1$), while $z=\bot$ forces $z^1$ to $+1$ (and its opposite $z^0$ to $-1$).
+
+In our reduction, we will obey two simple discipline rules:
+\begin{enumerate}[itemsep=2pt,topsep=3pt]
+\item \emph{No variable has both signs active} (no variable appears on the left of
+  $z\le f(\vec v)$ and also on the right of $f(\vec v')\le z$).
+\item \emph{Constant literals use dedicated passive variables} that appear nowhere else as
+  roots or other constants.
+\end{enumerate}
+These two rules simplify the path criterion of the companion upper-bound guide
+dramatically:
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item Because no variable has both signs active, the saturation rule
+  ($p\signededge{d}q,\ \bar p\mathrel{E}p',\ p'\signededge{d}q'\implies\bar q\mathrel{E}q'$)
+  never fires. Hence the closure preorder $E$ is simply the \textbf{identity}, and
+  stepping along a letter $d$ simply follows the raw signed edges $\signededge{d}$.
+\item Setting every variable with active sign $z^0$ to $\bot$, every variable with active
+  sign $z^1$ to $\top$, every constant variable to its required constant, and all remaining
+  passive variables to $\bot$ immediately satisfies every literal in $\phi$ using
+  \textbf{one-node finite trees}. Thus $\phi$ is automatically satisfiable over finite,
+  regular, and arbitrary trees!
+\end{itemize}
+
+For a query $x\le y$ and a candidate word $w\in\Sigma^*$ of length $m$, factor $w=u_i r_i$
+at each cut $0\le i\le m$ ($|u_i|=i$), and let $A_i$ and $B_i$ be the sets of signed nodes
+reachable along $u_i$ from $x^0$ and $y^1$, respectively. Since $E$ is the identity and
+$\phi$ is finitely satisfiable, the Path Criterion (Section~3 and Theorem~1 of the
+upper-bound guide) simplifies to the following exact test in all three tree classes:
+
+\begin{callout}[accent]{Simplified Path Criterion (when $E$ is the identity)}
+A word $w$ of length $m$ is a \textbf{left witness} to $\phi\not\models x\le y$ if and only
+if all three conditions hold:
+\begin{enumerate}[itemsep=1pt,topsep=3pt]
+\item \emph{Constant test:} Neither $A_i$ nor $B_i$ ($0\le i\le m$) ever contains a sign
+  forced to $-1$ by a constant (that is, $u^0$ for $u=\bot$, or $v^1$ for $v=\top$).
+\item \emph{Root test:} The final row $A_m$ contains no active node.
+\item \emph{Comparison test:} Whenever $r_e\pre r_i$ ($r_e$ is a prefix of $r_i$), we have
+  $A_e\cap\opp{A_i\cup B_i}=\varnothing$.
+\end{enumerate}
+A \textbf{right witness} satisfies the exact same three conditions with $A$ and $B$
+swapped (condition~2 requires $B_m$ to contain no active node, and condition~3 requires
+$B_e\cap\opp{A_i\cup B_i}=\varnothing$). Over arbitrary, regular, and finite trees alike,
+$\phi\not\models x\le y$ holds if and only if some word is a left or right witness.
+\end{callout}
+
+Each of the three conditions will play a distinct role in our construction:
+condition~2 ensures that all local checks succeed, condition~1 forbids extending a word
+past its end delimiter, and condition~3 checks global assignment consistency using just
+three shared variables.
+
+\subsection{Succinct 3SAT}
+
+In \textbf{Succinct 3SAT}, a 3-CNF formula with $M=2^m$ clauses over $N=2^n$ Boolean
+variables is given compactly by a bounded-fan-in Boolean circuit $C$. The circuit takes two
+binary inputs: an $m$-bit clause number $i\in\{0,\dots,M-1\}$ and a $2$-bit literal choice
+$j\in\{1,2,3\}$. Its output consists of an $n$-bit variable address $a_{ij}\in\{0,\dots,N-1\}$
+together with a single truth bit $b_{ij}\in\{0,1\}$ telling which value makes literal $j$
+of clause $i$ true. The problem asks whether
+\begin{equation}\label{eq:succinct}
+ \exists\sigma:\{0,\dots,N-1\}\to\{0,1\}\quad
+ \forall i<M\quad \exists j\in\{1,2,3\}\quad \sigma(a_{ij})=b_{ij}.
+\end{equation}
+Succinct 3SAT is NEXPTIME-complete under polynomial-time many-one reductions.\footnote{See
+\source{https://arxiv.org/pdf/1111.1261\#page=5}{Williams, \emph{A Casual Tour Around a Circuit Complexity Bound}, Theorem~2.2},
+and \source{https://chevalvi.gitlabpages.inria.fr/chevalvi/files/CKR-snp18-long.pdf\#page=22}{Cheval, Kremer, and Rakotonirina, \emph{DEEPSEC}, Definition~11}
+for this decoder convention (complementing the sign bit yields the required truth value
+$b_{ij}$). We may assume $m,n\ge 1$ by padding with a duplicate clause or an unused
+variable.}
+
+\section{Designing the Witness Word and Local Checks}
+
+How can a polynomial-size family of finite automata verify an assignment $\sigma$ to $2^n$
+variables across $2^m$ clauses? An automaton cannot store $2^n$ bits in its state space,
+nor can it remember an $n$-bit address from clause $i$ all the way to the end of the word
+while reading exponentially many other clauses in between.
+
+\proofstep{Turning random access into a suffix comparison}
+We place a single complete \emph{assignment table} $T$ at the very end of the witness word,
+listing every variable's address and assigned bit in order $0,1,\dots,N-1$. For each clause
+$i$, instead of writing down only the single queried entry $E(a,b)$, we require the witness
+to write a \emph{lookup} $P_i$ that copies the \textbf{entire remaining tail of $T$}
+starting at $E(a,b)$! Checking that $P_i$ starts with $E(a,b)$ happens immediately next to
+clause $i$'s circuit trace (purely local), and checking that $P_i$ agrees with the table
+becomes a single global condition: \emph{every $P_i$ must be a suffix of $T$}.
+
+Formally, work over the five-token alphabet $\{\markat,0,1,\stopchar,\sepchar\}$ and call
+$\Delta=\{\markat,0,1\}$ the \emph{lookup alphabet}. Write $\bits{r}$ for the fixed-width
+binary encoding of $r$ with the \textbf{least significant bit (LSB) first}, and write
+$E(a,b)=\markat\,\bits{a}\,b$ for a table entry (width $n+2$). The witness word format is
+\begin{equation}\label{eq:lookup-word}
+\begin{aligned}
+ T &= E(0,\sigma(0))\,E(1,\sigma(1))\cdots E(N-1,\sigma(N-1)),\\
+ W &= H_0 P_0\stopchar\ H_1 P_1\stopchar\ \cdots\ H_{M-1} P_{M-1}\stopchar\ \sepchar\ T\stopchar.
+\end{aligned}
+\end{equation}
+Each \emph{header} $H_i$ lists three fixed-width binary fields: the $m$-bit clause number
+$i$, a $2$-bit choice $j_i\in\{1,2,3\}$, and the $|C|$ gate values of $C$ evaluated on
+$(i,j_i)$ in topological (circuit) order. Writing $C(i,j_i)=(a,b)$ for the output bits in
+$H_i$, the lookup $P_i\in\Delta^*$ must start with $E(a,b)$ and may continue with any
+string over $\Delta$ up to the delimiter $\stopchar$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[mist,rounded corners=3pt] (0,0) rectangle (160,50);
+  \node[key,anchor=west,text=ink] at (4,45) {GLOBAL STRUCTURE OF THE WITNESS WORD $W$};
+  % Top strip: W
+  \node[box,fill=white,minimum width=16mm] (c0) at (13,34) {$H_0 P_0\stopchar$};
+  \node[lbl] at (25.5,34) {$\cdots$};
+  \node[box,fill=lightsea,draw=accent,line width=0.9pt,minimum width=24mm] (ck) at (42,34) {$H_k\, P_k\,\stopchar$};
+  \node[lbl] at (58.5,34) {$\cdots$};
+  \node[box,fill=white,minimum width=22mm] (cm) at (75,34) {$H_{M-1}P_{M-1}\stopchar$};
+  \node[box,fill=lav,draw=violet,minimum width=6mm] (sep) at (91,34) {$\sepchar$};
+  \node[box,fill=peach,draw=rust,line width=0.9pt,minimum width=48mm] (tab) at (120,34) {$E(0,\sigma(0))\ \cdots\ E(N{-}1,\sigma(N{-}1))$};
+  \node[box,fill=lav,draw=violet,minimum width=6mm] (end) at (149,34) {$\stopchar$};
+  \node[key,text=rust] at (120,40.5) {ASSIGNMENT TABLE $T$ ($N=2^n$ ENTRIES)};
+  % Zoom into H_k P_k #
+  \draw[mid,dashed] (30,30.5)--(12,21.5);
+  \draw[mid,dashed] (54,30.5)--(104,21.5);
+  \node[box,fill=white,minimum width=15mm] (hk1) at (19.5,17) {$i=k$};
+  \node[box,fill=white,minimum width=10mm] (hk2) at (33,17) {$j_k$};
+  \node[box,fill=white,minimum width=26mm] (hk3) at (52,17) {gate trace of $C$};
+  \node[box,fill=lightsea,draw=accent,minimum width=20mm] (pk1) at (76,17) {$\markat\,\bits{a}\,b$};
+  \node[box,fill=lightsea,draw=accent,minimum width=15mm] (pk2) at (94.5,17) {tail $\in\Delta^*$};
+  \node[box,fill=lav,draw=violet,minimum width=5.5mm] (pk3) at (105.5,17) {$\stopchar$};
+  % Braces below zoom
+  \draw[decorate,decoration={brace,mirror,amplitude=3.5pt},ink,line width=0.7pt]
+    (12,12.5)--(65,12.5) node[midway,below=3.5pt,font=\footnotesize,text=ink]{header $H_k$ (width $m+2+|C|$)};
+  \draw[decorate,decoration={brace,mirror,amplitude=3.5pt},accent,line width=0.7pt]
+    (66,12.5)--(102,12.5) node[midway,below=3.5pt,font=\footnotesize\bfseries,text=accent]{lookup $P_k$};
+  % Local match arrow from gate trace to E(a,b)
+  \draw[arr,accent] (58,20.5) to[out=25,in=155] node[above,font=\scriptsize\bfseries,text=accent]{local check} (76,20.5);
+  % Global suffix arrow from P_k to T
+  \draw[arr,rust,line width=1.1pt] (102,13.5) to[out=-10,in=-105]
+    node[below right,font=\scriptsize\bfseries,text=rust,align=left]{global condition:\\$P_k$ is a suffix of $T$} (131,30.5);
+\end{tikzpicture}
+\caption{Anatomy of the witness word $W$. Every constraint except ``$P_k$ is a suffix of $T$'' is checked locally by small DFAs.}
+\label{fig:witness-anatomy}
+\end{figure}
+
+\proofstep{Local checks by small DFAs}
+Put $L=m+n+|C|+1$. Every property of \eqref{eq:lookup-word} \emph{except} the global suffix
+condition can be enforced by $O(L)$ deterministic finite automata of $O(L)$ states each,
+all running in parallel on the same word:
+\begin{enumerate}[itemsep=2pt,topsep=3pt]
+\item \emph{Syntax parser:} One DFA checks that $W$ has the shape
+  $(H P\stopchar)^+\,\sepchar\,T\stopchar$, verifying exact field widths in every header
+  $H$, ensuring every choice $j_i\in\{1,2,3\}$, checking that each $P_i\in\Delta^*$ starts
+  with $\markat$ followed by at least $n+1$ bits, checking that $T$ is a nonempty list of
+  entries $\markat\,\{0,1\}^{n+1}$, and ending at the first $\stopchar$ after $\sepchar$.
+\item \emph{Per-bit binary counters (LSB-first):} We must force the clause numbers in the
+  headers to run $0,1,\dots,M-1$ with no skips or wraparound, and separately force the
+  addresses in $T$ to run $0,1,\dots,N-1$. Why does LSB-first order make this effortless?
+  In binary addition by $1$, bit $r$ of the next number flips \textbf{if and only if} all
+  lower bits $0,\dots,r-1$ of the current number were $1$. Because lower bits arrive first,
+  a single DFA dedicated to bit $r$ needs only two bits of memory:
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item a \emph{carry flag} tracking whether all bits $0,\dots,r-1$ of the current number
+    were $1$, and
+  \item the \emph{expected value} of bit $r$ in the next number (initialized to $0$ before
+    the first number, then updated to $b\oplus\text{carry}$ after reading bit $r=b$).
+  \end{itemize}
+  For the most significant bit ($r=m-1$ or $r=n-1$), when both the carry flag and bit $r$
+  equal $1$, the number just read is all ones ($M-1$ or $N-1$); the DFA then requires the
+  list to end immediately after that item (seeing $\sepchar$ after the clause list, or the
+  final $\stopchar$ after $T$) and rejects any further item. This forbids wraparound and
+  forces exact lengths $M$ and $N$ using $m+n$ DFAs!
+\item \emph{Per-gate truth tables:} For each gate $g$ of the circuit $C$, the positions of
+  its inputs and its output inside every header $H_i$ are fixed offsets. One DFA counts
+  positions inside $H_i$, stores the constant number of input bits of $g$ as it passes
+  them, and verifies that the bit at $g$'s output offset equals $g$'s truth table applied
+  to those inputs, then skips $P_i\stopchar$ and repeats. By induction in circuit order,
+  every header records the true gate trace of $C(i,j_i)$.
+\item \emph{Per-output-bit matching:} For each of the $n+1$ output bits of $C(i,j_i)=(a,b)$,
+  one DFA remembers that bit from $H_i$ and checks the corresponding bit inside the first
+  entry $E(a,b)$ of $P_i$.
+\end{enumerate}
+Each DFA tracks only its current position inside a fixed-width field (up to $O(L)$), skips
+arbitrary symbols of $\Delta$ while passing the remainder of $P_i$ up to $\stopchar$, and
+stores $O(1)$ flags. Hence all $O(L)$ DFAs have $O(L)$ states each and are built in
+polynomial time.
+
+\proofstep{Why local checks plus suffix checks are equivalent to \eqref{eq:succinct}}
+In a locally valid word $W$, the table $T$ contains the marker $\markat$ solely at entry
+boundaries, and every $n$-bit address $a\in\{0,\dots,N-1\}$ appears exactly once, storing
+one bit $\sigma(a)\in\{0,1\}$. Therefore, a suffix of $T$ starts with $E(a,b)=\markat\,\bits{a}\,b$
+if and only if $\sigma(a)=b$. Consequently:
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item If $W$ passes all local checks and every $P_i$ is a suffix of $T$, then for every
+  clause $i<M$, the chosen literal $j_i\in\{1,2,3\}$ has $C(i,j_i)=(a,b)$ with
+  $\sigma(a)=b$, so $\sigma$ satisfies \eqref{eq:succinct}.
+\item Conversely, given any satisfying assignment $\sigma$, build $T$ from $\sigma$, pick
+  one true literal $j_i$ for each clause $i$, record the circuit trace of $C(i,j_i)$ in
+  $H_i$, and set $P_i$ to the suffix of $T$ beginning at entry $E(a_{i,j_i},b_{i,j_i})$.
+  Then $W$ satisfies every local check and every suffix requirement.
+\end{itemize}
+
+\section{Catching False Lookups with Three Shared Tags}
+
+We now show how the comparison condition $A_e\cap\opp{B_i}=\varnothing$ (for $r_e\pre r_i$)
+enforces ``$P_k$ is a suffix of $T$'' for all $2^m$ clauses at once, using only \textbf{three}
+shared passive variables $t_{\markat}, t_0, t_1$ (one tag $t_a$ per symbol $a\in\Delta$).
+
+Think of each tag as an alarm emitted at a token boundary and disappearing one step later
+(because passive variables have no outgoing edges):
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item \textbf{In row $B$ (the lookups):} immediately after reading each symbol $a\in\Delta$
+  of a lookup $P_k$, emit $t_a^1$ into $B$.
+\item \textbf{In row $A$ (the table):} immediately after reading $\sepchar$ (at the very
+  start of $T$), emit \emph{all three} tags $t_{\markat}^0, t_0^0, t_1^0$ into $A$.
+  Immediately after reading each symbol $b\in\Delta$ of $T$, emit the two \emph{mismatching}
+  tags $t_a^0$ ($a\in\Delta\setminus\{b\}$) into $A$.
+\end{itemize}
+Suppose no other variable is ever shared between $A$ and $B$ (and no variable ever appears
+with both signs inside $A$). Then a comparison clash $A_e\cap\opp{A_i\cup B_i}\ne\varnothing$
+can happen \emph{only} between $t_a^0\in A_e$ (at some cut $e$ at the start of $T$ or after
+a symbol of $T$) and $t_a^1\in B_i$ (at some cut $i$ after a symbol $a$ of some lookup
+$P_k$).
+
+Write $U\in\Delta^*$ for the remaining data of $P_k$ after cut $i$ (so $r_i=U\stopchar Z$,
+where $Z$ is the rest of $W$ after $P_k\stopchar$), and write $V\in\Delta^*$ for the
+remaining data of $T$ after cut $e$ (so $r_e=V\stopchar$). Because $\stopchar\notin\Delta$,
+the first $\stopchar$ in $r_e$ must align with the first $\stopchar$ in $r_i$:
+\begin{equation}\label{eq:delimiter-align}
+ r_e \pre r_i
+ \quad\Longleftrightarrow\quad
+ V\stopchar \pre U\stopchar Z
+ \quad\Longleftrightarrow\quad
+ V = U.
+\end{equation}
+Thus a tag comparison occurs precisely when a lookup and the table have \textbf{identical
+remaining tails} ($V=U$)! Let us verify both directions of detection:
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item \emph{Valid lookup ($P_k$ is a suffix of $T$):} Whenever cut $i$ follows a symbol $a$
+  of $P_k$ and $V=U$, we have $|V|=|U|<|P_k|\le|T|$. Hence cut $e$ lies strictly inside $T$
+  (never right after $\sepchar$), and because $P_k$ is a suffix of $T$, the symbol of $T$
+  immediately before $V$ is the exact same symbol $a$. Therefore $t_a^0\notin A_e$, and no
+  clash occurs.
+\item \emph{False lookup ($P_k$ is not a suffix of $T$):} Let $S\in\Delta^*$ be the
+  \emph{longest common suffix} of $P_k$ and $T$ (possibly $S=\eps$). Because $P_k$ is not a
+  suffix of $T$, $S$ is strictly shorter than $P_k$, so $P_k$ has some symbol $a\in\Delta$
+  immediately before $S$. Place cut $i$ immediately after that $a$ (giving $U=S$ and
+  $t_a^1\in B_i$), and place cut $e$ in $T$ immediately before $S$ (giving $V=S$, hence
+  $r_e\pre r_i$ by \eqref{eq:delimiter-align}). There are two cases for cut $e$:
+  \begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item If $S\ne T$, then $T$ has some symbol $b\in\Delta$ immediately before $S$. By
+    maximality of $S$, we must have $b\ne a$, so $A_e$ emits $t_a^0$.
+  \item If $S=T$ (meaning $P_k$ is strictly longer than $T$ and ends with $T$), then cut $e$
+    sits right after $\sepchar$, where $A_e$ emits \emph{all three} tags, including $t_a^0$.
+  \end{enumerate}
+  In both cases, $t_a^0\in A_e\cap\opp{B_i}$, so the comparison test fails!
+\end{itemize}
+
+\begin{example}[Two ways a false lookup gets caught]\label{ex:false-lookup}
+For one-bit addresses ($n=1$), suppose the table $T=\word{@01@10}$ stores $\sigma(0)=1$ and
+$\sigma(1)=0$. A valid lookup for $\sigma(1)=0$ is $P=\word{@10}$. Suppose instead that a
+clause falsely claims $\sigma(0)=0$ using $P=\word{@00@10}$, or cheats with an overlong
+lookup $P=\word{1@01@10}$ containing all of $T$ as a suffix. Figure~\ref{fig:false-lookup}
+shows how the shared tags catch both errors immediately before the longest common suffix.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[mist,rounded corners=3pt] (0,0) rectangle (160,46);
+  % Left panel: symbol mismatch
+  \node[key,anchor=west,text=ink] at (4,41.5) {CASE 1: SYMBOL MISMATCH ($P=\word{@00@10}$)};
+  \node[lbl,anchor=east] at (22,31) {lookup $P\stopchar Z$};
+  \node[lbl,anchor=east] at (22,20) {table $\sepchar T\stopchar$};
+  % Lookup cells
+  \foreach \x/\ch in {26/@,33/0}{
+    \node[cell] at (\x,31) {\ch};}
+  \node[cell,fill=peach,draw=rust,line width=0.9pt] at (40,31) {0};
+  \foreach \x/\ch in {49/@,56/1,63/0,70/\#}{
+    \node[cell,fill=lightsea,draw=accent] at (\x,31) {\ch};}
+  \node[lbl,anchor=west] at (74,31) {$\cdots$};
+  % Table cells
+  \foreach \x/\ch in {26/@,33/0}{
+    \node[cell] at (\x,20) {\ch};}
+  \node[cell,fill=peach,draw=rust,line width=0.9pt] at (40,20) {1};
+  \foreach \x/\ch in {49/@,56/1,63/0,70/\#}{
+    \node[cell,fill=lightsea,draw=accent] at (\x,20) {\ch};}
+  % Cut line
+  \draw[rust,line width=1.2pt,dashed] (44.5,14.5)--(44.5,37);
+  \node[key,text=rust] at (44.5,38.5) {CUTS $i,e$};
+  \node[font=\footnotesize,anchor=west,text=ink] at (4,10)
+    {Common tail $S=\word{@10}$ gives $r_e=\word{@10\#}\pre r_i$.};
+  \node[font=\footnotesize,anchor=west,text=rust] at (4,4.5)
+    {$t_0^1\in B_i$ clashes with $t_0^0\in A_e$ (since $\word{1}\ne\word{0}$)!};
+
+  % Divider
+  \draw[rulecol,line width=0.8pt] (83,4)--(83,43);
+
+  % Right panel: overlong lookup
+  \node[key,anchor=west,text=ink] at (87,41.5) {CASE 2: OVERLONG ($P=\word{1@01@10}$)};
+  % Lookup cells
+  \node[cell,fill=peach,draw=rust,line width=0.9pt] at (93,31) {1};
+  \foreach \x/\ch in {102/@,109/0,116/1,123/@,130/1,137/0,144/\#}{
+    \node[cell,fill=lightsea,draw=accent] at (\x,31) {\ch};}
+  \node[lbl,anchor=west] at (148,31) {$\cdots$};
+  % Table cells
+  \node[cell,fill=lav,draw=violet,line width=0.9pt] at (93,20) {!};
+  \foreach \x/\ch in {102/@,109/0,116/1,123/@,130/1,137/0,144/\#}{
+    \node[cell,fill=lightsea,draw=accent] at (\x,20) {\ch};}
+  % Cut line
+  \draw[rust,line width=1.2pt,dashed] (97.5,14.5)--(97.5,37);
+  \node[key,text=rust] at (97.5,38.5) {CUTS $i,e$};
+  \node[font=\footnotesize,anchor=west,text=ink] at (87,10)
+    {Common tail $S=T$ gives $r_e=T\stopchar\pre r_i$.};
+  \node[font=\footnotesize,anchor=west,text=rust] at (87,4.5)
+    {$t_1^1\in B_i$ clashes with $t_1^0\in A_e$ (all tags after $\sepchar$)!};
+\end{tikzpicture}
+\caption{Tag clashes immediately before the longest common suffix $S$ (shaded green) catch both a wrong entry and an overlong lookup.}
+\label{fig:false-lookup}
+\end{figure}
+
+\section{Compiling the Checks into Flat Constraints}
+
+We now translate the local DFAs and the three tags into a flat constraint system $\phi_C$
+for an arbitrary fixed constructor $f$ of arity $n\ge 2$ and arbitrary variance
+$c:\{0,\dots,n-1\}\to\{0,1\}$.
+
+\subsection{Signed edges and the default-tuple trick}
+
+Suppose an active control node $z^s$ ($s\in\{0,1\}$) needs a nonempty set $S_d$ of
+successors of sign $s\oplus c(d)$ in each direction $d\in\Sigma$. Any single choice of one
+successor $v_d^{s\oplus c(d)}\in S_d$ per direction is realized by a single flat literal:
+\begin{equation}\label{eq:tuple-lit}
+ z \le f((v_d)_{d\in\Sigma}) \quad (s=0),
+ \qquad\qquad
+ f((v_d)_{d\in\Sigma}) \le z \quad (s=1).
+\end{equation}
+What if a control needs \emph{multiple} successors in some directions (for example, $x^0$
+launching $O(L)$ automata in parallel, or a token-end state emitting extra passive tags)?
+Taking all Cartesian combinations would blow up exponentially in $n$. Instead, use the
+\textbf{default-tuple trick}:
+\begin{enumerate}[itemsep=1pt,topsep=3pt]
+\item Pick one default successor $v_d^\star\in S_d$ for each direction $d\in\Sigma$, and
+  emit \eqref{eq:tuple-lit} for the default tuple $(v_d^\star)_{d\in\Sigma}$.
+\item For each direction $d\in\Sigma$ and each remaining successor $v\in S_d\setminus\{v_d^\star\}$,
+  emit one more literal \eqref{eq:tuple-lit} that keeps every other coordinate at its
+  default and replaces only coordinate $d$ by $v$.
+\end{enumerate}
+If $z^s$ has $m_d=|S_d|\ge 1$ successors in direction $d$, this emits the exact desired
+edge sets using only $1+\sum_{d\in\Sigma}(m_d-1)$ literals.
+
+Give every control state a \emph{fresh} variable with only its designated sign active. As
+noted in Section~1, no variable ever receives both an upper and a lower constructor literal,
+so the closure preorder $E$ is the identity and $\phi_C$ immediately has a one-node finite
+solution.
+
+\subsection{Doubled 3-bit token codes: taming arbitrary variance}
+
+Because the constructor $f$ may have contravariant child positions, stepping along a letter
+$d\in\Sigma$ flips the sign bit of a control whenever $c(d)=1$. If a token code had odd
+polarity ($c(\text{code})=1$), reaching a token boundary could land on sign $0$ after some
+tokens and sign $1$ after others, complicating both automaton transitions and tag signs.
+
+We eliminate sign drift completely with a two-line trick. Because $n\ge 2$, choose two
+distinct child positions $d_0,d_1\in\Sigma$ to stand for bits $0$ and $1$. Assign the five
+tokens $\{\markat,0,1,\stopchar,\sepchar\}$ distinct $3$-bit strings (say $000$ through
+$100$), and \textbf{double every bit}, encoding each token as a $6$-letter word over
+$\{d_0,d_1\}$:
+\begin{center}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Token & $\markat$ & $\mathtt{0}$ & $\mathtt{1}$ & $\stopchar$ & $\sepchar$ \\
+\midrule
+$3$-bit code & \texttt{000} & \texttt{001} & \texttt{010} & \texttt{011} & \texttt{100} \\
+Doubled $6$-letter code & $d_0 d_0 d_0 d_0 d_0 d_0$ & $d_0 d_0 d_0 d_0 d_1 d_1$ & $d_0 d_0 d_1 d_1 d_0 d_0$ & $d_0 d_0 d_1 d_1 d_1 d_1$ & $d_1 d_1 d_0 d_0 d_0 d_0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+For every direction $d$, $c(d)\oplus c(d)=0$, so \textbf{every token code has even
+polarity} regardless of $c$! Therefore:
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item At every token boundary, all controls reached in row $A$ (starting from $x^0$) have
+  sign $0$, and all controls reached in row $B$ (starting from $y^1$) have sign $1$.
+\item Inside the $6$-step decoding of a token, each nonempty code prefix $\pi$ (lengths
+  $1,\dots,5$) of each logical DFA state gets a fresh intermediate control variable whose
+  active sign is $s_0\oplus c(\pi)$ (with $s_0=0$ in $A$ and $s_0=1$ in $B$).
+\item Any unused direction $d\in\Sigma\setminus\{d_0,d_1\}$ or invalid code prefix (such as
+  $d_0 d_1$ or an unused $3$-bit pattern) routes to a dedicated active \textbf{trap}. To
+  respect the rule that no variable has both signs active, give row $A$ a pair of fresh trap
+  variables $\alpha_0,\alpha_1$ where $\alpha_0^0$ is active with edges
+  $\alpha_0^0\signededge{d}\alpha_{c(d)}^{c(d)}$ and $\alpha_1^1$ is active with edges
+  $\alpha_1^1\signededge{d}\alpha_{1\oplus c(d)}^{1\oplus c(d)}$ for every $d\in\Sigma$.
+  Give row $B$ its own disjoint trap pair $\beta_0,\beta_1$ with the same transitions. Once
+  a row enters its trap, it remains active forever on every future letter.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[mist,rounded corners=3pt] (0,0) rectangle (160,57);
+  \node[key,anchor=west,text=ink] at (4,52.5)
+    {DECODING TOKEN $\word{1}$ ($010\mapsto d_0 d_0 d_1 d_1 d_0 d_0$) IN ROW $A$ ($c(d_0)=1$, $c(d_1)=c(d_2)=0$)};
+  % Seven nodes along the 6-step path
+  \node[vtx,fill=lightsea,draw=accent,minimum size=7.2mm] (p0) at (12,38.5) {$q^0$};
+  \node[vtx,fill=peach,draw=rust,minimum size=7.2mm] (p1) at (33,38.5) {$q_1^1$};
+  \node[vtx,fill=lightsea,draw=accent,minimum size=7.2mm] (p2) at (54,38.5) {$q_2^0$};
+  \node[vtx,fill=lightsea,draw=accent,minimum size=7.2mm] (p3) at (75,38.5) {$q_3^0$};
+  \node[vtx,fill=lightsea,draw=accent,minimum size=7.2mm] (p4) at (96,38.5) {$q_4^0$};
+  \node[vtx,fill=peach,draw=rust,minimum size=7.2mm] (p5) at (117,38.5) {$q_5^1$};
+  \node[vtx,fill=lightsea,draw=accent,minimum size=7.2mm] (p6) at (143,38.5) {$q'^0$};
+  % Step edges
+  \draw[arr,rust] (p0)--node[above,font=\scriptsize\bfseries,text=rust]{$d_0$ (flip)}(p1);
+  \draw[arr,rust] (p1)--node[above,font=\scriptsize\bfseries,text=rust]{$d_0$ (flip)}(p2);
+  \draw[arr,accent] (p2)--node[above,font=\scriptsize\bfseries,text=accent]{$d_1$}(p3);
+  \draw[arr,accent] (p3)--node[above,font=\scriptsize\bfseries,text=accent]{$d_1$}(p4);
+  \draw[arr,rust] (p4)--node[above,font=\scriptsize\bfseries,text=rust]{$d_0$ (flip)}(p5);
+  \draw[arr,rust] (p5)--node[above,font=\scriptsize\bfseries,text=rust]{$d_0$ (flip)}(p6);
+  % Trap pair aligned directly under p1 and p3 so branches drop straight down without crossing
+  \node[box,fill=peach,draw=rust,minimum width=22mm] (tr1) at (33,18) {trap $\alpha_1^1$};
+  \node[box,fill=peach,draw=rust,minimum width=22mm] (tr0) at (75,18) {trap $\alpha_0^0$};
+  \draw[arr,rust] (tr1) to[out=16,in=164] node[above,font=\scriptsize,text=rust]{$d_0$} (tr0);
+  \draw[arr,rust] (tr0) to[out=196,in=-16] node[below,font=\scriptsize,text=rust]{$d_0$} (tr1);
+  % Straight non-crossing invalid/unused branches
+  \draw[arr,mid,dashed] (p1) -- node[left,font=\scriptsize,text=mid]{$d_1$ (invalid)} (tr1);
+  \draw[arr,mid,dashed] (p3) -- node[right,font=\scriptsize,text=mid]{$d_2$ (unused)} (tr0);
+  % Extra passive tag on step 6
+  \node[box,fill=lav,draw=violet,minimum width=20mm] (tag) at (143,18) {passive $t_a^0$};
+  \draw[arr,violet,dashed] (p5) -- node[below left,font=\scriptsize,text=violet,pos=0.55]{$d_0$ (emit)} (tag);
+  % Sign summary bar
+  \node[font=\footnotesize,anchor=west,text=ink] at (4,4.2)
+    {Doubled bits cancel every sign flip: $q^0\to q_1^1\to q_2^0\to q_3^0\to q_4^0\to q_5^1\to q'^0$, so boundaries stay sign $0$.};
+\end{tikzpicture}
+\caption{Six-step doubled-bit token decoding in row $A$. Each intermediate state uses a fresh variable whose active sign matches the parity of the prefix read so far; invalid or unused branches enter the active trap pair $(\alpha_0^0,\alpha_1^1)$.}
+\label{fig:doubled-code}
+\end{figure}
+
+\subsection{Wiring the parallel checks, boundary guard, and tags}
+
+With the token decoder in place, we wire the full flat constraint system $\phi_C$ in three
+pieces:
+
+\proofstep{1. Parallel local checks from $x^0$}
+Construct a disjoint decoded copy of each of the $O(L)$ local DFAs (syntax parser, binary
+counters, gate checks, output-bit checks) using fresh control variables, all with boundary
+sign $0$. Give $x^0$ the union of the first transitions of all these DFAs (using the
+default-tuple trick). Row $A$ then runs every local DFA in parallel on the same input word,
+using only the \emph{sum} of their state counts rather than their product! Each DFA stays
+active until the final delimiter $\stopchar$ after $\sepchar$, where it moves to a private
+passive accepting state if its check succeeded, or to the active $A$-trap if it failed (any
+syntax or decoding error also routes to the $A$-trap). Therefore, the final row $A_m$
+contains no active node if and only if the word ends at a token boundary and every local
+DFA has accepted at some prefix.
+
+\proofstep{2. Syntax parser and constant guard from $y^1$}
+From $y^1$, run a disjoint decoded copy of the syntax parser with boundary sign $1$ and
+its own $B$-trap pair $(\beta_0,\beta_1)$. Unlike the copy in $A$, keep its accepting
+state $q_{\mathrm{end}}^1$ \textbf{active}! Create two dedicated constant variables $u$ and
+$v$ with literals
+\[
+ u = \bot \qquad\text{and}\qquad v = \top.
+\]
+Thus $u^0$ and $v^1$ are both forced to $-1$. From $q_{\mathrm{end}}^1$, wire every
+direction $d\in\Sigma$ to the constant of sign $1\oplus c(d)$ that is forced to $-1$:
+\[
+ f((w_d)_{d\in\Sigma}) \le q_{\mathrm{end}},
+ \qquad\text{where}\quad
+ w_d = \begin{cases} v & \text{if } c(d)=0 \text{ (edge } q_{\mathrm{end}}^1\signededge{d} v^1\text{)},\\
+                     u & \text{if } c(d)=1 \text{ (edge } q_{\mathrm{end}}^1\signededge{d} u^0\text{)}.
+       \end{cases}
+\]
+This single literal achieves two crucial goals at once:
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item \emph{Forbidding proper extensions on both sides:} Any word extending past the final
+  $\stopchar$ takes at least one step out of $q_{\mathrm{end}}^1$ into $v^1$ or $u^0$,
+  violating the constant test (condition~1) on \emph{both} the left and right sides!
+\item \emph{Eliminating all right witnesses:} Up to and including the final $\stopchar$
+  (and on any syntax or decoding error, where row $B$ enters its active trap), the final
+  row $B_m$ contains an active control (a parser state, $q_{\mathrm{end}}^1$, or a
+  $B$-trap), violating the dual root test ($B_m$ has no active node). Past the final
+  $\stopchar$, the constant test fails. Hence \textbf{no right witness can exist}.
+\end{itemize}
+Together, conditions~1 and~2 leave only \emph{left witnesses} whose input is the exact
+$6$-letter encoding of a complete, locally valid word $W$ of the form \eqref{eq:lookup-word}.
+
+\proofstep{3. Emitting the three passive tags}
+Introduce three passive variables $t_{\markat}, t_0, t_1$ (the \emph{only} variables shared
+between rows $A$ and $B$). On the sixth and final step of a token code, emit a tag as an
+extra successor in that direction (via the default-tuple trick):
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item In row $B$ (the syntax parser from $y^1$), on the final step of each symbol
+  $a\in\Delta$ inside any lookup $P_k$, emit $t_a^1$.
+\item In row $A$ (its own syntax parser from $x^0$), on the final step of $\sepchar$, emit
+  $t_{\markat}^0, t_0^0, t_1^0$; on the final step of each symbol $b\in\Delta$ inside $T$,
+  emit both $t_a^0$ with $a\in\Delta\setminus\{b\}$.
+\end{itemize}
+Check the signs on step~$6$: because every $6$-letter token code has even polarity, the
+fifth-step prefix $\pi$ has polarity $c(\pi)=c(d)$ where $d$ is the sixth letter, so
+stepping along $d$ restores sign $0$ in $A$ (emitting $t_a^0$) and sign $1$ in $B$
+(emitting $t_a^1$). Since passive nodes have no outgoing edges, each emitted tag vanishes
+on the very next letter.
+
+Finally, because the $6$-letter token codes are distinct and all have fixed length $6$, the
+encoded suffixes at two token boundaries satisfy the prefix relation $r_e\pre r_i$ in
+$\Sigma^*$ if and only if the underlying token suffixes satisfy $r_e\pre r_i$ over
+$\{\markat,0,1,\stopchar,\sepchar\}^*$.
+
+\section{Size Bound, Proof of Theorem~\ref{thm:lower}, and Remarks}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lower}]
+Given a Succinct 3SAT circuit $C$ with $L=m+n+|C|+1$, build the flat system $\phi_C$ and
+query $x\le y$ as in Sections~2 through~4.
+
+\proofstep{Polynomial size and time}
+There are $O(L)$ local DFAs of $O(L)$ states each, giving $O(L^2)$ logical control states.
+Decoding the five $6$-letter token codes creates at most a constant number of intermediate
+controls per logical state, plus four trap variables ($\alpha_0,\alpha_1,\beta_0,\beta_1$),
+two constant variables ($u,v$), three passive tags ($t_{\markat},t_0,t_1$), and $O(L)$
+private passive accepting states. Thus $\phi_C$ has $O(L^2)$ variables. Every active
+control has outdegree at most $1$ per direction (plus at most $3$ emitted tags on step~$6$),
+except $x^0$, which has $O(L)$ successors in the two code directions and $1$ in the
+remaining $n-2$ directions. By the default-tuple trick, each control with outdegrees
+$(m_d)_{d\in\Sigma}$ requires $1+\sum_d(m_d-1)$ literals, so for fixed arity $n\ge 2$ the
+system has $O(L^2)$ literals in total and is constructed in polynomial time.
+
+\proofstep{Finiteness and closure}
+Every active variable has only one active sign, and constants use dedicated passive
+variables. Hence $E$ is the identity and $\phi_C$ admits a one-node finite solution (assign
+$\bot$ to every variable with active sign $0$, $\top$ to every variable with active sign $1$,
+$u=\bot$, $v=\top$, and $\bot$ to all remaining passive variables).
+
+\proofstep{Completeness (satisfiable $\implies$ non-entailment)}
+Suppose \eqref{eq:succinct} is satisfied by an assignment $\sigma$. Form the witness word
+$W$ of \eqref{eq:lookup-word} using the table $T$ of $\sigma$, picking one true literal
+$j_i$ per clause $i$, and setting $P_i$ to the suffix of $T$ starting at
+$E(a_{i,j_i},b_{i,j_i})$. Feed the $6$-letter encoding of $W$ into the Path Criterion on
+the left side:
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item Row $B$ ends at $q_{\mathrm{end}}^1$ without ever stepping into $u^0$ or $v^1$, so
+  condition~1 (constant test) holds.
+\item Every local DFA in row $A$ accepts at the final $\stopchar$ and enters a passive
+  node, so condition~2 (root test) holds.
+\item Only the three tags ever appear with opposite signs ($t_a^0$ in $A$, $t_a^1$ in $B$).
+  Since every $P_k$ is a suffix of $T$, Section~3 guarantees that no tag conflict occurs,
+  so condition~3 (comparison test) holds.
+\end{itemize}
+Thus the encoded word is a left witness. Because $\phi_C$ is finitely satisfiable, the
+Path Criterion yields a countermodel to $x\le y$ in all three tree classes (arbitrary,
+regular, and finite).
+
+\proofstep{Soundness (non-entailment $\implies$ satisfiable)}
+Conversely, suppose $\phi_C\not\models x\le y$ in any of the three tree classes. Then some
+word $w\in\Sigma^*$ satisfies the Path Criterion on the left or right side. By Section~4.3,
+the parser from $y^1$ rules out all right witnesses and all proper extensions past the
+final $\stopchar$, while the parallel DFAs from $x^0$ force $w$ to be the exact $6$-letter
+encoding of a complete word $W$ of the form \eqref{eq:lookup-word} passing every local check
+(valid syntax, exact clause and address counters $0,\dots,M-1$ and $0,\dots,N-1$, valid
+gate traces of $C$, and matching output entries). Finally, condition~3 forbids every tag
+conflict; by Section~3, this forces every lookup $P_k$ to be a suffix of $T$. By Section~2,
+the assignment $\sigma$ stored in $T$ satisfies \eqref{eq:succinct}.
+\end{proof}
+
+\begin{callout}[rust]{Why constant literals are essential for NEXPTIME-hardness}
+Notice the single place where constants ($u=\bot$, $v=\top$) enter the reduction: they
+forbid extending a witness past the final delimiter $\stopchar$ via $q_{\mathrm{end}}^1$.
+Without that guard, the problem drops down an exponential level! Indeed, Niehren and
+Priesnitz proved that for the covariant binary constructor \emph{without constant literals}
+in the constraints (even though solutions may still contain $\bot$ and $\top$ leaves),
+entailment is only \textbf{PSPACE-complete} over finite and possibly infinite trees.
+Henglein and Rehof had earlier proved PSPACE-hardness for products and functions and
+conjectured PSPACE-completeness in general; Theorem~\ref{thm:lower} shows that once
+constant literals are present (already for a single constructor of any arity $n\ge 2$ and
+any variance), PSPACE membership would imply $\mathrm{PSPACE}=\mathrm{NEXPTIME}$.
+\end{callout}
+
 \end{document}

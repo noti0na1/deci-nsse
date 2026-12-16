@@ -306,8 +306,8 @@ arise:
   cannot appear in the rows before any longer suffix in the chain, since `Sa`
   would then already force a bottom inside the word. This bounds the
   [height](DeciNSSE/UpperBound/PathCriterion.lean) by `2 * k`. Applying a
-  *block encoding* at the final letter `c`—splitting `w = X₀ c X₁ c … Xₕ c` and
-  recursing on the block word `[X₁] … [Xₕ]`—drops the height by at least one,
+  *block encoding* at the final letter `c` (splitting `w = X₀ c X₁ c … Xₕ c` and
+  recursing on the block word `[X₁] … [Xₕ]`) drops the height by at least one,
   since any nonempty suffix chain of blocks expands to a chain strictly
   extending `c`. Shortening shared suffixes of the surviving blocks together
   via a reversal trie ([Shortening.lean](DeciNSSE/Shortening.lean)) preserves
@@ -355,7 +355,7 @@ For example, `T = @01@10` encodes `x₀ = 1` and `x₁ = 0`. A valid lookup for
 `x₁ = 0` copies `@10`, whereas a false claim `x₀ = 0` might try `@00@10`.
 Because the delimiter `#` terminates each lookup and the table, the path test
 aligns the cuts immediately before their longest common suffix `@10#`. Three
-shared passive tag variables—one per symbol in `{@, 0, 1}`—turn the preceding
+shared passive tag variables (one per symbol in `{@, 0, 1}`) turn the preceding
 mismatch (`0` vs. `1`) into a conflict of opposite signs. Every false lookup
 exposes such a mismatch immediately before its longest common suffix with `T`
 (treating the start of `T` as a distinct symbol).
@@ -532,7 +532,7 @@ also tests forged certificates, nonempty periods, pruning, and zero-fuel fallbac
 ### How it works
 
 The solver operates directly on signed paths. At each cut it maintains two bit
-masks—`A` for top demands and `C = A ∪ B` for all demands—advancing both by
+masks (`A` for top demands and `C = A ∪ B` for all demands), advancing both by
 relational image under the precomputed relation for the next letter. A forced
 bottom in `C` or an opposite pair across `A` and `C` at the same cut rules out
 the entire branch, whereas a constructor upper bound only prevents stopping at

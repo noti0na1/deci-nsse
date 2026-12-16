@@ -1,61 +1,1033 @@
-% Standalone companion note. Build with make upper from paper/.
+% Standalone detailed guide to the upper bound. Build with `make upper` from paper/.
 \documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
-\usepackage[a4paper,left=25mm,right=25mm,top=23mm,bottom=23mm,headheight=15pt]{geometry}
-\usepackage{amsmath,amssymb,newpxtext,newpxmath,microtype}
-\usepackage{xcolor,fancyhdr}
+\usepackage[a4paper,left=23mm,right=23mm,top=22mm,bottom=22mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,newpxtext,newpxmath,microtype}
+\usepackage{xcolor,fancyhdr,booktabs,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
 \usepackage[unicode,hidelinks]{hyperref}
-\hypersetup{pdftitle={Short witnesses for non-structural subtype entailment}}
+\hypersetup{pdftitle={Short Witnesses for Non-Structural Subtype Entailment: A Detailed Guide to the Upper Bound}}
+
+% Palette
 \definecolor{ink}{HTML}{12344B}
+\definecolor{mid}{HTML}{4A6475}
 \definecolor{accent}{HTML}{006B65}
+\definecolor{rust}{HTML}{A83E1B}
+\definecolor{violet}{HTML}{5B3E96}
+\definecolor{mist}{HTML}{F2F6F9}
+\definecolor{lightsea}{HTML}{D8F0EA}
+\definecolor{peach}{HTML}{FCE5D8}
+\definecolor{lav}{HTML}{EBE5FA}
+\definecolor{rulecol}{HTML}{C6D5DD}
+
+% Running headers and spacing
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small\color{ink}\textsc{Non-structural subtype entailment}}
-\fancyhead[R]{\small\color{accent}\textsc{Upper bound}}
+\fancyhead[R]{\small\color{accent}\textsc{Upper bound guide}}
 \fancyfoot[C]{\small\color{ink}\thepage}
 \renewcommand{\headrulewidth}{0.35pt}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{4.2pt plus .6pt minus .5pt}
-\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
-\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{4pt}
-\newcommand{\proofheading}[2]{\newpage{\color{ink}\LARGE\bfseries {\color{accent}#1}\hspace{.5em}#2\par}\vspace{2pt}}
-\newcommand{\proofstep}[1]{\par\smallskip\textbf{\color{accent}#1.}\enspace\ignorespaces}
+\setlength{\parskip}{5pt plus 1pt minus 0.5pt}
+\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{4pt}\setlength{\belowdisplayshortskip}{5pt}
+\setlength{\emergencystretch}{2em}
+
+% Section formatting
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{16pt plus 3pt minus 2pt}{6pt}{\Large\bfseries\color{ink}}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}{11pt plus 2pt minus 1pt}{4pt}{\large\bfseries\color{accent}}}
+\makeatother
+
+% Callout boxes (TikZ-free simple framed blocks so page breaks stay clean)
+\newenvironment{callout}[2][accent]{%
+  \par\medskip\noindent
+  \begingroup\color{#1}\vrule width 2.2pt\endgroup\hspace{8pt}%
+  \begin{minipage}{\dimexpr\linewidth-11pt\relax}
+  {\bfseries\color{#1}#2.}\enspace\ignorespaces
+}{%
+  \end{minipage}\par\medskip
+}
+
+\newcommand{\proofstep}[1]{\par\smallskip\noindent\textbf{\color{accent}#1.}\enspace\ignorespaces}
 \newcommand{\eps}{\varepsilon}
 \newcommand{\pre}{\preceq}
+\newcommand{\signedlabel}[2]{\ell_{#1}(#2)}
+\newcommand{\opp}[1]{\overline{#1}}
+\newcommand{\signededge}[1]{\xrightarrow{#1}}
+\newcommand{\dom}{\operatorname{dom}}
+\newcommand{\word}[1]{\texttt{\bfseries #1}}
+
+\theoremstyle{plain}
 \newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+
+% Shared TikZ styles
+\tikzset{
+  >=Stealth,
+  vtx/.style={circle,draw=ink,fill=white,line width=0.8pt,minimum size=6.6mm,inner sep=1pt,font=\small},
+  lf/.style={rectangle,rounded corners=1.5pt,draw=ink,fill=white,line width=0.8pt,minimum size=5.8mm,inner sep=1pt,font=\small},
+  cell/.style={draw=rulecol,fill=white,rounded corners=1.2pt,minimum width=7.5mm,minimum height=7.5mm,font=\ttfamily\bfseries\small},
+  arr/.style={-{Stealth[length=2mm]},line width=0.9pt,ink},
+  lbl/.style={font=\footnotesize,text=mid},
+  key/.style={font=\scriptsize\sffamily\bfseries,text=mid}
+}
+
 \begin{document}
 \thispagestyle{plain}
-{\LARGE\bfseries\color{ink} Short witnesses for non-structural\\[3pt] subtype entailment\par}
-\newcommand{\standaloneUpper}{}
-\input{sections/signed-paths}
-\input{sections/upper-bound}
 
-\proofstep{Finite trees}
-Start from all $(p,\bar p)$ and follow $M_a$ on both coordinates with
-the same letter $a$. A reachable cycle gives arbitrarily long common
-paths. At every proper prefix both signs have label at most $0$ because
-both successors have a constructor bound. Thus both labels are $0$,
-precluding a finite solution.
+{\LARGE\bfseries\color{ink} Short Witnesses for Non-Structural Subtype Entailment\par}
+\vspace{3pt}
+{\large\color{accent} A Detailed, Self-Contained Guide to the Upper Bound\par}
+\vspace{4pt}
+{\small\color{mid} Companion guide to \emph{Non-Structural Subtype Entailment Is Decidable and coNEXPTIME-Complete}. This document presents the full general proof for one constructor of arbitrary finite arity and arbitrary variance, matching the Lean~4 formalization.\par}
+\vspace{4pt}
+{\color{rulecol}\hrule height 0.6pt}
+\vspace{6pt}
 
-Otherwise keep the table through depth $m=|w|$. Call $p$ blocked at $u$
-if $\{p\}M_v\ne\varnothing$ for the prefix $v$ of length $\max(0,|u|-m)$.
-Replace a zero by giving $1$ to an unblocked sign if possible and $-1$
-to its opposite. In a tie choose $z^s$ with $s=c(u)$. For $p M_a q$,
-blocking $q$ at $u$ blocks $p$ at $au$, and blocking $\bar p$ at $au$
-blocks $\bar q$ at $u$ by cancellation. Thus when both labels were zero,
-a new $1$ on the left forces $1$ on the right. Ties agree because
-$M_a$ changes the sign by $c(a)$ and $c(au)=c(a)+c(u)$ modulo two.
-Inequalities involving old nonzero labels persist. Trim at the first leaves.
-Only comparisons below leaves disappear. Through depth $m$ both signs
-are blocked, so the witness is unchanged.
-A remaining zero beyond $m+K^2$ would give two blocked signs and
-hence a repeated pair. The depth is at most $m+K^2+1$.
-Use $m=0$ for satisfiability alone.
+\begin{theorem}[Short witnesses]\label{thm:short}
+Fix constants $\bot,\top$ and a single constructor $f$ of any finite arity and variance.
+If a flat constraint system $\phi$ on $k$ variables fails to entail $x\le y$, then some
+solution witnesses this failure along a path of length at most $2^{8(k+1)^4}$.
+This holds separately over arbitrary, regular, and finite trees.
+\end{theorem}
 
-\proofstep{Decision}
-Since $L\le 2^{K^2+2}$ and $N^2+3N\le4N^2$, the two exponents are at
-most $(4k^2+2)k(2k+1)$ and $8k^2+2$, both bounded by $8(k+1)^4$.
-After polynomial-time saturation and the relevant satisfiability checks,
-guess a side and a word within the bound. Compute both rows at each cut
-and compare all suffix pairs in $O((m+1)^3)$ letter operations. Thus
-non-entailment is in NEXPTIME and entailment in coNEXPTIME.
+\begin{callout}[ink]{Roadmap of the proof}
+We answer two questions in sequence. First, given a concrete candidate word $w$, when does
+some solution violate $x\le y$ along $w$? Sections~2 and~3 reduce this question to a
+simple polynomial-time \emph{path criterion} and show how any passing word constructs a
+regular countermodel. Second, if a passing word exists, how short can we make it?
+Section~4 proves a general \emph{shortening lemma} for words with monoid weights, and
+Section~5 applies it via a two-way split (maximal vs.\ ultimately periodic extensions) to
+establish the bound $2^{8(k+1)^4}$. Finally, Section~6 turns the regular countermodel into
+a finite one whenever a finite solution exists, yielding a coNEXPTIME decision procedure
+for all three tree classes.
+\end{callout}
+
+\section{Trees, Variance, and Entailment}
+
+Let $\Sigma$ be a finite set of child positions (the arity of $f$), and fix a
+\emph{variance map} $c:\Sigma\to\{0,1\}$, where $c(a)=0$ means position $a$ is
+\emph{covariant} and $c(a)=1$ means position $a$ is \emph{contravariant}.
+For example, a covariant binary product has $\Sigma=\{0,1\}$ with $c(0)=c(1)=0$, while a
+function type constructor $t_0\to t_1$ has $\Sigma=\{0,1\}$ with $c(0)=1$ and $c(1)=0$.
+Extend $c$ to words $u\in\Sigma^*$ by adding modulo two:
+\[
+ c(\eps)=0,\qquad c(au)=c(a)\oplus c(u).
+\]
+We call $c(u)\in\{0,1\}$ the \emph{polarity} of the word $u$: it tells us whether descending
+along $u$ passes through an even or odd number of contravariant positions.
+
+A \emph{tree} assigns a label from $\{\bot,f,\top\}$ to each word in a prefix-closed domain
+containing the empty word $\eps$, such that every $f$-node has one child for each
+$a\in\Sigma$ and leaves ($\bot$ or $\top$) have no children. A tree is \emph{finite} if its
+domain is finite, and \emph{regular} if it has finitely many distinct subtrees.
+
+Order the three labels linearly as $\bot < f < \top$, with numerical values $-1,0,1$.
+\emph{Non-structural subtyping} compares two trees $t$ and $u$ at every common node $w$:
+\[
+ t \le u \quad\Longleftrightarrow\quad
+ \text{for every } w\in\dom(t)\cap\dom(u),\
+ \begin{cases}
+  t(w) \le u(w) & \text{if } c(w)=0,\\
+  t(w) \ge u(w) & \text{if } c(w)=1.
+ \end{cases}
+\]
+Because $\bot$ is least and $\top$ is greatest, trees of completely different shapes can be
+compared (for instance, $\bot\le f(\bot,\top)\le\top$). For infinite trees, this pointwise
+rule coincides with the greatest fixed point (coinductive interpretation) of the subtyping
+rules.
+
+A \emph{flat constraint system} $\phi$ over $k$ variables is a finite set of literals of
+four forms:
+\[
+ z\le f(\vec v),\qquad f(\vec v)\le z,\qquad z=\bot,\qquad z=\top,
+\]
+where $\vec v=(v_a)_{a\in\Sigma}$ lists one variable per child position. An assignment
+$\sigma$ of trees to variables is a \emph{solution} of $\phi$ if it satisfies every literal
+in $\phi$. Entailment $\phi\models x\le y$ holds in a tree class (arbitrary, regular, or
+finite) if every solution $\sigma$ in that class satisfies $\sigma(x)\le\sigma(y)$.
+
+\begin{example}[Running example]\label{ex:running}
+Take the covariant binary product ($\Sigma=\{0,1\}$, $c(0)=c(1)=0$), the single constraint
+$\phi=\{x\le f(y,y)\}$, and the query $x\le y$. The constraint requires both children of
+$x$ (when $x$ is an $f$-node) to lie below $y$, without putting $x$ itself below $y$.
+As shown below, $\sigma(x)=f(f(\bot,\top),\bot)$ and $\sigma(y)=f(\bot,\top)$ solve $\phi$
+yet violate $x\le y$: following the path \word{01} reaches $\top$ in $\sigma(x)$ and hits
+the leaf $\bot$ (at \word{0}) in $\sigma(y)$.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=7.2mm,y=8.2mm]
+  \fill[mist,rounded corners=3pt] (-2.8,-2.7) rectangle (14.6,0.9);
+  % sigma(x)
+  \node[font=\small\bfseries,color=ink] at (-1.5,0.2) {$\sigma(x)$};
+  \node[vtx] (x) at (0,0) {$f$};
+  \node[vtx] (x0) at (-1,-1) {$f$};
+  \node[lf] (x1) at (1,-1) {$\bot$};
+  \node[lf] (x00) at (-1.8,-2) {$\bot$};
+  \node[lf,fill=lightsea,draw=accent,line width=1.1pt] (x01) at (-0.2,-2) {$\top$};
+  \draw[ink] (x)--(x1) (x0)--(x00);
+  \draw[accent,line width=1.5pt] (x)--node[lbl,above left,text=accent]{$0$}(x0);
+  \draw[accent,line width=1.5pt] (x0)--node[lbl,above right,text=accent]{$1$}(x01);
+  % sigma(y)
+  \node[font=\small\bfseries,color=ink] at (7.5,0.2) {$\sigma(y)$};
+  \node[vtx] (y) at (6,0) {$f$};
+  \node[lf,fill=peach,draw=rust,line width=1.1pt] (y0) at (5.1,-1.15) {$\bot$};
+  \node[lf] (y1) at (6.9,-1.15) {$\top$};
+  \draw[ink] (y)--(y1);
+  \draw[rust,line width=1.5pt] (y)--node[lbl,above left,text=rust]{$0$}(y0);
+  % comparison arrows
+  \draw[->,dashed,mid] (x0) to[out=20,in=165] node[lbl,above,pos=0.45]{$\le$} (y);
+  \draw[->,dashed,mid] (x1) to[out=-12,in=215] node[lbl,below,pos=0.45]{$\le$} (y);
+  % explanation text
+  \node[font=\footnotesize,align=left,anchor=west,text=ink] at (8.4,-1.0)
+    {Both children of $\sigma(x)$ lie\\below $\sigma(y)$ (dashed arrows).\\[3pt]
+     Along path \word{01}:\\
+     $\sigma(x)$ reaches \textcolor{accent}{\bfseries $\top$} ($+1$),\\
+     $\sigma(y)$ stops at \textcolor{rust}{\bfseries $\bot$} ($-1$).};
+\end{tikzpicture}
+\caption{A counterexample to $\{x\le f(y,y)\}\models x\le y$ on the covariant binary product.}
+\label{fig:running}
+\end{figure}
+
+\section{Signed Labels and One Closure Rule}
+
+\subsection{Unifying upper and lower bounds with signs}
+
+When $f$ has contravariant positions, a path can switch back and forth between covariant
+and contravariant comparisons, turning upper bounds into lower bounds and vice versa.
+Instead of tracking two separate kinds of edges (upper and lower) that swap at every
+contravariant letter, we give each variable $z$ two opposite \emph{signs} $z^0$ and $z^1$.
+A bar exchanges the two signs: $\opp{z^0}=z^1$ and $\opp{z^1}=z^0$. There are $K=2k$ signed
+variables in total.
+
+For an assignment $\sigma$, define the \emph{signed label} $\signedlabel{z^s}{u}\in\{-1,0,1\}$
+at a word $u$ as follows: walk along $u$ from the root of $\sigma(z)$, stopping early if
+you reach a leaf ($\bot=-1$ or $\top=+1$), and multiply the label reached by
+$(-1)^{s+c(u')}$, where $u'\pre u$ is the longest prefix of $u$ in $\dom(\sigma(z))$.
+Equivalently, once a tree reaches a leaf at $u'$, its signed value freezes at $+1$ or $-1$
+and \emph{persists} unchanged on all extensions of $u'$.
+
+\begin{callout}[accent]{Why signed labels simplify everything}
+By construction, opposite signs carry opposite values: $\signedlabel{\bar p}{u}=-\signedlabel{p}{u}$
+for every signed variable $p$ and word $u$. Conversely, any assignment of values in
+$\{-1,0,1\}$ to all pairs $(p,u)$ such that opposite signs get opposite values and nonzero
+values persist under word extension defines valid trees: simply undo the sign factor
+$(-1)^{s+c(u)}$ and trim every branch at its first leaf.
+\end{callout}
+
+Following two trees $\sigma(x)$ and $\sigma(y)$ down to the first leaf at which they
+disagree shows that $\sigma(x)\not\le\sigma(y)$ holds if and only if there exist a word
+$w\in\Sigma^*$ and a \emph{side} $(X,Y)\in\{(x^0,y^0),(y^1,x^1)\}$ such that
+\begin{equation}\label{eq:signed-witness}
+ \signedlabel{X}{w} = 1 \qquad\text{and}\qquad \signedlabel{Y}{w} < 1.
+\end{equation}
+Why these two sides? Since labels live in $\{-1,0,1\}$, a strict violation
+$\signedlabel{x^0}{w}>\signedlabel{y^0}{w}$ occurs either when $\signedlabel{x^0}{w}=1$
+and $\signedlabel{y^0}{w}<1$ (the \emph{left side} $(x^0,y^0)$), or when
+$\signedlabel{y^0}{w}=-1$ and $\signedlabel{x^0}{w}>-1$, which after multiplying by $-1$
+becomes $\signedlabel{y^1}{w}=1$ and $\signedlabel{x^1}{w}<1$ (the \emph{right side}
+$(y^1,x^1)$). In the terminology of Niehren and Priesnitz, a word $w$ admitting a solution
+satisfying \eqref{eq:signed-witness} on either side is an \emph{unsafe} path, and all other
+words are \emph{safe}.
+
+Every flat literal translates directly into signed conditions. A constant literal $z=\top$
+forces $\signedlabel{z^0}{\eps}=1$, and $z=\bot$ forces $\signedlabel{z^1}{\eps}=1$. Each
+constructor literal yields a signed \emph{root} $p$ and one \emph{signed edge}
+$p\signededge{a} q$ for each child position $a\in\Sigma$:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Literal & Root $p$ & Edge for each $a\in\Sigma$ \\
+\midrule
+$z\le f(\vec v)$ & $z^0$ & $z^0 \signededge{a} v_a^{c(a)}$ \\
+$f(\vec v)\le z$ & $z^1$ & $z^1 \signededge{a} v_a^{1-c(a)}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Check both rows: the literal holds in $\sigma$ if and only if $\signedlabel{p}{\eps}\le 0$
+(a constructor upper bound rules out $\top$ at $z$, and a lower bound rules out $\bot$) and
+\begin{equation}\label{eq:edge-ineq}
+ \signedlabel{p}{av} \le \signedlabel{q}{v}
+ \qquad\text{for every edge } p\signededge{a} q \text{ and every word } v\in\Sigma^*.
+\end{equation}
+Notice how the signs match at both ends even at contravariant positions! For instance, if
+$c(0)=1$ (like the domain of a function type) and $z\le f(v_0,v_1)$, then $z^0$ has edge
+$z^0\signededge{0} v_0^1$: at $0v$, $\signedlabel{z^0}{0v}$ carries the polarity factor
+$(-1)^{0+c(0v)}=(-1)^{1+c(v)}$, which is identical to the factor $(-1)^{1+c(v)}$ in
+$\signedlabel{v_0^1}{v}$. Thus $z\le f(v_0,v_1)$ demands $\signedlabel{z^0}{0v}\le\signedlabel{v_0^1}{v}$,
+automatically reversing the comparison on the contravariant child.
+
+\subsection{Transitive closure and the cancellation law}
+
+Constraints can imply new variable inequalities by transitivity. For example, if
+$f(q,r)\le z$ and $z\le f(q',r')$ for a covariant product, then $f(q,r)\le f(q',r')$ forces
+$q\le q'$ and $r\le r'$. On our $K=2k$ signed variables, compute the least preorder
+(reflexive and transitive relation) $E$ closed under one saturation rule:
+\begin{equation}\label{eq:closure-rule}
+ p\signededge{a} q,\quad \bar p\mathrel{E} p',\quad p'\signededge{a} q'
+ \quad\Longrightarrow\quad \bar q\mathrel{E} q'.
+\end{equation}
+By induction on the derivation of $E$:
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item \emph{Soundness:} $p\mathrel{E} q$ implies $\signedlabel{p}{v}\le\signedlabel{q}{v}$
+  for every word $v$ in every solution. In the inductive step for \eqref{eq:closure-rule},
+  negating $\signedlabel{p}{av}\le\signedlabel{q}{v}$ gives
+  $\signedlabel{\bar q}{v}\le\signedlabel{\bar p}{av}\le\signedlabel{p'}{av}\le\signedlabel{q'}{v}$.
+\item \emph{Symmetry under bar:} swapping the two edges in \eqref{eq:closure-rule} shows
+  that $p\mathrel{E} q \iff \bar q\mathrel{E}\bar p$.
+\item \emph{Sign preservation:} $p\mathrel{E} q$ always connects variables of the same sign
+  bit (clear for reflexivity and transitivity, and in \eqref{eq:closure-rule} each signed
+  edge shifts the sign bit by $c(a)$, so $\bar q$ and $q'$ share the same sign bit).
+  Consequently, every saturated step $p\,M_a\,q$ shifts the sign bit by $c(a)$.
+\end{itemize}
+
+Now compose binary relations on signed variables from left to right. Put $M_\eps=E$, define
+one-letter transitions by
+\[
+ M_a = E\,(\signededge{a})\,E \qquad (a\in\Sigma),
+\]
+and extend to words by $M_{uv}=M_u M_v$ (well-defined because $E$ is a preorder). By
+induction on $|u|$, whenever $p\,M_u\,q$ holds, every solution satisfies
+$\signedlabel{p}{uv}\le\signedlabel{q}{v}$ for all $v$.
+
+\begin{lemma}[Cancellation law]\label{lem:cancel}
+For every letter $a\in\Sigma$ and signed variables $p,q,r$,
+\begin{equation}\label{eq:cancellation}
+ p\,M_a\,q \quad\text{and}\quad \bar p\,M_a\,r \quad\Longrightarrow\quad \bar q\mathrel{E} r.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Unpack $p\,M_a\,q$ as $p\mathrel{E} s\signededge{a} q_0\mathrel{E} q$, and unpack
+$\bar p\,M_a\,r$ as $\bar p\mathrel{E} t\signededge{a} r_0\mathrel{E} r$. Since the bar
+reverses $E$, $p\mathrel{E} s$ yields $\bar s\mathrel{E}\bar p$, and transitivity gives
+$\bar s\mathrel{E} t$. Applying \eqref{eq:closure-rule} to $s\signededge{a} q_0$,
+$\bar s\mathrel{E} t$, and $t\signededge{a} r_0$ yields $\bar q_0\mathrel{E} r_0$. Finally,
+$q_0\mathrel{E} q$ reverses to $\bar q\mathrel{E}\bar q_0$, so transitivity gives
+$\bar q\mathrel{E} r$.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=10mm,y=8mm]
+  \fill[mist,rounded corners=3pt] (-1.2,-1.9) rectangle (12.8,1.9);
+  \node[vtx,fill=lightsea,draw=accent] (p) at (0.3,0.9) {$p$};
+  \node[vtx,fill=peach,draw=rust] (pb) at (0.3,-0.9) {$\bar p$};
+  \node[vtx] (q) at (3.6,0.9) {$q$};
+  \node[vtx] (r) at (3.6,-0.9) {$r$};
+  \draw[arr,accent] (p) -- node[above,lbl,text=accent]{$M_a$} (q);
+  \draw[arr,rust] (pb) -- node[below,lbl,text=rust]{$M_a$} (r);
+  \draw[arr,violet,line width=1.1pt] (q) -- node[right,lbl,text=violet]{$\bar q \mathrel{E} r$} (r);
+  \node[font=\footnotesize,align=left,anchor=west,text=ink] at (5.3,0)
+    {When opposite signs $p$ and $\bar p$ both take\\
+     an $a$-step, the common letter $a$ cancels,\\
+     forcing $\bar q\mathrel{E} r$ (so $\ell_{\bar q}(v)\le\ell_r(v)$).\\[3pt]
+     We use this law twice: to prove backward\\
+     propagation creates no conflicts (Section~3)\\
+     and to verify finite completion (Section~6).};
+\end{tikzpicture}
+\caption{The cancellation law \eqref{eq:cancellation} on saturated signed edges.}
+\label{fig:cancel}
+\end{figure}
+
+Write $S\,M_u = \{q : \exists p\in S,\ p\,M_u\,q\}$ for the relational image of a set $S$ of
+signed variables. Before testing any path, we perform a static \emph{constant check}:
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item Let $F$ be the $E$-upward closure of all signs forced to $+1$ by constant literals
+  ($z^0$ for $z=\top$ and $z^1$ for $z=\bot$). Every solution forces $\signedlabel{p}{\eps}=1$
+  for all $p\in F$.
+\item Let $D$ be the $E$-downward closure of the constructor roots (when $\Sigma\ne\varnothing$,
+  equivalently the set of signed variables that have outgoing $M_a$-edges, independent of
+  $a\in\Sigma$ since each constructor literal supplies every child). Every solution forces
+  $\signedlabel{p}{\eps}\le 0$ for all $p\in D$.
+\end{itemize}
+Clearly, no solution can exist unless $F\cap(\opp F\cup D)=\varnothing$. Assume henceforth
+that this constant test passes.
+
+\section{From a Path to a Countermodel}
+
+Fix a side $(X,Y)$ of \eqref{eq:signed-witness} and a candidate word $w$ of length $m$.
+At each \emph{cut} $0\le i\le m$, factor $w = u_i r_i$ into its prefix $u_i$ of length $i$
+and remaining suffix $r_i$, and compute two sets of signed variables called the \emph{rows}:
+\[
+ A_i = \{X\}M_{u_i},\qquad B_i = \{\bar Y\}M_{u_i},\qquad C_i = A_i\cup B_i.
+\]
+What do these rows mean in any solution witnessing \eqref{eq:signed-witness} on $w$?
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item For every $p\in A_i$, we have $1=\signedlabel{X}{u_i r_i}\le\signedlabel{p}{r_i}$, so
+  $p$ \textbf{requires $+1$} along $r_i$.
+\item For every $p\in B_i$, we have $0\le -\signedlabel{Y}{u_i r_i}=\signedlabel{\bar Y}{u_i r_i}\le\signedlabel{p}{r_i}$,
+  so $p$ \textbf{requires at least $0$} (forbids $-1$, hence $\bar p$ forbids $+1$) along $r_i$.
+\end{itemize}
+Because $+1$ persists along every extension of a word, any sign in $A_j$ forces $+1$ at
+every word $v$ having $r_j$ as a prefix ($r_j\pre v$). Collect all such initial $+1$
+demands into the table
+\[
+ P(v) = F \cup \bigcup_{r_j \pre v} A_j \qquad (v\in\Sigma^*).
+\]
+Notice that when $i<j$ and $r_j\ne\eps$, the prefix condition $r_j\pre r_i$ says that
+$r_j$ is both a proper prefix and a proper suffix of $r_i$, that is, a \emph{border} of
+$r_i$ (equivalently, $r_i$ has period $j-i$).
+
+\subsection{The path criterion}
+
+\begin{lemma}[Path criterion]\label{lem:criterion}
+Assuming the constant test passes, some solution over arbitrary trees witnesses
+\eqref{eq:signed-witness} on side $(X,Y)$ and word $w$ if and only if
+\begin{equation}\label{eq:criterion}
+ A_m\cap D = \varnothing
+ \qquad\text{and}\qquad
+ P(r_i)\cap\opp{C_i} = \varnothing \quad (0\le i\le m).
+\end{equation}
+\end{lemma}
+
+\textbf{Necessity} is immediate. At the final cut $r_m=\eps$, every sign in $A_m$ must have
+root value $+1$, so it cannot lie in $D$ (which requires root value $\le 0$). At every cut
+$i$, every sign in $P(r_i)$ must have value $+1$ at $r_i$, whereas every sign in
+$\opp{C_i}$ must have value $\le 0$ at $r_i$ (since its opposite in $C_i$ requires value
+$\ge 0$); hence $P(r_i)$ and $\opp{C_i}$ must be disjoint. Expanding $P(r_i)$ shows that
+a violation of $P(r_i)\cap\opp{C_i}=\varnothing$ is either a constant conflict ($F\cap\opp{C_i}\ne\varnothing$)
+or a suffix comparison conflict ($A_j\cap\opp{C_i}\ne\varnothing$ for some $r_j\pre r_i$,
+including $i=j$).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[mist,rounded corners=3pt] (0,0) rectangle (160,51);
+  % Left panel: x <= f(y,y) on 01 vs 00
+  \node[key,anchor=west,text=ink] at (4,46) {COVARIANT: $x\le f(y,y)$, SIDE $(x^0,y^0)$};
+  \foreach \x/\i/\s in {34/0/01,56/1/1,78/2/{$\eps$}}{
+    \node[key] at (\x,40) {CUT \i};
+    \node[font=\ttfamily\bfseries\small] at (\x,34.5) {\s};}
+  \node[key,anchor=west] at (4,34.5) {SUFFIX $r_i$};
+  \node[key,anchor=west,text=accent] at (4,25.5) {$A_i$ (need $+1$)};
+  \node[key,anchor=west,text=rust] at (4,16.5) {$B_i$ (need $\ge 0$)};
+  \foreach \x/\a/\b in {34/{\{x^0\}}/{\{y^1\}},56/{\{y^0\}}/\varnothing,78/\varnothing/\varnothing}{
+    \node[fill=lightsea,rounded corners=1.5pt,minimum width=14mm,minimum height=6.5mm,font=\footnotesize] at (\x,25.5) {$\a$};
+    \node[fill=peach,rounded corners=1.5pt,minimum width=14mm,minimum height=6.5mm,font=\footnotesize] at (\x,16.5) {$\b$};}
+  \foreach \x/\l in {45/0,67/1}{
+    \draw[arr,accent] (\x-4,25.5)--node[above,font=\tiny\bfseries,text=accent]{\l}(\x+4,25.5);
+    \draw[arr,rust] (\x-4,16.5)--node[above,font=\tiny\bfseries,text=rust]{\l}(\x+4,16.5);}
+  \node[font=\footnotesize,anchor=west,text=ink] at (4,8.5)
+    {For \word{01}: $y^0\in A_1, y^1\in B_0$, and $\word{1}\not\pre\word{01}$ (\textcolor{accent}{\bfseries passes}).};
+  \node[font=\footnotesize,anchor=west,text=ink] at (4,3.8)
+    {For \word{00}: same rows, but $\word{0}\pre\word{00}$ (\textcolor{rust}{\bfseries fails}).};
+  % Divider
+  \draw[rulecol,line width=0.8pt] (93,3.5)--(93,48);
+  % Right panel: contravariant x <= f(x) on 0
+  \node[key,anchor=west,text=ink] at (97,46) {CONTRAVARIANT: $x\le f(x)$, $w=\word{0}$};
+  \foreach \x/\i/\s in {119/0/0,145/1/{$\eps$}}{
+    \node[key] at (\x,40) {CUT \i};
+    \node[font=\ttfamily\bfseries\small] at (\x,34.5) {\s};}
+  \node[key,anchor=west,text=accent] at (97,25.5) {$A_i$};
+  \node[fill=lightsea,rounded corners=1.5pt,minimum width=14mm,minimum height=6.5mm,font=\footnotesize] at (119,25.5) {$\{x^0\}$};
+  \node[fill=lightsea,rounded corners=1.5pt,minimum width=14mm,minimum height=6.5mm,font=\footnotesize] at (145,25.5) {$\{x^1\}$};
+  \draw[arr,accent] (126.5,25.5)--node[above,font=\tiny\bfseries,text=accent]{$0$ (flip)}(137.5,25.5);
+  \node[font=\footnotesize,align=left,anchor=west,text=ink] at (97,11)
+    {$x^0\in A_0$ and $x^1\in A_1$ are opposites,\\
+     with $r_1=\eps\pre\word{0}=r_0$: an $A$-vs-$A$\\
+     conflict (\textcolor{rust}{\bfseries fails}).};
+\end{tikzpicture}
+\caption{Two worked examples of the path criterion \eqref{eq:criterion}. With contravariance, opposite signs can even clash between two $A$-rows.}
+\label{fig:path-criterion}
+\end{figure}
+
+\subsection{Sufficiency: constructing a regular countermodel}
+
+The test \eqref{eq:criterion} inspects only suffixes of $w$, whereas a solution must assign
+labels to \emph{all} words $v\in\Sigma^*$. We start from the initial table $P(v)$ of forced
+$+1$ values and propagate $+1$ backward to parent nodes whenever a signed edge requires it.
+
+Call a table $Q:\Sigma^*\to 2^{V^\pm}$ \emph{forward closed} if $Q(av)M_a\subseteq Q(v)$
+for every $a\in\Sigma$ and $v\in\Sigma^*$. Check two properties of the initial table $P$:
+\begin{enumerate}[itemsep=2pt,topsep=3pt]
+\item \emph{$P$ is forward closed.} Neither $F$ nor $A_m$ meets $D$, so both have empty
+  $M_a$-images. For any $j<m$ with $r_j\pre av$, the nonempty suffix $r_j$ starts with $a$,
+  so $r_j=a r_{j+1}$ with $r_{j+1}\pre v$ and $A_j M_a = A_{j+1}\subseteq P(v)$.
+\item \emph{$P$ contains no opposite pair ($P(v)\cap\opp{P(v)}=\varnothing$).} Any two
+  suffixes $r_i,r_j$ that are both prefixes of the same word $v$ are comparable (say
+  $r_j\pre r_i$). A clash between $A_j$ and $\opp{A_i}$ would already fail
+  $P(r_i)\cap\opp{C_i}=\varnothing$ in \eqref{eq:criterion}; clashes involving $F$ are
+  excluded by \eqref{eq:criterion} and the constant test.
+\end{enumerate}
+
+Why is $P$ not yet a solution? Look at an edge $\bar p\signededge{a}\bar q$: it requires
+$\signedlabel{\bar p}{av}\le\signedlabel{\bar q}{v}$, or equivalently
+$\signedlabel{q}{v}\le\signedlabel{p}{av}$. Thus forcing $+1$ on $q$ at $v$ forces $+1$
+backward on $p$ at the parent word $av$. Close $P$ under this backward step by recursion on
+word length:
+\begin{equation}\label{eq:label-closure}
+ T(\eps) = P(\eps),\qquad
+ T(av) = P(av) \cup \{p : \exists q\in T(v),\ \bar p\,M_a\,\bar q\}.
+\end{equation}
+Three structural properties of $T$ follow directly:
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item \emph{$E$-upward closure:} $P(v)$ is $E$-upward closed, and if $p\mathrel{E} p'$ then
+  $\bar{p'}\mathrel{E}\bar p$, so $\bar p\,M_a\,\bar q$ implies $\bar{p'}\,M_a\,\bar q$.
+\item \emph{Monotonicity under word extension ($u\pre v\implies T(u)\subseteq T(v)$):}
+  immediate by induction on $|u|$, starting from $T(\eps)=P(\eps)\subseteq P(b)\subseteq T(b)$,
+  since $P$ is monotone under extension.
+\item \emph{Forward closure:} $P$ is forward closed; if a newly added $p\in T(av)$ via
+  $\bar p\,M_a\,\bar q$ (with $q\in T(v)$) also has an outgoing edge $p\,M_a\,r$, then the
+  \textbf{cancellation law} \eqref{eq:cancellation} applied to $\bar p\,M_a\,\bar q$ and
+  $p\,M_a\,r$ gives $q\mathrel{E} r$ (since $\opp{\bar q}=q$), whence $r\in T(v)$ by
+  $E$-upward closure!
+\end{itemize}
+
+\begin{callout}[rust]{Why backward propagation never creates a new conflict}
+\textbf{Conflict-Retreat Lemma.} \emph{Any forward-closed table $Q$ that is pointwise
+disjoint from $\opp P$ remains pointwise disjoint from $\opp T$.}
+
+\emph{Proof.} By induction on $|v|$. At $\eps$, $T(\eps)=P(\eps)$. At $av$, suppose
+$\bar p\in Q(av)$ conflicts with some $p\in T(av)$. Since $Q(av)$ avoids $\opp{P(av)}$,
+$p$ must have been added by the second clause of \eqref{eq:label-closure}: there is
+$q\in T(v)$ with $\bar p\,M_a\,\bar q$. Because $Q$ is forward closed,
+$\bar q\in Q(av)M_a\subseteq Q(v)$, creating a conflict between $Q(v)$ and $\opp{T(v)}$ on
+the shorter word $v$, contradicting the induction hypothesis.
+\end{callout}
+
+Apply the Conflict-Retreat Lemma three times in a row:
+\begin{enumerate}[itemsep=2pt,topsep=3pt]
+\item Take $Q=P$ (forward closed, avoids $\opp P$): we obtain $P(v)\cap\opp{T(v)}=\varnothing$,
+  so $T$ avoids $\opp P$.
+\item Take $Q=T$ (forward closed, avoids $\opp P$ by step~1): we obtain
+  $T(v)\cap\opp{T(v)}=\varnothing$ for every $v$, so $T$ is completely consistent!
+\item Take $Q(r_i)=B_i$ at each suffix of $w$ and $Q(v)=\varnothing$ elsewhere. This table
+  is forward closed (since $B_i M_a=B_{i+1}$ when $r_i=a r_{i+1}$) and avoids $\opp P$ by
+  \eqref{eq:criterion}. Hence $Q$ avoids $\opp T$. At $v=r_0=w$, we have $\bar Y\in B_0=Q(w)$,
+  which implies $Y\notin T(w)$, while $X\in A_0\subseteq P(w)\subseteq T(w)$.
+\end{enumerate}
+
+Now assign each signed variable $p$ at word $v$ the value $+1$ if $p\in T(v)$, $-1$ if
+$\bar p\in T(v)$, and $0$ otherwise (well-defined because $T$ contains no opposite pairs).
+Opposite signs get opposite values, and nonzero values persist under extension by
+monotonicity of $T$. Undoing the signs and stopping at each first leaf therefore defines
+valid trees $\sigma(z)$ whose signed word labels match these values everywhere!
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item \emph{Constants} hold because $F\subseteq T(\eps)$.
+\item \emph{Root conditions} hold because $T(\eps)=P(\eps)=F\cup A_m$ is disjoint from $D$.
+\item \emph{Edge inequalities} \eqref{eq:edge-ineq} hold for every $p\signededge{a} q$:
+  if $\signedlabel{p}{av}=1$ then $p\in T(av)$ and forward closure gives $q\in T(v)$
+  ($\signedlabel{q}{v}=1$); if $\signedlabel{q}{v}=-1$ then $\bar q\in T(v)$ and
+  \eqref{eq:label-closure} gives $\bar p\in T(av)$ ($\signedlabel{p}{av}=-1$). Since the
+  only values are $\{-1,0,1\}$, these two implications guarantee $\signedlabel{p}{av}\le\signedlabel{q}{v}$.
+\item \emph{Witness condition} holds because $X\in T(w)$ and $Y\notin T(w)$, giving
+  $\signedlabel{X}{w}=1$ and $\signedlabel{Y}{w}<1$.
+\end{itemize}
+
+\proofstep{Why the countermodel is regular}
+Fix a prefix $u\in\Sigma^*$, and consider the map $F_u: v\mapsto T(uv)$. By
+\eqref{eq:label-closure}, we compute $T(uv)$ from $T(v)$ by prepending the letters of $u$
+one by one (right to left) and querying $P(u'v)$ at each intermediate word $u'v$. Since
+every suffix $r_j$ of $w$ has length at most $m=|w|$, testing whether $r_j\pre u'v$ depends
+on $v$ only through its prefix of length $\min(|v|,m)$. Therefore, for fixed $u$, the set
+$T(uv)$ depends on $v$ only through the finite summary
+$\big(T(v),\ \text{first }\min(|v|,m)\text{ letters of }v\big)$.
+Because there are only finitely many summaries and finitely many subsets of $V^\pm$, only
+finitely many distinct maps $F_u$ arise as $u$ varies over $\Sigma^*$. Together with the
+polarity bit $c(u)\in\{0,1\}$, the map $F_u$ completely determines the subtree
+$\sigma(z).u$ whenever $u\in\dom(\sigma(z))$. Hence every tree $\sigma(z)$ has finitely
+many distinct subtrees and is regular. Taking $P(v)=F$ alone (no witness word) similarly
+yields a regular solution whenever the constant test passes.
+
+\section{Shortening Without New Comparisons}
+
+We can now test any proposed word $w$. To bound how long a shortest passing word can be,
+we would like to shorten a long witness by deleting loops. Why does ordinary pumping fail?
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[mist,rounded corners=3pt] (0,0) rectangle (160,38);
+  % Left: BEFORE
+  \node[key,anchor=west,text=ink] at (4,33) {BEFORE: $w=\word{00101}$ (for $x\le f(x,y)$)};
+  \node[key,text=accent] at (80,33) {PASSES};
+  \foreach \x/\b in {15/0,27/0,39/1,51/0,63/1}{
+    \node[cell] at (\x,23) {\b};}
+  \draw[rust,line width=1.3pt] (23.5,19.5)--(30.5,26.5);
+  \node[lbl,anchor=west] at (4,11) {Cuts $1$ and $2$ have identical rows ($A=\{x^0\}, B=\varnothing$).};
+  \node[lbl,anchor=west] at (4,5) {$y^0\in A_3$, $y^1\in B_0$: \word{01} is not a prefix of \word{00101}.};
+  % Arrow
+  \draw[arr,ink,line width=1.1pt] (86,20)--(96,20);
+  \node[key,above] at (91,20.5) {DELETE};
+  % Right: AFTER
+  \node[key,anchor=west,text=ink] at (100,33) {AFTER: $v=\word{0101}$};
+  \node[key,text=rust] at (152,33) {FAILS!};
+  \node[cell,fill=peach,draw=rust] at (107,23) {0};
+  \node[cell,fill=peach,draw=rust] at (117,23) {1};
+  \node[cell,fill=lightsea,draw=accent] at (127,23) {0};
+  \node[cell,fill=lightsea,draw=accent] at (137,23) {1};
+  \node[lbl,anchor=west,text=rust] at (100,11) {Now $y^0\in A_2$, $y^1\in B_0$,};
+  \node[lbl,anchor=west,text=rust] at (100,5) {and $\word{01}\pre\word{0101}$ clashes!};
+\end{tikzpicture}
+\caption{Why naive loop deletion fails: deleting a letter between cuts with equal rows can create a brand-new suffix comparison (border).}
+\label{fig:naive-pumping}
+\end{figure}
+
+To avoid introducing new comparisons, we must shorten blocks that share an ending
+\emph{together}. We prove a purely word-combinatorial shortening lemma over an arbitrary
+alphabet (because the induction replaces entire blocks by new symbols while keeping the
+same finite monoid).
+
+A \emph{comparison} in a word $w$ is a pair of cuts $(i,j)$ whose suffixes satisfy
+$r_j\pre r_i$. The \emph{height} of $w$ is the maximum number of nonempty suffixes of $w$
+in a strict prefix chain $S_1\prec S_2\prec\cdots\prec S_d$ (for $w\ne\eps$, this is one
+plus the maximum number of nontrivial borders of any suffix of $w$). For example,
+$\word{000}$ has height $3$ ($\word{0}\prec\word{00}\prec\word{000}$), whereas
+$\word{00001}$ has height $1$ because no nonempty suffix is a proper prefix of another.
+Fix a finite monoid of size $N$, assign each letter a \emph{weight} in this monoid, and
+set $L=2(N+1)$; a word's weight (or product) is the product of its letters' weights in
+order, with the identity for $\eps$.
+
+\begin{lemma}[Shortening lemma]\label{lem:shortening}
+Every word $w$ of height at most $d$ has a subsequence $v$ satisfying
+\[
+ 1 + |\mathrm{alphabet}(v)| \le L^d,\qquad
+ 1 + |v| \le L^{d(d+1)/2},
+\]
+where $\mathrm{alphabet}(v)$ is the set of distinct letters occurring in $v$, such that the
+final letter of $w$ (if any) is retained. Match cut $0$ of $v$ to cut $0$ of $w$, and match
+each positive cut of $v$ to the cut of $w$ immediately after the same retained letter. Then:
+\begin{enumerate}[itemsep=2pt,topsep=3pt]
+\item the prefix products immediately before and immediately after each retained letter in
+  $v$ equal the corresponding prefix products in $w$, and
+\item every comparison in $v$ holds at the matching cuts in $w$.
+\end{enumerate}
+\end{lemma}
+
+\begin{callout}[accent]{Why we bound both alphabet size and length}
+In the induction on height, each symbol at level $d-1$ represents an entire block of
+letters from level $d$. Bounding the number of distinct symbols that survive limits how
+many distinct blocks we must shorten together in the reversal trie.
+\end{callout}
+
+\subsection{Step 1: Block encoding at the last letter}
+
+We induct on $d$. If $w=\eps$, take $v=\eps$ (this covers the base case $d=0$, since only
+the empty word has height zero). Otherwise $d\ge 1$ and $w$ ends in some final letter $c$.
+Split $w$ at every occurrence of $c$ into blocks $X_i$ containing no $c$ (blocks may be
+empty), set $X_0$ aside, and regard each distinct block $X$ among $X_1,\dots,X_h$ as a
+single symbol $[X]$ in a new alphabet, forming the \emph{block encoding} $b$:
+\[
+ w = X_0\,c\,X_1\,c\cdots X_h\,c,\qquad b = [X_1]\cdots[X_h].
+\]
+\textbf{Why the height drops to at most $d-1$.} Take any strict prefix chain
+$S_1\prec S_2\prec\cdots\prec S_r$ of nonempty suffixes of $b$. Expand each symbol $[X]$ to
+$Xc$ and prepend one extra $c$ to each expanded suffix. Every resulting word
+$T_i = c\,\mathrm{expand}(S_i)$ is a suffix of $w$ (that is why $X_0$ was set aside: every
+nonempty suffix of $b$ is preceded by $c$ in $w$), the chain stays strict, and every $T_i$
+strictly extends the nonempty suffix $c$ of $w$. Hence $c\prec T_1\prec\cdots\prec T_r$ has
+length $r+1\le d$, so $r\le d-1$.
+
+\subsection{Step 2: Shorten the list of blocks (marker on the left)}
+
+Assign each symbol $[X]$ the weight of $cX$ (with the marker $c$ on the \emph{left}), apply
+the induction hypothesis to $b$, and let $w'$ be the subsequence of $w$ retaining $X_0$,
+the pieces $cX_i$ corresponding to the retained symbols of $b$, and the final $c$:
+\[
+ w = X_0\ \underbrace{cX_1}_{[X_1]}\ \cdots\ \underbrace{cX_h}_{[X_h]}\ c.
+\]
+By induction, the product immediately before each retained symbol $[X_i]$ in $b$ is
+preserved. Multiplying on the left by the weight of $X_0$ preserves the prefix product
+immediately before each retained piece $cX_i$ in $w'$ (and hence before and after every
+letter inside $cX_i$). For the final $c$, if $h=0$ nothing was deleted, while if $h\ge 1$
+the final symbol $[X_h]$ is retained with its product through $[X_h]$ preserved, so the
+product before (and after) the final $c$ is preserved too.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[mist,rounded corners=3pt] (0,0) rectangle (160,40);
+  \node[key,anchor=east,text=ink] at (22,30) {ORIGINAL $w$};
+  \node[key,anchor=east,text=ink] at (22,12) {RETAINED $w'$};
+  \foreach \x/\b in {30/0,41/0,52/1,63/0,74/1,85/0,96/0,107/0,118/1}{
+    \node[cell] at (\x,30) {\b};}
+  \foreach \x/\b in {30/0,41/0,52/1,63/0,74/0,85/0,96/1}{
+    \node[cell] at (\x,12) {\b};}
+  % Highlight markers
+  \node[cell,fill=lav,draw=violet] at (52,30) {1};
+  \node[cell,fill=lav,draw=violet] at (74,30) {1};
+  \node[cell,fill=lav,draw=violet] at (118,30) {1};
+  \node[cell,fill=lav,draw=violet] at (52,12) {1};
+  \node[cell,fill=lav,draw=violet] at (96,12) {1};
+  % Cross out dropped cX_1 = 10
+  \draw[rust,line width=1.2pt] (48.5,26.5)--(55.5,33.5);
+  \draw[rust,line width=1.2pt] (59.5,26.5)--(66.5,33.5);
+  \node[key,text=rust] at (57.5,37) {DROP $cX_1 = \word{10}$};
+  % Matching arrows
+  \foreach \xo/\xn in {30/30,41/41,74/52,85/63,96/74,107/85,118/96}{
+    \draw[arr,accent] (\xo,25.5)--(\xn,16.5);}
+  \node[font=\footnotesize,align=left,anchor=west,text=ink] at (125,21)
+    {Cut after \word{00} stays\\
+     put. Cut after the\\
+     next \word{1} matches the\\
+     \emph{second} \word{1} in $w$,\\
+     facing full \word{000}.};
+\end{tikzpicture}
+\caption{Why grouping the marker $c=\word{1}$ on the left keeps block remainders aligned when deleting $[0]$ from $b=[0][000]$ in $w=\word{00\,1\,0\,1\,000\,1}$.}
+\label{fig:left-marker}
+\end{figure}
+
+\textbf{Why grouping $c$ on the left preserves suffix comparisons.} Every nonfinal cut of
+$w'$ lies in $X_0$ (including cut $0$) or immediately after some letter of a retained piece
+$cX_i$. Its suffix has the shape $Rc$ followed by the expansion $[X]\mapsto Xc$ of the
+associated block suffix (all of the shortened block word for cuts in $X_0$, or the suffix
+immediately after $[X_i]$ for cuts in $cX_i$), where $R$ is the remainder of the current
+block. Because $c$ is grouped on the left, the matching cut in $w$ sits at the exact same
+position inside the exact same block, so it has the \emph{same} remainder $R$, followed by
+$c$ and the expansion of the matching suffix of $b$. In any comparison between two nonfinal
+cuts of $w'$, aligning the first occurrence of $c$ forces equal remainders (since no block
+contains $c$), and aligning subsequent occurrences of $c$ gives a comparison of block
+suffixes, which lifts to $b$ by induction. The final cut has empty suffix in both $w'$ and
+$w$.
+
+\subsection{Step 3: Shorten the blocks together via a reversal trie}
+
+By the induction hypothesis on $b$, at most $L^{d-1}-1$ distinct symbols survive from $b$;
+including $X_0$, at most $t\le L^{d-1}$ distinct blocks survive in $w'$. We cannot shorten
+these blocks independently, because doing so could make two unequal remainders become equal
+and break the first-marker alignment argument above. Instead, we store every shared suffix
+only once.
+
+Build the trie of the reversals of the $t$ surviving blocks, and mark three kinds of nodes:
+the root, the $t$ block ends, and all \emph{branching nodes} (nodes with at least two
+children). Because the trie has at most $t$ leaves, it has at most $t-1$ branching nodes,
+hence at most $2t-1$ non-root marked nodes and therefore fewer than $2t$ \emph{segments}
+between consecutive marks. Read each segment in the original left-to-right direction, keep
+its last letter (nearest the root), and shorten the preceding part to fewer than $N$
+letters by repeatedly deleting contiguous factors between cuts with equal prefix products.
+Apply this shortening once per segment, uniformly across all blocks traversing it, to form
+the final subsequence $v$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=6.2mm,y=5.4mm,
+  seg/.style={draw=ink!80,fill=lightsea},
+  pin/.style={draw=accent,fill=accent},
+  nd/.style={circle,draw=ink,fill=white,line width=0.9pt,inner sep=1.6pt}]
+  \fill[mist,rounded corners=3pt] (-1.5,-2.4) rectangle (23.2,2.4);
+  % Common segment X_3 -> root
+  \draw[seg] (3.4,-0.32) rectangle (9.6,0.32);
+  \draw[pin] (9.6,-0.32) rectangle (10.2,0.32);
+  % Upper branch X_1 -> X_3
+  \draw[seg] (0.2,0.95) rectangle (2.5,1.59);
+  \draw[pin] (2.5,0.95) rectangle (3.1,1.59);
+  % Lower branch X_2 -> X_3
+  \draw[seg] (1.4,-1.59) rectangle (2.5,-0.95);
+  \draw[pin] (2.5,-1.59) rectangle (3.1,-0.95);
+  \draw[ink,line width=0.8pt] (3.1,1.27) -- (3.4,0);
+  \draw[ink,line width=0.8pt] (3.1,-1.27) -- (3.4,0);
+  \node[nd] at (10.2,0) {};
+  \node[nd] at (3.4,0) {};
+  \node[nd] at (0.2,1.27) {};
+  \node[nd] at (1.4,-1.27) {};
+  \draw[fill=violet,draw=violet] (10.6,-0.32) rectangle (11.2,0.32);
+  \node[font=\scriptsize\bfseries,text=white] at (10.9,0) {$c$};
+  \node[font=\small\bfseries,anchor=east,text=ink] at (0,1.27) {$X_1$};
+  \node[font=\small\bfseries,anchor=east,text=ink] at (1.2,-1.27) {$X_2$};
+  \node[font=\small\bfseries,below,text=ink] at (3.7,-0.4) {$X_3$};
+  \node[font=\footnotesize,below,text=mid] at (10.1,-0.4) {root};
+  \node[font=\footnotesize,above,text=accent] at (6.5,0.35) {$Y$ (shorten $<N$)};
+  \node[font=\footnotesize,above,text=accent] at (9.9,0.35) {$z$};
+  \node[font=\footnotesize,align=left,anchor=west,text=ink] at (12.0,0.05)
+    {Read each block left to right toward the root,\\
+     followed by marker $c$. Circles are marked\\
+     nodes. Between consecutive marks, keep the\\
+     dark letter $z$ (nearest the root) and shorten\\
+     $Y$ once for all blocks sharing that segment.};
+\end{tikzpicture}
+\caption{The reversal trie of three surviving blocks where $X_3$ is a suffix of $X_1$ and $X_2$.}
+\label{fig:trie}
+\end{figure}
+
+\textbf{Why shortening together preserves both comparisons and weights.}
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item \emph{Remainders lift uniquely:} Because every segment keeps its letter nearest the
+  root, all outgoing edges from each marked node remain intact and carry distinct letters,
+  so the shortened trie is still deterministic. Two equal shortened remainders therefore
+  trace the same route from the root to the same node of the shortened trie. If that node
+  is a mark, each cut lies either at the start of a block ending there or immediately after
+  the kept letter of a segment entering it, so both matching cuts sit at that exact mark in
+  the original trie; if it lies strictly inside a segment, both cuts sit immediately after
+  the next retained letter of that segment. Either way, equal shortened remainders lift to
+  equal original remainders. In particular, distinct blocks stay distinct, so the comparison
+  argument of Step~2 remains valid.
+\item \emph{Prefix products survive:} Deleting between equal local prefix products inside a
+  segment preserves the prefix product before and after every retained letter inside that
+  segment (and its total weight), and every equality survives left-multiplication by any
+  preceding product in $v$.
+\end{itemize}
+
+\textbf{Counting letters and length.} Each shortened segment uses at most $(N-1)+1=N$
+letters, so all segments together use fewer than $2tN$ letters. Including the marker $c$,
+\[
+ 1 + |\mathrm{alphabet}(v)| \le 2tN + 2 \le 2L^{d-1}N + 2L^{d-1} = 2(N+1)L^{d-1} = L^d.
+\]
+Each shortened block is a path in the trie and thus has length at most $2tN$. By induction,
+$v$ has at most $L^{(d-1)d/2}$ block occurrences (counting $X_0$, paired with the final $c$,
+together with the retained blocks of $b$). Each block occurrence with its paired marker $c$
+contributes at most $2tN+1$ letters, so
+\[
+ 1 + |v| \le L^{(d-1)d/2}\cdot(2tN+2) \le L^{(d-1)d/2}\cdot L^d = L^{d(d+1)/2}.
+\]
+\emph{Check on \word{00101}:} In $\word{00101}=\word{00\,1\,0\,1}$ with marker $c=\word{1}$,
+shortening $X_0=\word{00}$ to $\word{0}$ would turn $\word{01}$ into a prefix of
+$\word{0101}$. Because the trie marks both $\word{0}$ and $\word{00}$ as block ends, the
+single letter between them is the kept letter of its segment, so the two blocks remain
+distinct.
+
+\section{Bounding the Search}
+
+Now instantiate Lemma~\ref{lem:shortening} with the saturated signed relations $M_a$ as
+letter weights. Their products $M_u$ form a finite monoid with identity $E$ and size
+$N\le 2^{K^2}$ (since there are $K=2k$ signed variables, each binary relation is a
+$K\times K$ Boolean matrix). The shortening lemma preserves the path criterion
+\eqref{eq:criterion}: the rows at every cut depend only on the prefix product, the final
+cut matches the final cut (preserving $A_m\cap D=\varnothing$), and every surviving suffix
+comparison lifts back to the original word.
+
+\begin{callout}[ink]{Controlling the height by greedy extension}
+An arbitrary passing word can have huge height. However, suppose we greedily extend a
+passing word $w$ one letter at a time as long as some one-letter extension still passes
+\eqref{eq:criterion}. Because $A_{|w|}\cap D=\varnothing$, we have $A_i=\varnothing$ at
+every cut beyond $|w|$. Hence any comparison $r_j\pre r_i$ with $A_j\ne\varnothing$ has
+$i\le j\le|w|$, and dropping the appended letters shows that it already held on $w$.
+Therefore an extension passes \eqref{eq:criterion} \textbf{if and only if every new $B$-row
+avoids $\opp F$}. Either this process stops at a \emph{maximal} passing word, or it can
+continue forever.
+\end{callout}
+
+\subsection{Case 1: Extension stops at a maximal passing word}
+
+Suppose extension stops at a maximal passing word $v$ (no one-letter extension $va$ passes),
+and let $d$ be the height of $v$. Take a longest strict prefix chain of nonempty suffixes
+of $v$ and adjoin the empty suffix at the bottom:
+\[
+ \eps = S_0 \prec S_1 \prec \cdots \prec S_d.
+\]
+For each $0\le j\le d$, factor $v = u_j S_j$, and for $0\le j<d$ let $a_j\in\Sigma$ be the
+letter immediately following $S_j$ in $S_{j+1}$ (so $S_j a_j\pre S_{j+1}$).
+
+Because $v$ is maximal, the one-letter extension $v a_j = u_j S_j a_j$ fails at its new
+final cut, meaning $\{\bar Y\}M_{u_j S_j a_j}\cap\opp F\ne\varnothing$. Factoring the
+relation at $u_j$ yields a signed variable $p_j$ such that
+\[
+ p_j \in \{\bar Y\}M_{u_j}
+ \qquad\text{and}\qquad
+ \{p_j\}M_{S_j a_j}\cap\opp F \ne \varnothing.
+\]
+Now take any $i$ with $j<i<d$. Since $S_j a_j\pre S_{j+1}\pre S_i$, the word $u_i S_j a_j$
+is a prefix of $u_i S_i = v$. Consequently, $p_j$ \emph{cannot} belong to $\{\bar Y\}M_{u_i}$,
+as otherwise $v$ itself would already fail the constant test at its prefix $u_i S_j a_j$!
+Since $p_i\in\{\bar Y\}M_{u_i}$, we have $p_j\ne p_i$ for all $j<i<d$. Thus
+$p_0,p_1,\dots,p_{d-1}$ are $d$ pairwise distinct signed variables, giving $d\le K$.
+Applying Lemma~\ref{lem:shortening} to $v$ produces a passing word of length at most
+$L^{K(K+1)/2}$.
+
+\subsection{Case 2: Extension continues indefinitely}
+
+Suppose $w$ admits an infinite sequence of passing one-letter extensions. Look at the first
+$N+1$ prefix products from cut $|w|$ through cut $|w|+N$. By the pigeonhole principle, two
+agree. Repeating the intervening factor of length $p\le N$ forever yields an
+\emph{ultimately periodic} infinite word $\alpha$ whose prefix products repeat after that
+factor, so every finite prefix of $\alpha$ extending $w$ passes \eqref{eq:criterion}. Two
+properties follow immediately:
+\begin{enumerate}[itemsep=2pt,topsep=3pt]
+\item $A_i=\varnothing$ for all $i>|w|$ ($A_i$ eventually vanishes), and
+\item any two cuts $i\le j$ with equal infinite suffixes ($\alpha[i{:}]=\alpha[j{:}]$) pass
+  the comparison test (as seen by truncating $\alpha$ past both $w$ and cut $j$).
+\end{enumerate}
+
+Let $a\ge 0$ be the \emph{earliest onset} of period $p$ in $\alpha$, that is, the smallest
+index such that $\alpha[n]=\alpha[n+p]$ for all $n\ge a$, and call $\alpha[a{:}]$ the
+\emph{periodic tail}.
+
+\proofstep{Step A: Shorten the preperiod without creating accidental equal suffixes}
+First observe that any two distinct cuts $i<j$ with $\alpha[i{:}]=\alpha[j{:}]$ must lie in
+the tail ($i\ge a$). Indeed, setting $s=j-i>0$, we have $\alpha[n]=\alpha[n+s]$ for all
+$n\ge i$. For any $n\ge i$, choose $q\ge 0$ large enough that $n+qs\ge a$; then
+\[
+ \alpha[n] = \alpha[n+qs] = \alpha[n+qs+p] = \alpha[n+p],
+\]
+which would make $\alpha$ already $p$-periodic from $i$ onwards, contradicting the
+minimality of $a$ if $i<a$.
+
+If $a>0$, the letter $\alpha[a-1]$ immediately before the tail satisfies
+$\alpha[a-1]\ne\alpha[a-1+p]$. Keep $\alpha[a-1]$ and the entire tail $\alpha[a{:}]$, and
+shorten the prefix before $\alpha[a-1]$ below length $N$ by repeatedly deleting factors
+between cuts with equal prefix products. In the resulting infinite word (still denoted
+$\alpha$), every surviving cut retains its prefix product (preserving all constant tests,
+all single-cut tests $i=j$, and eventual vanishing of $A_i$), the earliest onset is now
+$a\le N$ (because $\alpha[a-1]$ still differs from the letter $p$ places later when $a>0$),
+and every distinct pair of cuts with equal infinite suffixes still lies inside the
+unchanged tail.
+
+\proofstep{Step B: Find where $A_i$ vanishes and truncate safely}
+Sample the prefix products of $\alpha$ at cuts $a+jp$ for $j=0,1,\dots,N$. Each product is
+obtained from the previous one by multiplying on the right by the weight of the period.
+Among these $N+1$ products two must agree, so the sequence enters a cycle; in particular,
+the prefix product at cut $B=a+Np$ recurs infinitely often. Because $A_i$ eventually
+vanishes, $A_B$ must be empty, and hence $A_i=\varnothing$ for all $i\ge B$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[mist,rounded corners=3pt] (0,0) rectangle (160,36);
+  % Blocks
+  \fill[white,draw=ink] (6,15) rectangle (26,24);
+  \fill[peach,draw=rust] (26,15) rectangle (32,24);
+  \fill[lightsea,draw=accent] (32,15) rectangle (102,24);
+  \fill[lav,draw=violet] (102,15) rectangle (144,24);
+  \draw[ink,dashed] (144,19.5)--(156,19.5);
+  % Labels inside
+  \node[font=\footnotesize,text=ink] at (16,19.5) {$<N$};
+  \node[font=\footnotesize\bfseries,text=rust] at (29,19.5) {$*$};
+  \node[font=\footnotesize,text=accent] at (67,19.5) {$N$ periods ($Np$ letters): $A$ vanishes by $B$};
+  \node[font=\footnotesize,text=violet] at (123,19.5) {buffer $a+p$};
+  % Tick marks
+  \draw[ink,line width=0.9pt] (6,12)--(6,27);
+  \draw[rust,line width=0.9pt] (32,12)--(32,27);
+  \draw[accent,line width=0.9pt] (102,12)--(102,27);
+  \draw[violet,line width=1.1pt] (144,12)--(144,27);
+  \node[font=\footnotesize] at (6,9) {$0$};
+  \node[font=\footnotesize,text=rust] at (32,9) {$a\le N$};
+  \node[font=\footnotesize,text=accent] at (102,9) {$B=a+Np$};
+  \node[font=\footnotesize\bfseries,text=violet] at (144,9) {$m=B+a+p$};
+  \node[font=\footnotesize,anchor=west,text=mid] at (6,31)
+    {Protected mismatch letter $*$ breaks period $p$ before $a$. Every cut $j<B$ retains $>a+p$ letters before $m$.};
+  \node[font=\footnotesize,anchor=west,text=mid] at (6,3.5)
+    {Total truncated length: $m = 2a + (N+1)p \le 2N + (N+1)N = N^2 + 3N$.};
+\end{tikzpicture}
+\caption{Structure of the shortened ultimately periodic word $\alpha$ and its safe truncation point $m=B+a+p$.}
+\label{fig:periodic}
+\end{figure}
+
+Now truncate $\alpha$ to its prefix of length $m=B+a+p$. Its final $A$-row is empty
+(passing the root test) and all constant tests hold. For any comparison $r_j\pre r_i$ with
+$A_j\ne\varnothing$, we must have $j<B$, so $|r_j|=m-j>a+p$, which forces
+$\alpha[j+t]=\alpha[i+t]$ for all $0\le t<a+p$. For the $p$ consecutive offsets
+$a\le t<a+p$, both $i+t$ and $j+t$ lie in the $p$-periodic tail, so equality over a full
+period forces $\alpha[j+t]=\alpha[i+t]$ for all $t\ge a$, and hence
+$\alpha[i{:}]=\alpha[j{:}]$. By property~(2), this passes the comparison test! The
+resulting passing word has length $B+a+p = 2a+(N+1)p \le N^2+3N$.
+
+\proofstep{Combining both bounds}
+Since $K=2k$, $N\le 2^{K^2}=2^{4k^2}$, $L=2(N+1)\le 2^{K^2+2}=2^{4k^2+2}$, and
+$N^2+3N\le 4N^2\le 2^{8k^2+2}$, the two exponents are at most $(4k^2+2)k(2k+1)$ and
+$8k^2+2$. Both are at most $8(k+1)^4$, proving Theorem~\ref{thm:short} for arbitrary and
+regular trees.
+
+\section{Finite Trees and the coNEXPTIME Decision Procedure}
+
+The regular solution of Section~3 may contain infinite branches. Simply cutting every tree
+at a uniform depth can violate a constructor literal, because a literal relates a node at
+$au$ to a child at $u$ (depths differing by one). We therefore characterize when a
+constructor node is forced to stay $0$ ($f$) and safely replace all other $0$-nodes by
+leaves.
+
+\subsection{The pair graph and finite unsatisfiability}
+
+Form the directed \emph{pair graph} on $V^\pm\times V^\pm$ by starting from all opposite
+pairs $(p,\bar p)$ and adding an edge $(p,q)\xrightarrow{a}(p',q')$ whenever $p\,M_a\,p'$
+and $q\,M_a\,q'$ for the same letter $a\in\Sigma$.
+
+Suppose a directed cycle is reachable from some $(p,\bar p)$. Unrolling the cycle yields
+arbitrarily long words $w_n$ along which both $\{p\}M_{w_n}$ and $\{\bar p\}M_{w_n}$ are
+nonempty. At every proper prefix $u\prec w_n$, some $q\in\{p\}M_u$ lies in $D$ (giving
+$\signedlabel{p}{u}\le\signedlabel{q}{\eps}\le 0$) and some $r\in\{\bar p\}M_u$ lies in $D$
+(giving $-\signedlabel{p}{u}=\signedlabel{\bar p}{u}\le\signedlabel{r}{\eps}\le 0$, hence
+$\signedlabel{p}{u}\ge 0$). Thus $\signedlabel{p}{u}=0$ at every proper prefix $u\prec w_n$,
+forcing $w_n$ into the domain of the underlying variable for arbitrarily large $n$. No
+finite solution can exist!
+
+\subsection{Finite completion without breaking the witness}
+
+Assume now that no cycle is reachable from any $(p,\bar p)$, and start from the regular
+countermodel on a passing word $w$ of length $m=|w|$. We preserve all labels through depth
+$m$ and replace unforced zeros deeper in the trees.
+
+For any word $u$, let $v_u$ be the prefix of $u$ of length $\max(0,|u|-m)$. Call a signed
+variable $p$ \emph{blocked} at $u$ if $\{p\}M_{v_u}\ne\varnothing$. Notice that when
+$|u|\le m$, we have $v_u=\eps$ and $p\in\{p\}M_\eps$ (by reflexivity of $E$), so every sign
+is blocked through depth $m$. Modify the signed labels at each word $u$ as follows:
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item Keep every old nonzero label ($+1$ or $-1$) unchanged.
+\item Whenever both $z^0$ and $z^1$ currently have label $0$ at $u$:
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item if both are blocked, keep $0$ on both;
+  \item if exactly one sign is unblocked, give $+1$ to the unblocked sign and $-1$ to its opposite;
+  \item in a \emph{tie} (both unblocked), give $+1$ to $z^s$ where $s=c(u)$ and $-1$ to
+    $z^{1-s}$ (equivalently, assign the underlying raw leaf $\top$ at $u$).
+  \end{itemize}
+\end{itemize}
+Notice that opposite signs still receive opposite values in every case!
+
+\proofstep{Why every signed edge inequality survives}
+Consider any signed edge $p\,M_a\,q$ at $(au,u)$. If $|u|<m$, then $|u|,|au|\le m$, so all
+signs are blocked and neither label changes. If $|u|\ge m$, then $v_{au}=a\,v_u$, and two
+implications hold:
+\begin{enumerate}[itemsep=2pt,topsep=3pt]
+\item If $q$ is blocked at $u$ ($\{q\}M_{v_u}\ne\varnothing$), then prepending $p\,M_a\,q$
+  gives $\{p\}M_{a\,v_u}\ne\varnothing$, so $p$ is blocked at $au$.
+\item If $\bar p$ is blocked at $au$ ($\{\bar p\}M_{a\,v_u}\ne\varnothing$), then some $r$
+  satisfies $\bar p\,M_a\,r$ and $\{r\}M_{v_u}\ne\varnothing$. By the \textbf{cancellation
+  law} \eqref{eq:cancellation} on $p\,M_a\,q$ and $\bar p\,M_a\,r$, we get $\bar q\mathrel{E} r$,
+  so $\{\bar q\}M_{v_u}\supseteq\{r\}M_{v_u}\ne\varnothing$, meaning $\bar q$ is blocked at $u$.
+\end{enumerate}
+Now check the modified inequality $\text{new}(p,au)\le\text{new}(q,u)$:
+\begin{itemize}[itemsep=2pt,topsep=3pt]
+\item If either old label was nonzero ($+1$ or $-1$), it stayed fixed, so the old
+  inequality $\signedlabel{p}{au}\le\signedlabel{q}{u}$ forces the new inequality as well.
+\item If both old labels were $0$:
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Suppose $\text{new}(p,au)=+1$. Then $p$ is unblocked at $au$, so by~(1) $q$ is
+    unblocked at $u$ (ruling out $\text{new}(q,u)=0$). Could $\text{new}(q,u)=-1$? Only if
+    $\bar q$ is also unblocked at $u$, which by~(2) implies $\bar p$ is unblocked at $au$,
+    making \emph{both} sides ties! In a tie, the choices agree because every edge $p\,M_a\,q$
+    changes the sign bit by $c(a)$ and $c(au)=c(a)\oplus c(u)$. Hence $\text{new}(q,u)=+1$.
+  \item Suppose $\text{new}(p,au)=0$. Then both $p$ and $\bar p$ are blocked at $au$. By~(2),
+    $\bar q$ is blocked at $u$, ruling out $\text{new}(q,u)=-1$, so $\text{new}(q,u)\ge 0$.
+  \end{itemize}
+\end{itemize}
+
+Undo the signs to recover raw labels in $\{\bot,f,\top\}$ at every word and trim each
+variable's tree below its first leaves along every branch. For any constructor literal
+with signed edge $p\signededge{a} q$ (which satisfies $p\,M_a\,q$) and any common node
+where the trimmed trees are compared at $au$ and $u$, neither tree has hit a leaf along any
+proper prefix, so their trimmed labels at $au$ and $u$ equal the modified labels above and
+satisfy the required subtyping order. Every label through depth $m$ stays unchanged,
+preserving constants, root conditions, and the witness on $w$.
+
+\proofstep{Why every tree is finite}
+At any word $u$ of length $m+K^2$, the prefix $v_u$ has length $K^2$. If some variable kept
+label $0$ at $u$, both $p$ and $\bar p$ would be blocked at $u$, supplying a path of $K^2$
+edges ($K^2+1$ vertices) from $(p,\bar p)$ in the $K^2$-vertex pair graph and therefore a
+reachable cycle, a contradiction. Hence every remaining $0$-node lies strictly below depth
+$m+K^2$, so every trimmed tree has depth at most $m+K^2$. Applying this construction with
+$m=0$ to the constant-only regular solution gives a finite solution whenever only
+satisfiability is required. This completes Theorem~\ref{thm:short}.
+
+\subsection{Decision procedure and coNEXPTIME upper bound}
+
+To decide \emph{non-entailment} nondeterministically in any of the three tree classes:
+\begin{enumerate}[itemsep=2pt,topsep=3pt]
+\item Compute the preorder $E$ by saturation (adding at most $K^2$ pairs), form $M_a$, $F$,
+  and $D$, and check $F\cap(\opp F\cup D)=\varnothing$. In the finite-tree case, also check
+  cycle reachability from all $(p,\bar p)$ in the $K^2$-vertex pair graph. All of this
+  takes polynomial time in the input size.
+\item Guess a side $(X,Y)\in\{(x^0,y^0),(y^1,x^1)\}$ and a word $w$ of length
+  $m\le 2^{8(k+1)^4}$.
+\item Compute the rows $A_i, B_i$ iteratively at cuts $0,1,\dots,m$ by relational image,
+  verify $A_m\cap D=\varnothing$, and check $P(r_i)\cap\opp{C_i}=\varnothing$ across all
+  $(m+1)^2$ pairs of cuts. Each prefix test $r_j\pre r_i$ compares at most $m$ letters, so
+  verification takes $O((m+1)^3)$ letter operations (polynomial in $m$ and the input size).
+\end{enumerate}
+Since $m\le 2^{8(k+1)^4}$ is singly exponential in $k$, non-entailment lies in
+\textbf{NEXPTIME} and entailment lies in \textbf{coNEXPTIME} over arbitrary, regular, and
+finite trees.
+
 \end{document}

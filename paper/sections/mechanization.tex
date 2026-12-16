@@ -12,7 +12,7 @@ witness length bound $2^{8(k+1)^4}$ and the three bounded
 characterizations in \cref{thm:correct}. The certifying solver
 (\texttt{nsse}) checks the same path criterion, using bit vectors to
 update the rows of upper and lower bounds at each cut. Any conflict at a
-cut---either $A_i\cap B_i\ne\varnothing$ or a constant clash---persists
+cut (either $A_i\cap B_i\ne\varnothing$ or a constant clash) persists
 in all extensions and prunes the entire branch. For a negative answer,
 the solver returns a verified witness path and, on request, a regular
 countermodel. For a positive answer, it must rule out every path on both

@@ -1,14 +1,9 @@
-% The assignment and lookup argument is common to both encodings.
 \newcommand{\bits}[1]{\mathrm{bin}(#1)}
 \newcommand{\markat}{\mathtt{@}}
 \newcommand{\stopchar}{\mathtt{\#}}
 \newcommand{\sepchar}{\mathtt{!}}
 
-\ifdefined\standaloneLower
-\proofstep{One true literal per clause}
-\else
 \subsection{One true literal per clause}\label{sec:lookups}
-\fi
 In Succinct 3SAT, a bounded-fan-in Boolean circuit $C$ takes an $m$-bit
 clause number $i$ and a two-bit choice $j\in\{1,2,3\}$, and outputs an
 $n$-bit variable address $a_{ij}$ together with the value $b_{ij}$ that
@@ -19,12 +14,6 @@ problem asks whether
   \forall i<M\quad\exists j\in\{1,2,3\}\quad
   \sigma(a_{ij})=b_{ij}.
 \end{equation}
-\ifdefined\standaloneLower
-This is the standard NEXPTIME-complete problem.\footnote{See
-\source{https://arxiv.org/pdf/1111.1261\#page=5}{Williams, \emph{A Casual Tour Around a Circuit Complexity Bound}, Theorem 2.2},
-and \source{https://chevalvi.gitlabpages.inria.fr/chevalvi/files/CKR-snp18-long.pdf\#page=22}{Cheval, Kremer and Rakotonirina, \emph{DEEPSEC}, Definition 11}
-for the decoder convention. Complementing the sign bit gives the required truth value.}
-\else
 Succinct 3SAT is NEXPTIME-complete under polynomial-time many-one
 reductions \cite[Theorem~2.2]{Williams11Tour}. We follow the clause
 decoder of \cite[Definition~11, full version]{ChevalKremerRakotonirina18},
@@ -44,7 +33,6 @@ starting at the queried entry. We then check its first entry locally and
 verify consistency with the table by suffix comparison, so no automaton
 needs to remember the address while scanning the rest of the word.
 
-\fi
 The word contains a single assignment table $T$ together with one lookup
 $P_i$ per clause. Use fixed-width binary fields, least significant bit
 first, and write $E(a,b)=\markat\,\bits a\,b$ for a table entry. The
@@ -82,14 +70,12 @@ $P_i$; each remembers only a constant number of bits at fixed offsets.
 With $L=m+n+|C|+1$, there are $O(L)$ automata of $O(L)$ states each,
 counting positions in fixed fields and skipping the remainder of each
 $P_i$ up to $\stopchar$; we run them all in parallel on the same word.
-\ifdefined\standaloneLower\else
 The counter checks enforce exactly $M$ headers and $N$ table entries.
 For each gate, $C$ fixes the offsets of its inputs in the header, so its
 automaton stores those bits until reaching the gate's output; induction
 in circuit order forces the true evaluation. Because each automaton
 tracks only its field position and a constant number of flags, all
 states and transitions can be enumerated in polynomial time.
-\fi
 
 \proofstep{Why the lookups suffice}
 In $T$, the marker $\markat$ appears only at entry starts, and each
@@ -100,16 +86,6 @@ satisfying assignment, pick one true literal per clause, record its
 circuit trace and take $P_i$ to be the suffix of $T$ from its entry.
 Only the witness itself can be exponentially long.
 
-\ifdefined\standaloneLower
-\proofstep{Example}
-For one-bit addresses, $T=\mathtt{@01@10}$ stores $x_0=1$ and $x_1=0$.
-A valid lookup for $x_1=0$ uses $\mathtt{@10}$, whereas a false claim
-$x_0=0$ might try $\mathtt{@00@10}$. Immediately before the common tail
-$\mathtt{@10\#}$, the lookup has $0$ and the table has $1$.
-
-\newpage
-{\LARGE\bfseries\color{ink} Compiling the checks into flat constraints\par}
-\else
 \subsection{Compiling the checks into flat constraints}\label{sec:lower-graph}
 
 We now construct a flat constraint system whose passing paths are
@@ -117,11 +93,7 @@ precisely the encodings of these words. Each line of \eqref{eq:criterion}
 plays a distinct role: the root test ensures all local checks succeed,
 the constant test forbids extensions past the end of the word, and the
 comparison test verifies every lookup using just three shared variables.
-\fi
 
-\ifdefined\standaloneLower
-\input{sections/signed-encoding}
-\else
 \proofstep{Two kinds of edges}
 Encode the five tokens by distinct three-bit strings, using fresh
 variables for the states of each automaton (including intermediate
@@ -178,12 +150,6 @@ $t_a$ with $a\ne b$.
 A conflict $A_e\cap B_i\ne\varnothing$ can therefore occur only at token
 boundaries, where fixed-width codes preserve and reflect prefix
 comparisons.
-\fi
-\ifdefined\standaloneLower
-The remaining table suffix ends in $\stopchar$, which must align with
-the first $\stopchar$ in the lookup suffix; hence a comparison means the
-two remaining data strings are equal.
-\else
 Consider a cut $i$ after a symbol of some lookup $P_k$ and a cut $e$ at
 the start of $T$ or after a symbol of $T$. Write $U,V\in\Delta^*$ for
 the remaining data in $P_k$ and in $T$, respectively. For the
@@ -200,7 +166,6 @@ $a$, then $B_i$ contains $t_a$, whereas $A_e$ contains $t_a$ iff either
 cut $e$ lies at the start of $T$ or the preceding symbol of $T$ differs
 from $a$.
 
-\fi
 If $P_k$ is a suffix of $T$, the preceding symbols agree at every such
 comparison, so no tag conflict occurs. Otherwise, cut immediately before
 the longest common suffix of $P_k$ and $T$ (possibly empty): since $P_k$
@@ -208,9 +173,4 @@ is not a suffix of $T$, it has a preceding symbol $a$ there, while $T$
 has either a different preceding symbol or its start. Thus a tag
 conflict detects every false lookup.
 
-\ifdefined\standaloneLower
-For fixed arity, each control has bounded outdegree except the initial
-branch of size $O(L)$, so all $O(L^2)$ variables and literals are
-constructed in polynomial time. By the path criterion, the query fails
-in each tree class iff the decoded formula is satisfiable.\hfill$\square$
-\fi
+
